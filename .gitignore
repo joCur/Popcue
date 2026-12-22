@@ -1,12 +1,17 @@
 # Dependencies and build output
 node_modules/
 dist/
+test-results/
+playwright-report/
 *.tsbuildinfo
 *.log
 
 # Expo
 .expo/
 expo-env.d.ts
+nativewind-env.d.ts
+apps/mobile/ios/
+apps/mobile/android/
 
 # Local settings and secrets
 .env

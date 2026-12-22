@@ -11,6 +11,7 @@
 ```sh
 pnpm install
 cp .env.example .env
+cp apps/mobile/.env.example apps/mobile/.env
 docker run -d --name popcue-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:18-alpine
 ```
 
@@ -23,17 +24,30 @@ pnpm dev:mobile   # press w to open the web version
 
 To try the server image with your changes, run `docker compose up --build`.
 
+### On a phone
+
+Expo Go cannot receive push notifications, so the app runs as a development build. It has to be built once and again whenever a package with native code changes. `apps/mobile/ios` and `apps/mobile/android` are generated and not committed.
+
+- iOS Simulator, on a Mac with Xcode: `pnpm --filter @popcue/mobile exec expo run:ios`
+- Android emulator, with Android Studio: `pnpm --filter @popcue/mobile exec expo run:android`
+- iPhone, with an Expo account and a membership in the Apple Developer Program: run `npx eas-cli device:create` and then `npx eas-cli build --profile development --platform ios` in `apps/mobile`, and open the link on the phone.
+
+Then start `pnpm dev:mobile` and open the app. A phone does not reach `localhost`, so set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` to the address of your computer in the local network.
+
 ## Checks
 
-| Command           | What it does                                      |
-| ----------------- | ------------------------------------------------- |
-| `pnpm typecheck`  | TypeScript in every package                       |
-| `pnpm lint`       | Biome lint and format check (`pnpm format` fixes) |
-| `pnpm test`       | Unit and API tests; needs `DATABASE_URL`          |
-| `pnpm build`      | Production build of the web version               |
-| `pnpm check:i18n` | Every translation key exists in every language    |
+| Command           | What it does                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `pnpm typecheck`  | TypeScript in every package                                                          |
+| `pnpm lint`       | Biome lint and format check (`pnpm format` fixes)                                    |
+| `pnpm test`       | Unit and API tests; needs `DATABASE_URL`                                             |
+| `pnpm build`      | Production build of the web version                                                  |
+| `pnpm test:e2e`   | Browser tests of the built web version; run `pnpm build` first, needs `DATABASE_URL` |
+| `pnpm check:i18n` | Every translation key exists in every language                                       |
 
-CI runs the same commands on every pull request. It also builds and starts the server image and checks the pull request title.
+CI runs the same commands on every pull request. It also builds and starts the server image, switches between the tabs of the Android app in an emulator and checks the pull request title.
+
+Install the browser for the end-to-end tests once with `pnpm --filter @popcue/e2e exec playwright install chromium`. The flows for the phone app are in `e2e/maestro`; [Maestro](https://docs.maestro.dev) runs them against an installed app with `maestro test e2e/maestro`.
 
 API tests run against a real PostgreSQL. They create databases of their own on the server that `DATABASE_URL` points to and drop them again:
 

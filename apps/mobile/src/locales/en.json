@@ -1,5 +1,14 @@
 {
-  "home": {
-    "title": "Films you want to see"
+  "watchlist": {
+    "title": "Watchlist",
+    "intro": "Here you see the films you saved."
+  },
+  "discover": {
+    "title": "Discover",
+    "intro": "Here you find films that are coming to the cinema."
+  },
+  "connection": {
+    "title": "Popcue can't reach its server",
+    "hint": "Check your internet connection. This message goes away as soon as the server answers."
   }
 }
