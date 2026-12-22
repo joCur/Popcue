@@ -1,4 +1,4 @@
-appId: it.lets_watch.popcue
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
@@ -29,6 +29,16 @@ appId: it.lets_watch.popcue
 - assertVisible:
     id: open-sign-in
 - takeScreenshot: settings
-- back
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: BackButton
 - assertVisible:
     id: watchlist-signed-out

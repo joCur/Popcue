@@ -125,7 +125,7 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 
 | Level      | Tool                           | Covers                                                                  |
 | ---------- | ------------------------------ | ----------------------------------------------------------------------- |
-| End to end | Playwright, Maestro            | Core user flows on the web and short flows on Android                   |
+| End to end | Playwright, Maestro            | Core user flows on the web and short flows on Android and iOS           |
 | API        | Vitest against real PostgreSQL | Each acceptance criterion at the HTTP boundary; isolation between users |
 | Unit       | Vitest                         | Pure logic with real branching                                          |
 
@@ -138,6 +138,6 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. On Android, Maestro switches between the tabs without a server and signs in to one with the development sign-in.
+Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. In an Android emulator and in the iOS Simulator, Maestro switches between the tabs without a server and signs in to one with the development sign-in. Both platforms run the same flows.
 
-CI runs type check, Biome, unit and API tests, the build of the web version, the end-to-end tests on both platforms, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`.
+CI runs type check, Biome, unit and API tests, the build of the web version, the end-to-end tests on all three platforms, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`.

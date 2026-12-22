@@ -54,9 +54,9 @@ Both are tested by hand. The settings are described in `.env.example`.
 | `pnpm test:e2e`   | Browser tests of the built web version; run `pnpm build` first, needs `DATABASE_URL` |
 | `pnpm check:i18n` | Every translation key exists in every language                                       |
 
-CI runs the same commands on every pull request. It also builds and starts the server image, drives the Android app in an emulator and checks the pull request title.
+CI runs the same commands on every pull request. It also builds and starts the server image, drives the app in an Android emulator and in the iOS Simulator and checks the pull request title.
 
-Install the browser for the end-to-end tests once with `pnpm --filter @popcue/e2e exec playwright install chromium`. The flows for the phone app are in `e2e/maestro`; [Maestro](https://docs.maestro.dev) runs them against an installed app, for example with `maestro test e2e/maestro/switch-tabs.yaml`. `sign-in.yaml` also needs a server with the settings of the job "Android app" in `.github/workflows/ci.yml` and the password, as `-e PASSWORD=...`.
+Install the browser for the end-to-end tests once with `pnpm --filter @popcue/e2e exec playwright install chromium`. The flows for the phone app are in `e2e/maestro`; [Maestro](https://docs.maestro.dev) runs them against an installed app, for example with `maestro test -e APP_ID=it.lets-watch.popcue e2e/maestro/switch-tabs.yaml` on iOS. The ID on Android is `it.lets_watch.popcue`. `sign-in.yaml` also needs a server with the settings of the job "Android app" or "iPhone app" in `.github/workflows/ci.yml` and the password, as `-e PASSWORD=...`.
 
 API tests run against a real PostgreSQL. They create databases of their own on the server that `DATABASE_URL` points to and drop them again:
 
