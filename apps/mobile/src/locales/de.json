@@ -1,5 +1,14 @@
 {
-  "home": {
-    "title": "Filme, die du sehen willst"
+  "watchlist": {
+    "title": "Merkliste",
+    "intro": "Hier siehst du die Filme, die du gespeichert hast."
+  },
+  "discover": {
+    "title": "Entdecken",
+    "intro": "Hier findest du Filme, die bald ins Kino kommen."
+  },
+  "connection": {
+    "title": "Popcue erreicht den Server nicht",
+    "hint": "Prüfe deine Internetverbindung. Diese Meldung verschwindet, sobald der Server antwortet."
   }
 }

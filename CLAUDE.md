@@ -10,6 +10,7 @@ Run all of these before calling work done:
 - Lint and format: `pnpm lint` (fix with `pnpm format`)
 - Unit and API tests: `pnpm test` (needs `DATABASE_URL`, see `CONTRIBUTING.md`)
 - Build: `pnpm build`
+- End-to-end tests: `pnpm build && pnpm test:e2e` (needs `DATABASE_URL`)
 - Translation keys: `pnpm check:i18n`
 
 ## Rules

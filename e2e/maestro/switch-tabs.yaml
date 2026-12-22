@@ -1,0 +1,19 @@
+appId: it.lets_watch.popcue
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: watchlist-screen
+- tapOn:
+    id: tab-discover
+- assertVisible:
+    id: discover-screen
+- assertNotVisible:
+    id: watchlist-screen
+- tapOn:
+    id: tab-watchlist
+- assertVisible:
+    id: watchlist-screen
+- assertNotVisible:
+    id: discover-screen
+- takeScreenshot: watchlist

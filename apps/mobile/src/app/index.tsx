@@ -1,12 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { Text } from "react-native";
+import { Screen } from "../components/screen.tsx";
 
-export default function HomeScreen() {
+export default function WatchlistScreen() {
   const { t } = useTranslation();
 
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-      <Text role="heading">{t("home.title")}</Text>
-    </View>
+    <Screen title={t("watchlist.title")} testID="watchlist-screen">
+      <Text className="text-base text-muted">{t("watchlist.intro")}</Text>
+    </Screen>
   );
 }

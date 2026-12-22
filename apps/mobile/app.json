@@ -2,6 +2,8 @@
   "expo": {
     "name": "Popcue",
     "slug": "popcue",
+    "scheme": "popcue",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "it.lets-watch.popcue"
     },

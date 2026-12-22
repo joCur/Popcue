@@ -38,6 +38,8 @@ Workspace packages export TypeScript source. Node runs it with built-in type str
 
 Request and response shapes are Zod schemas in `contracts`. The API validates requests with them, and the app calls the API through the typed Hono client.
 
+The address of the API is built into the phone app with `EXPO_PUBLIC_API_URL`. The web version calls the address it was loaded from, because the server serves both. While developing, Metro passes these requests on to the API.
+
 App and server are released separately, and old app versions stay installed. The contract therefore only grows: requests from old app versions stay valid, and a field or route goes away only once no supported app version uses it. The server is always deployed before the app.
 
 ## Domain model
@@ -79,9 +81,13 @@ Rules:
 
 The two IDs differ on purpose: Android allows no hyphen and iOS no underscore.
 
+## Appearance
+
+The surfaces are neutral so that the posters carry the colour, with one warm accent colour, the system font and outline icons. Light and dark follow the device. The colours are defined once in `apps/mobile/src/theme.ts`; Tailwind and the navigation both read them from there, and components use only their names, such as `bg-surface`.
+
 ## Internationalisation
 
-i18next with German and English. Every user-facing string is a translation key in `apps/mobile/src/locales`. `pnpm check:i18n` fails when a key is missing in any language.
+i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Every user-facing string is a translation key in `apps/mobile/src/locales`. `pnpm check:i18n` fails when a key is missing in any language.
 
 ## Testing
 
@@ -108,4 +114,6 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-CI runs type check, Biome, unit and API tests, the build of the web version, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`.
+Playwright tests run against the real server with the built web version. The Maestro flow runs without a server.
+
+CI runs type check, Biome, unit and API tests, the build of the web version, the end-to-end tests on both platforms, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`.

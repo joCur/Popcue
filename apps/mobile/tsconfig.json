@@ -5,7 +5,8 @@
     "module": "preserve",
     "moduleResolution": "bundler",
     "customConditions": ["react-native"],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "types": ["expo/types", "nativewind/types"]
   },
   "include": ["src"]
 }
