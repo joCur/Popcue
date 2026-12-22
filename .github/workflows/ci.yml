@@ -115,8 +115,6 @@ jobs:
       EXPO_PUBLIC_API_URL: http://10.0.2.2:3000
       PUBLIC_URL: http://10.0.2.2:3000
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
-      BETTER_AUTH_SECRET: a-secret-only-for-ci-with-32-characters
-      DEVELOPMENT_SIGN_IN_PASSWORD: only-for-ci
       # Makes the app offer Google. Nothing signs in with it here.
       GOOGLE_CLIENT_ID: only-for-ci
       GOOGLE_CLIENT_SECRET: only-for-ci
@@ -134,6 +132,11 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: pnpm install --frozen-lockfile
+      # Random for each run, because a fixed password in a public file sets off secret scanners.
+      - name: Create the secrets of the server
+        run: |
+          echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "DEVELOPMENT_SIGN_IN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - name: Generate the Android project
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
