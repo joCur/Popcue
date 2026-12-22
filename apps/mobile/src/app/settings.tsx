@@ -1,0 +1,75 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { Text, View } from "react-native";
+import { authClient, throwOnError } from "../auth.ts";
+import { Button } from "../components/button.tsx";
+import { Screen } from "../components/screen.tsx";
+
+function SignedInAccount({ name, email }: { name: string; email: string }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const {
+    mutate: signOut,
+    isPending,
+    isError,
+  } = useMutation({
+    mutationFn: async () => throwOnError(await authClient.signOut()),
+    onError: (error) => console.error("Signing out failed", error),
+    // Whoever signs in next must not see what was loaded for this account.
+    onSuccess: () => queryClient.clear(),
+    networkMode: "always",
+  });
+
+  return (
+    <>
+      <View testID="signed-in-account">
+        {/* Apple tells the name only once, so an account can be without one. */}
+        {name !== "" && <Text className="font-semibold text-foreground text-lg">{name}</Text>}
+        <Text className="text-base text-muted">{email}</Text>
+      </View>
+      <Button
+        testID="sign-out"
+        look="outlined"
+        label={t("settings.signOut")}
+        disabled={isPending}
+        onPress={() => signOut()}
+      />
+      {isError && (
+        <Text role="alert" testID="sign-out-failed" className="text-accent text-base">
+          {t("settings.signOutFailed")}
+        </Text>
+      )}
+    </>
+  );
+}
+
+export default function SettingsScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+
+  return (
+    <Screen testID="settings-screen">
+      <View className="w-full max-w-md gap-4">
+        <Text role="heading" className="font-bold text-foreground text-xl">
+          {t("settings.account")}
+        </Text>
+        {session ? (
+          <SignedInAccount name={session.user.name} email={session.user.email} />
+        ) : (
+          !isPending && (
+            <>
+              <Text className="text-base text-muted">{t("settings.signedOut")}</Text>
+              <Button
+                testID="open-sign-in"
+                label={t("signIn.action")}
+                onPress={() => router.push("/sign-in")}
+              />
+            </>
+          )
+        )}
+      </View>
+    </Screen>
+  );
+}

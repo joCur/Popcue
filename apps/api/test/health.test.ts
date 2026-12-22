@@ -3,7 +3,7 @@ import { type AddressInfo, createServer } from "node:net";
 import { createDatabase } from "@popcue/db";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import rootManifest from "../../../package.json" with { type: "json" };
-import { createApp } from "../src/app.ts";
+import { createTestApp } from "./app.ts";
 import { createTestDatabase } from "./database.ts";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -19,7 +19,7 @@ afterAll(async () => {
 describe("GET /api/health", () => {
   it("succeeds with the released version and the time of the server's clock while the database is reachable", async () => {
     let now = new Date("2026-03-28T23:30:00Z");
-    const app = createApp({ db: database.db, now: () => now });
+    const app = createTestApp({ db: database.db, now: () => now });
 
     const first = await app.request("/api/health");
     now = new Date("2026-03-29T01:30:00Z");
@@ -49,7 +49,7 @@ describe("GET /api/health", () => {
       await once(server, "close");
     }
     const { db } = createDatabase(`postgres://popcue@127.0.0.1:${port}/popcue`);
-    const app = createApp({ db, now: () => new Date("2026-03-28T23:30:00Z") });
+    const app = createTestApp({ db, now: () => new Date("2026-03-28T23:30:00Z") });
 
     const response = await app.request("/api/health");
 

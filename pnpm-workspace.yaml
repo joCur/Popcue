@@ -4,6 +4,9 @@ packages:
   - e2e
 allowBuilds:
   esbuild: false
+# Better Auth has optional peers such as React and Expo. By default pnpm gives the server the same
+# copy as the app, and with it all of React Native in the server image.
+dedupePeerDependents: false
 minimumReleaseAgeExclude:
   # Fixes three security advisories.
   - hono@5.0.5

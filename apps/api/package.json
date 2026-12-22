@@ -11,12 +11,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/expo": "1.7.31",
     "@hono/node-server": "2.1.13",
     "@popcue/contracts": "workspace:*",
     "@popcue/core": "workspace:*",
     "@popcue/db": "workspace:*",
     "@popcue/movies": "workspace:*",
     "@popcue/push": "workspace:*",
+    "better-auth": "1.7.31",
     "hono": "5.0.5",
     "zod": "4.6.7"
   }

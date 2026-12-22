@@ -1,11 +1,33 @@
 {
   "watchlist": {
     "title": "Watchlist",
-    "intro": "Here you see the films you saved."
+    "intro": "Here you see the films you saved.",
+    "signedOut": "Sign in to save films and find them here again."
   },
   "discover": {
     "title": "Discover",
     "intro": "Here you find films that are coming to the cinema."
+  },
+  "signIn": {
+    "action": "Sign in",
+    "heading": "Keep your watchlist",
+    "intro": "Your films stay saved and are there on every device you sign in on.",
+    "google": "Continue with Google",
+    "failed": "Signing in didn't work. Please try again.",
+    "unavailable": "You can't sign in here at the moment.",
+    "development": {
+      "title": "Development",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in as test user"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "account": "Account",
+    "signedOut": "You are not signed in.",
+    "signOut": "Sign out",
+    "signOutFailed": "Signing out didn't work. Please try again."
   },
   "connection": {
     "title": "Popcue can't reach its server",
