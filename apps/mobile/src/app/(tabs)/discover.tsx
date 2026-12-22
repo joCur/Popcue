@@ -7,7 +7,7 @@ export default function DiscoverScreen() {
 
   return (
     <TabScreen title={t("discover.title")} testID="discover-screen">
-      <Text className="text-base text-muted">{t("discover.intro")}</Text>
+      <Text className="font-medium text-lg text-muted">{t("discover.intro")}</Text>
     </TabScreen>
   );
 }
