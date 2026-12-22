@@ -145,20 +145,31 @@ for (const state of ["closed", "open"]) {
   });
 }
 
-test("headings and numbers use the typeface of the app without loading it from elsewhere", async ({
-  page,
-}) => {
-  const isElsewhere = (url: URL) => url.origin !== filmBandsUrl && url.protocol !== "data:";
-  await page.route(isElsewhere, (route) => route.abort());
-  await page.goto(`${filmBandsUrl}/?films=${encodeURIComponent(JSON.stringify([lantern]))}`);
+for (const { text, url, find } of [
+  { text: "headings", url: "/", find: (page: Page) => page.getByRole("heading") },
+  {
+    text: "numbers",
+    url: `${filmBandsUrl}/?films=${encodeURIComponent(JSON.stringify([lantern]))}`,
+    find: (page: Page) => page.getByText(String(lantern.daysLeft), { exact: true }),
+  },
+]) {
+  test(`${text} use the typeface of the app without loading it from elsewhere`, async ({
+    page,
+    baseURL,
+  }) => {
+    const own = [baseURL, filmBandsUrl].map((address) => new URL(address ?? "").origin);
+    await page.route(
+      ({ origin, protocol }) => protocol !== "data:" && !own.includes(origin),
+      (route) => route.abort(),
+    );
+    await page.goto(url);
 
-  for (const text of [lantern.title, String(lantern.daysLeft)]) {
-    const isLoaded = await page.getByText(text, { exact: true }).evaluate((element) => {
+    const isLoaded = await find(page).evaluate((element) => {
       const family = getComputedStyle(element).fontFamily.split(",")[0]?.replaceAll('"', "");
       return [...document.fonts].some(
         (font) => font.family.replaceAll('"', "") === family && font.status === "loaded",
       );
     });
-    expect(isLoaded, `typeface of "${text}"`).toBe(true);
-  }
-});
+    expect(isLoaded).toBe(true);
+  });
+}

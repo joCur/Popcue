@@ -93,6 +93,10 @@ export function FilmBand({
   const state = isOpen ? "open" : "closed";
   const daysText = daysLeft === undefined ? null : t("film.daysLeft", { count: daysLeft });
   const dateText = releaseDate && formatDay(releaseDate, i18n.language, state);
+  const reminderText =
+    isOpen && reminderDate
+      ? t("film.reminder", { date: formatDay(reminderDate, i18n.language, "reminder") })
+      : null;
   const color = { color: text };
 
   return (
@@ -101,7 +105,7 @@ export function FilmBand({
         role="button"
         testID={testID}
         aria-expanded={isOpen}
-        aria-label={[title, dateText, daysText].filter(Boolean).join(", ")}
+        aria-label={[title, dateText, daysText, reminderText].filter(Boolean).join(", ")}
         onPress={onPress}
         onLayout={followContent}
         className="min-h-[88px] flex-row flex-wrap content-center items-center pl-5"
@@ -128,9 +132,9 @@ export function FilmBand({
                 {dateText}
               </Text>
             )}
-            {reminderDate && (
+            {reminderText && (
               <Text className="font-medium text-[0.9375rem] leading-5" style={color}>
-                {t("film.reminder", { date: formatDay(reminderDate, i18n.language, "reminder") })}
+                {reminderText}
               </Text>
             )}
           </View>
