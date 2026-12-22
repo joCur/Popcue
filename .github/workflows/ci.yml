@@ -176,6 +176,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
+          # With less, Android runs out of memory while it starts: the launcher hangs and the connection
+          # to the emulator breaks off.
+          cores: 4
+          ram-size: 4096M
           script: |
             adb shell settings put global hide_error_dialogs 1
             adb shell am force-stop com.google.android.apps.nexuslauncher
