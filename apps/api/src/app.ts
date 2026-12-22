@@ -1,8 +1,10 @@
 import type { HealthResponse, SignInMethods } from "@popcue/contracts";
 import { type Database, pingDatabase } from "@popcue/db";
+import { type FilmSource, withFilmCache } from "@popcue/movies";
 import { Hono } from "hono";
 import manifest from "../package.json" with { type: "json" };
 import { type AuthSettings, createAuth } from "./auth.ts";
+import { createFilmRoutes } from "./films.ts";
 
 const { version } = manifest;
 
@@ -10,11 +12,13 @@ export function createApp({
   db,
   now,
   auth: authSettings,
+  films,
 }: {
   db: Database;
   // The only source of the current time, so that tests decide what time it is.
   now: () => Date;
   auth: AuthSettings;
+  films: FilmSource;
 }) {
   const auth = createAuth(db, authSettings);
 
@@ -39,6 +43,7 @@ export function createApp({
         } satisfies SignInMethods),
       )
       .on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw))
+      .route("/films", createFilmRoutes(withFilmCache(films, now), now))
       // Every route from here on is personal. A public one has to be registered above.
       .use(async (c, next) => {
         const session = await auth.api.getSession({

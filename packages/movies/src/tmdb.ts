@@ -91,11 +91,12 @@ function toReleases(film: TmdbFilm): Film["releases"] {
 export function createTmdbSource({
   token,
   fetch,
-  timeoutMs = 10_000,
+  timeoutMs = 5000,
 }: {
   token: string;
   fetch: typeof globalThis.fetch;
-  // Covers reading the answer as well as waiting for it.
+  // Covers reading the answer as well as waiting for it. Shorter than the app waits for the server,
+  // so that the app learns what went wrong.
   timeoutMs?: number;
 }): FilmSource {
   return {

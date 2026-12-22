@@ -5,7 +5,7 @@ import french from "./film-9000002.json" with { type: "json" };
 // its data for longer than six months.
 export const tmdbFilms = { english, french };
 
-export const tmdbToken = "token-for-tests";
+export const tmdbToken = "only.for.tests";
 
 // Answers like TMDB for the films above and records what it was asked.
 export function createTmdbStandIn() {
