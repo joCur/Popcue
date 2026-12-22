@@ -8,7 +8,7 @@ Run all of these before calling work done:
 
 - Type check: `pnpm typecheck`
 - Lint and format: `pnpm lint` (fix with `pnpm format`)
-- Unit tests: `pnpm test`
+- Unit and API tests: `pnpm test` (needs `DATABASE_URL`, see `CONTRIBUTING.md`)
 - Build: `pnpm build`
 - Translation keys: `pnpm check:i18n`
 

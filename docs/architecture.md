@@ -60,6 +60,14 @@ Rules:
 - **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server.
 - **Expo Push** passes notifications on to Apple and Google. Only `packages/push` talks to it.
 
+## Deployment
+
+- One image holds the server; PostgreSQL runs next to it. `compose.yaml` starts both, and nothing else is needed.
+- All settings are environment variables, documented in `.env.example`. The server validates them on start and exits when one is missing or invalid.
+- Migrations run on start, before the server answers requests.
+- `GET /api/health` succeeds only while the database is reachable. The image uses it as its health check.
+- The server process does not run as root.
+
 ## App identity
 
 | Where                  | Value                  |
@@ -92,10 +100,12 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 | Unit       | Vitest                         | Pure logic with real branching                                          |
 
 - Only TMDB, Expo Push and the clock are replaced. No test touches the network.
+- The API is created by a function that receives its dependencies, the clock included. Server code never reads the time in any other way.
+- Each API test file works in a freshly migrated database of its own.
 - TMDB responses are recorded from the real API and committed as fixtures without any token.
 - Tests create sessions directly and never sign in through Apple or Google.
 - Tests are in English, run in the English locale, and never locate or assert on translated text; use roles and test ids.
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-CI runs type check, Biome, unit tests, build, translation key parity and a check of the pull request title.
+CI runs type check, Biome, unit and API tests, the build of the web version, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`.

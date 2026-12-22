@@ -4,13 +4,24 @@
 
 - Node.js 26 (see `.nvmrc`)
 - pnpm 12 (the version is pinned in `package.json`; `npm install --global pnpm@12` or Corepack)
+- Docker, for PostgreSQL
 
 ## Local setup
 
 ```sh
 pnpm install
+cp .env.example .env
+docker run -d --name popcue-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:18-alpine
+```
+
+Run the API and the app in two terminals:
+
+```sh
+pnpm dev:api      # http://localhost:3000, reads .env
 pnpm dev:mobile   # press w to open the web version
 ```
+
+To try the server image with your changes, run `docker compose up --build`.
 
 ## Checks
 
@@ -18,11 +29,21 @@ pnpm dev:mobile   # press w to open the web version
 | ----------------- | ------------------------------------------------- |
 | `pnpm typecheck`  | TypeScript in every package                       |
 | `pnpm lint`       | Biome lint and format check (`pnpm format` fixes) |
-| `pnpm test`       | Unit tests                                        |
+| `pnpm test`       | Unit and API tests; needs `DATABASE_URL`          |
 | `pnpm build`      | Production build of the web version               |
 | `pnpm check:i18n` | Every translation key exists in every language    |
 
-CI runs the same commands on every pull request and also checks its title.
+CI runs the same commands on every pull request. It also builds and starts the server image and checks the pull request title.
+
+API tests run against a real PostgreSQL. They create databases of their own on the server that `DATABASE_URL` points to and drop them again:
+
+```sh
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres pnpm test
+```
+
+## Database migrations
+
+The schema is in `packages/db/src/schema.ts`. After changing it, run `pnpm db:generate` and commit the generated migration.
 
 ## Workflow
 

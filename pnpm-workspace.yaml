@@ -2,3 +2,8 @@ packages:
   - apps/*
   - packages/*
   - e2e
+allowBuilds:
+  esbuild: false
+minimumReleaseAgeExclude:
+  # Fixes three security advisories.
+  - hono@5.0.5

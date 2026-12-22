@@ -1,1 +1,1 @@
-export {};
+export { type HealthResponse, healthResponseSchema } from "./health.ts";

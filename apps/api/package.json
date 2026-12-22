@@ -7,13 +7,17 @@
     ".": "./src/app.ts"
   },
   "scripts": {
+    "dev": "node --watch --env-file=../../.env src/main.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@hono/node-server": "2.1.13",
     "@popcue/contracts": "workspace:*",
     "@popcue/core": "workspace:*",
     "@popcue/db": "workspace:*",
     "@popcue/movies": "workspace:*",
-    "@popcue/push": "workspace:*"
+    "@popcue/push": "workspace:*",
+    "hono": "5.0.5",
+    "zod": "4.6.7"
   }
 }
