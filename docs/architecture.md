@@ -57,9 +57,24 @@ Rules:
 - No country is hard-coded.
 - The release dates of other countries never stand in for a missing one.
 
+## Accounts
+
+Better Auth, part of `apps/api`, handles accounts and sessions under `/api/auth`. Its tables are in `packages/db`. Signing in with Apple and with Google leads to the same user only when both confirm the same email address. Someone who hides their address at Apple has two users.
+
+- **Apple** on the iPhone uses the dialog of the system. The app passes the authorization code on, and the server exchanges it at Apple. It keeps the refresh token, because Apple withdraws the app's access only in exchange for it.
+- **Google** opens the browser of the system at the server, which leads to Google and back to the app. The result says whether signing in worked, failed or was cancelled.
+- **Email and password** exist for one test user and only while `DEVELOPMENT_SIGN_IN_PASSWORD` is set. In production mode the server refuses to start with it.
+
+`GET /api/sign-in-methods` states which of them the server is set up for, and the app offers no others.
+
+A session lasts a year from the last day it was used. The phone app keeps it in the secure storage of the device and the web version in a cookie that scripts cannot read. Signing out removes it from the device and the server.
+
+Every route of the API needs a session unless it is registered before the check in `app.ts`.
+
 ## External services
 
 - **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server.
+- **Apple and Google** confirm who signs in. Only `apps/api` talks to them.
 - **Expo Push** passes notifications on to Apple and Google. Only `packages/push` talks to it.
 
 ## Deployment
@@ -69,6 +84,7 @@ Rules:
 - Migrations run on start, before the server answers requests.
 - `GET /api/health` succeeds only while the database is reachable, and states the version of the server. The image uses it as its health check.
 - The server process does not run as root.
+- A reverse proxy in front of the server has to pass on the address of the client in `X-Forwarded-For`. Attempts to sign in are limited per address, and without it all people share one limit.
 
 ## Releases
 
@@ -109,12 +125,12 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 
 | Level      | Tool                           | Covers                                                                  |
 | ---------- | ------------------------------ | ----------------------------------------------------------------------- |
-| End to end | Playwright, Maestro            | Core user flows on the web and one short flow on Android                |
+| End to end | Playwright, Maestro            | Core user flows on the web and short flows on Android                   |
 | API        | Vitest against real PostgreSQL | Each acceptance criterion at the HTTP boundary; isolation between users |
 | Unit       | Vitest                         | Pure logic with real branching                                          |
 
 - Only TMDB, Expo Push and the clock are replaced. No test touches the network.
-- The API is created by a function that receives its dependencies, the clock included. Server code never reads the time in any other way.
+- The API is created by a function that receives its dependencies, the clock included. Server code never reads the time in any other way. Better Auth reads the clock itself, so tests about the age of a session set the system time.
 - Each API test file works in a freshly migrated database of its own.
 - TMDB responses are recorded from the real API and committed as fixtures without any token.
 - Tests create sessions directly and never sign in through Apple or Google.
@@ -122,6 +138,6 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-Playwright tests run against the real server with the built web version. The Maestro flow runs without a server.
+Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. On Android, Maestro switches between the tabs without a server and signs in to one with the development sign-in.
 
 CI runs type check, Biome, unit and API tests, the build of the web version, the end-to-end tests on both platforms, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`.

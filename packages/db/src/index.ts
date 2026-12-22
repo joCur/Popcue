@@ -2,6 +2,8 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema.ts";
 
+export { account, session, user, verification } from "./schema.ts";
+
 const pingTimeoutMs = 3000;
 
 export function createDatabase(databaseUrl: string) {

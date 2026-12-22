@@ -1,11 +1,33 @@
 {
   "watchlist": {
     "title": "Merkliste",
-    "intro": "Hier siehst du die Filme, die du gespeichert hast."
+    "intro": "Hier siehst du die Filme, die du gespeichert hast.",
+    "signedOut": "Melde dich an, um Filme zu speichern und hier wiederzufinden."
   },
   "discover": {
     "title": "Entdecken",
     "intro": "Hier findest du Filme, die bald ins Kino kommen."
+  },
+  "signIn": {
+    "action": "Anmelden",
+    "heading": "Behalte deine Merkliste",
+    "intro": "Deine Filme bleiben gespeichert und sind auf jedem Gerät da, auf dem du dich anmeldest.",
+    "google": "Weiter mit Google",
+    "failed": "Die Anmeldung hat nicht geklappt. Versuche es noch einmal.",
+    "unavailable": "Hier kannst du dich gerade nicht anmelden.",
+    "development": {
+      "title": "Entwicklung",
+      "email": "E-Mail",
+      "password": "Passwort",
+      "submit": "Als Testnutzer anmelden"
+    }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "account": "Konto",
+    "signedOut": "Du bist nicht angemeldet.",
+    "signOut": "Abmelden",
+    "signOutFailed": "Das Abmelden hat nicht geklappt. Versuche es noch einmal."
   },
   "connection": {
     "title": "Popcue erreicht den Server nicht",

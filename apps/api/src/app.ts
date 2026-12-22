@@ -1,28 +1,58 @@
-import type { HealthResponse } from "@popcue/contracts";
+import type { HealthResponse, SignInMethods } from "@popcue/contracts";
 import { type Database, pingDatabase } from "@popcue/db";
 import { Hono } from "hono";
 import manifest from "../package.json" with { type: "json" };
+import { type AuthSettings, createAuth } from "./auth.ts";
 
 const { version } = manifest;
 
 export function createApp({
   db,
   now,
+  auth: authSettings,
 }: {
   db: Database;
   // The only source of the current time, so that tests decide what time it is.
   now: () => Date;
+  auth: AuthSettings;
 }) {
-  return new Hono().basePath("/api").get("/health", async (c) => {
-    const time = now().toISOString();
-    try {
-      await pingDatabase(db);
-    } catch (error) {
-      console.error("The database is not reachable", error);
-      return c.json({ status: "unavailable", time, version } satisfies HealthResponse, 503);
-    }
-    return c.json({ status: "ok", time, version } satisfies HealthResponse, 200);
-  });
+  const auth = createAuth(db, authSettings);
+
+  return (
+    new Hono()
+      .basePath("/api")
+      .get("/health", async (c) => {
+        const time = now().toISOString();
+        try {
+          await pingDatabase(db);
+        } catch (error) {
+          console.error("The database is not reachable", error);
+          return c.json({ status: "unavailable", time, version } satisfies HealthResponse, 503);
+        }
+        return c.json({ status: "ok", time, version } satisfies HealthResponse, 200);
+      })
+      .get("/sign-in-methods", (c) =>
+        c.json({
+          apple: authSettings.apple !== null,
+          google: authSettings.google !== null,
+          development: authSettings.developmentSignIn,
+        } satisfies SignInMethods),
+      )
+      .on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw))
+      // Every route from here on is personal. A public one has to be registered above.
+      .use(async (c, next) => {
+        const session = await auth.api.getSession({
+          headers: c.req.raw.headers,
+          // An extended session needs a cookie that lasts as long, and only Better Auth's own route
+          // sends one.
+          query: { disableRefresh: true },
+        });
+        if (!session) {
+          return c.body(null, 401);
+        }
+        return next();
+      })
+  );
 }
 
 export type AppType = ReturnType<typeof createApp>;

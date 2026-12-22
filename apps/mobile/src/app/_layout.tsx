@@ -1,12 +1,13 @@
 import "../global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
-import { Tabs } from "expo-router/js-tabs";
-import { SymbolView } from "expo-symbols";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { StatusBar, useColorScheme } from "react-native";
 import { initI18n, useDeviceLanguage } from "../i18n.ts";
 import { palettes } from "../theme.ts";
+
+// Puts the tabs behind a screen that is opened directly, so that there is a way back.
+export const unstable_settings = { anchor: "(tabs)" };
 
 initI18n();
 
@@ -35,36 +36,18 @@ export default function RootLayout() {
         }}
       >
         <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
-        <Tabs screenOptions={{ headerShown: false, tabBarInactiveTintColor: palette.muted }}>
-          <Tabs.Screen
-            name="index"
-            options={{
-              title: t("watchlist.title"),
-              tabBarButtonTestID: "tab-watchlist",
-              tabBarIcon: ({ color, size }) => (
-                <SymbolView
-                  name={{ ios: "bookmark", android: "bookmark", web: "bookmark" }}
-                  tintColor={color}
-                  size={size}
-                />
-              ),
-            }}
-          />
-          <Tabs.Screen
-            name="discover"
-            options={{
-              title: t("discover.title"),
-              tabBarButtonTestID: "tab-discover",
-              tabBarIcon: ({ color, size }) => (
-                <SymbolView
-                  name={{ ios: "film", android: "movie", web: "movie" }}
-                  tintColor={color}
-                  size={size}
-                />
-              ),
-            }}
-          />
-        </Tabs>
+        <Stack
+          screenOptions={{
+            headerBackButtonDisplayMode: "minimal",
+            headerShadowVisible: false,
+            headerStyle: { backgroundColor: palette.background },
+            headerTintColor: palette.foreground,
+          }}
+        >
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="settings" options={{ title: t("settings.title") }} />
+          <Stack.Screen name="sign-in" options={{ title: t("signIn.action") }} />
+        </Stack>
       </ThemeProvider>
     </QueryClientProvider>
   );

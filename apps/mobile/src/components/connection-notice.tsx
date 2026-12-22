@@ -2,14 +2,13 @@ import { healthResponseSchema } from "@popcue/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
-import { api } from "../api.ts";
+import { api, requestTimeoutMs } from "../api.ts";
 
-const timeoutMs = 10_000;
 const recheckMs = 5_000;
 
 async function checkHealth() {
   const response = await api.health.$get(undefined, {
-    init: { signal: AbortSignal.timeout(timeoutMs) },
+    init: { signal: AbortSignal.timeout(requestTimeoutMs) },
   });
   const health = healthResponseSchema.parse(await response.json());
   if (health.status !== "ok") {

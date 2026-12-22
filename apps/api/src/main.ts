@@ -4,14 +4,20 @@ import { createDatabase } from "@popcue/db";
 import { runMigrations } from "@popcue/db/migrate";
 import { Hono } from "hono";
 import { createApp } from "./app.ts";
-import { loadConfig } from "./config.ts";
+import { createAuthSettings, loadConfig } from "./config.ts";
+import { saveTestUser } from "./test-user.ts";
 
 const config = loadConfig(process.env);
 const { db } = createDatabase(config.DATABASE_URL);
 
-await runMigrations(db);
+const now = () => new Date();
 
-const server = new Hono().route("/", createApp({ db, now: () => new Date() }));
+await runMigrations(db);
+if (config.DEVELOPMENT_SIGN_IN_PASSWORD) {
+  await saveTestUser(db, { password: config.DEVELOPMENT_SIGN_IN_PASSWORD, now: now() });
+}
+
+const server = new Hono().route("/", createApp({ db, now, auth: createAuthSettings(config, now) }));
 
 if (config.WEB_DIST_DIR) {
   const root = config.WEB_DIST_DIR;

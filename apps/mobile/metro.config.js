@@ -10,14 +10,16 @@ config.server.enhanceMiddleware = (metroMiddleware) => (req, res, next) => {
   if (!req.url.startsWith("/api/")) {
     return metroMiddleware(req, res, next);
   }
-  const apiRequest = request(
-    new URL(req.url, process.env.EXPO_PUBLIC_API_URL),
-    { method: req.method, headers: req.headers },
-    (apiResponse) => {
-      res.writeHead(apiResponse.statusCode, apiResponse.headers);
-      apiResponse.pipe(res);
-    },
-  );
+  const url = new URL(req.url, process.env.EXPO_PUBLIC_API_URL);
+  const headers = { ...req.headers, host: url.host };
+  // The API refuses to sign anyone in from an address other than its own.
+  if (req.headers.origin === `http://${req.headers.host}`) {
+    headers.origin = url.origin;
+  }
+  const apiRequest = request(url, { method: req.method, headers }, (apiResponse) => {
+    res.writeHead(apiResponse.statusCode, apiResponse.headers);
+    apiResponse.pipe(res);
+  });
   apiRequest.on("error", (error) => {
     console.error(`The API does not answer at ${process.env.EXPO_PUBLIC_API_URL}`, error);
     res.writeHead(502).end();
