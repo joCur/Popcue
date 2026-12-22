@@ -18,7 +18,7 @@ Not in version 1, and not to be prepared for: ticket sales, showtimes, presale a
 | `apps/api`           | Hono server with sign-in and the daily run; serves the web version       |
 | `packages/contracts` | Zod schemas and shared API types                                         |
 | `packages/core`      | Pure logic: which release date counts, which reminders are due           |
-| `packages/movies`    | Film source interface, TMDB adapter, cache, recorded fixtures            |
+| `packages/movies`    | Film source interface, TMDB adapter, cache, fixtures in TMDB's format    |
 | `packages/push`      | Push sender interface and Expo Push adapter                              |
 | `packages/db`        | Drizzle schema and migrations                                            |
 | `e2e`                | Playwright tests for the web version, Maestro flows for the phone app    |
@@ -54,6 +54,8 @@ Rules:
 
 - Everything except films belongs to exactly one user, and every query on it is limited to the signed-in user.
 - A release date is a calendar day without a time. "Today" follows the user's time zone.
+- The release date in a country is the next regular theatrical one from today, or the latest where all have passed. Limited theatrical dates count, by the same rule, only where there is no regular one. Premieres and digital, disc and TV releases never count.
+- A film without a text in the user's language shows the English one.
 - No country is hard-coded.
 - The release dates of other countries never stand in for a missing one.
 
@@ -73,7 +75,7 @@ Every route of the API needs a session unless it is registered before the check 
 
 ## External services
 
-- **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server.
+- **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server. One request reads a film with its release dates in all countries and its texts in all languages, and the server keeps the answer in memory for an hour.
 - **Apple and Google** confirm who signs in. Only `apps/api` talks to them.
 - **Expo Push** passes notifications on to Apple and Google. Only `packages/push` talks to it.
 
@@ -132,7 +134,7 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - Only TMDB, Expo Push and the clock are replaced. No test touches the network.
 - The API is created by a function that receives its dependencies, the clock included. Server code never reads the time in any other way. Better Auth reads the clock itself, so tests about the age of a session set the system time.
 - Each API test file works in a freshly migrated database of its own.
-- TMDB responses are recorded from the real API and committed as fixtures without any token.
+- The TMDB fixtures have the format of real responses and invented films, because TMDB's terms allow keeping its data for six months at most and a repository keeps everything. They contain no token.
 - Tests create sessions directly and never sign in through Apple or Google.
 - Tests are in English, run in the English locale, and never locate or assert on translated text; use roles and test ids.
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.

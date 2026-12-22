@@ -15,7 +15,7 @@ cp apps/mobile/.env.example apps/mobile/.env
 docker run -d --name popcue-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:18-alpine
 ```
 
-In `.env`, set `BETTER_AUTH_SECRET` and `DEVELOPMENT_SIGN_IN_PASSWORD`. The second one lets you sign in as `test@example.com` with that password, so you can work on the app without setting up Apple or Google.
+In `.env`, set `BETTER_AUTH_SECRET`, `TMDB_API_KEY` and `DEVELOPMENT_SIGN_IN_PASSWORD`. The last one lets you sign in as `test@example.com` with that password, so you can work on the app without setting up Apple or Google.
 
 Run the API and the app in two terminals:
 

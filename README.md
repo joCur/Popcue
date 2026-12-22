@@ -11,7 +11,7 @@ In early development and not usable yet. Progress is tracked in the [issues](htt
 The server needs Docker with Compose. It runs next to its own PostgreSQL.
 
 1. Download `compose.yaml` and `.env.example` from this repository into an empty directory.
-2. Copy `.env.example` to `.env`, set `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET`, and set `PUBLIC_URL` to the address people open Popcue at. To let people sign in, fill in the settings for Apple, Google or both.
+2. Copy `.env.example` to `.env`, set `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET` and `TMDB_API_KEY`, and set `PUBLIC_URL` to the address people open Popcue at. To let people sign in, fill in the settings for Apple, Google or both.
 3. Start it:
 
    ```sh

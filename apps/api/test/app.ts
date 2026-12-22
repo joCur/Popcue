@@ -1,4 +1,6 @@
 import type { Database } from "@popcue/db";
+import { createTmdbSource, type FilmSource } from "@popcue/movies";
+import { createTmdbStandIn, tmdbToken } from "@popcue/movies/fixtures";
 import { createApp } from "../src/app.ts";
 import type { AuthSettings } from "../src/auth.ts";
 
@@ -14,10 +16,12 @@ export function createTestApp({
   db,
   now = () => new Date(),
   auth,
+  films = createTmdbSource({ token: tmdbToken, fetch: createTmdbStandIn().fetch }),
 }: {
   db: Database;
   now?: () => Date;
   auth?: Partial<AuthSettings>;
+  films?: FilmSource;
 }) {
-  return createApp({ db, now, auth: { ...authSettings, ...auth } });
+  return createApp({ db, now, auth: { ...authSettings, ...auth }, films });
 }
