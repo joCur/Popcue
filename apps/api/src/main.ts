@@ -2,6 +2,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createDatabase } from "@popcue/db";
 import { runMigrations } from "@popcue/db/migrate";
+import { createTmdbSource } from "@popcue/movies";
 import { Hono } from "hono";
 import { createApp } from "./app.ts";
 import { createAuthSettings, loadConfig } from "./config.ts";
@@ -17,7 +18,13 @@ if (config.DEVELOPMENT_SIGN_IN_PASSWORD) {
   await saveTestUser(db, { password: config.DEVELOPMENT_SIGN_IN_PASSWORD, now: now() });
 }
 
-const server = new Hono().route("/", createApp({ db, now, auth: createAuthSettings(config, now) }));
+const app = createApp({
+  db,
+  now,
+  auth: createAuthSettings(config, now),
+  films: createTmdbSource({ token: config.TMDB_API_KEY, fetch }),
+});
+const server = new Hono().route("/", app);
 
 if (config.WEB_DIST_DIR) {
   const root = config.WEB_DIST_DIR;

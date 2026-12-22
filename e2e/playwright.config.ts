@@ -14,6 +14,7 @@ const sharedEnv = {
   DATABASE_URL: databaseUrl,
   WEB_DIST_DIR: "apps/mobile/dist",
   BETTER_AUTH_SECRET: "a-secret-only-for-tests-with-32-characters",
+  TMDB_API_KEY: "only.for.tests",
 };
 
 function server(url: string, env: Record<string, string>) {

@@ -118,6 +118,8 @@ jobs:
       # Makes the app offer Google. Nothing signs in with it here.
       GOOGLE_CLIENT_ID: only-for-ci
       GOOGLE_CLIENT_SECRET: only-for-ci
+      # Lets the server start. Nothing here reads films.
+      TMDB_API_KEY: only.for.ci
       MAESTRO_CLI_NO_ANALYTICS: "1"
       MAESTRO_VERSION: 2.14.0
     steps:
@@ -218,6 +220,7 @@ jobs:
         run: |
           sed -e 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci/' \
             -e 's/^BETTER_AUTH_SECRET=$/BETTER_AUTH_SECRET=a-secret-only-for-ci-with-32-characters/' \
+            -e 's/^TMDB_API_KEY=$/TMDB_API_KEY=only.for.ci/' \
             .env.example > .env
           docker compose up --no-build --detach --wait
           curl --fail http://localhost:3000/api/health

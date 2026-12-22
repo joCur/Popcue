@@ -6,6 +6,7 @@ const validSettings = {
   DATABASE_URL: "postgres://popcue@127.0.0.1:5432/popcue",
   PUBLIC_URL: "http://localhost:3000",
   BETTER_AUTH_SECRET: "a-secret-only-for-tests-with-32-characters",
+  TMDB_API_KEY: "only.for.tests",
 };
 
 function startServer(settings: Record<string, string | undefined>) {
@@ -25,6 +26,8 @@ describe("starting the server", () => {
     { setting: "PUBLIC_URL", problem: "an address without a protocol", value: "popcue.example" },
     { setting: "BETTER_AUTH_SECRET", problem: "missing", value: undefined },
     { setting: "BETTER_AUTH_SECRET", problem: "too short", value: "secret" },
+    { setting: "TMDB_API_KEY", problem: "missing", value: undefined },
+    { setting: "TMDB_API_KEY", problem: "TMDB's shorter API key", value: "abc123" },
   ])("exits and names $setting when it is $problem", ({ setting, value }) => {
     const { status, stderr } = startServer({ [setting]: value });
 
