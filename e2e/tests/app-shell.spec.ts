@@ -1,4 +1,5 @@
 import { expect, type Locator, test } from "@playwright/test";
+import rootManifest from "../../package.json" with { type: "json" };
 
 // The screen of the other tab stays in the page behind the current one, where Playwright counts it as
 // visible. A click reaches only the screen in front.
@@ -72,4 +73,10 @@ test("a notice shows while the API is unreachable and goes away once it answers"
 
   await page.unroute("**/api/**");
   await expect(page.getByTestId("connection-notice")).toBeHidden({ timeout: 15_000 });
+});
+
+test("the app states the released version", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.getByTestId("app-version")).toContainText(rootManifest.version);
 });

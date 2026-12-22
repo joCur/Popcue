@@ -4,13 +4,13 @@ Popcue remembers the films you want to see and sends a push notification in time
 
 ## Status
 
-In early development and not usable yet. Progress is tracked in the [issues](https://github.com/joCur/Popcue/issues).
+In early development and not usable yet. Progress is tracked in the [issues](https://github.com/joCur/Popcue/issues). Each release is published as an image on GitHub Container Registry, `ghcr.io/jocur/popcue`, tagged with its version and `latest`.
 
 ## Run the server
 
 The server needs Docker with Compose. It runs next to its own PostgreSQL.
 
-1. Clone this repository.
+1. Download `compose.yaml` and `.env.example` from this repository into an empty directory.
 2. Copy `.env.example` to `.env`, set `POSTGRES_PASSWORD`, and set `PUBLIC_URL` to the address people open Popcue at.
 3. Start it:
 
@@ -18,7 +18,9 @@ The server needs Docker with Compose. It runs next to its own PostgreSQL.
    docker compose up -d
    ```
 
-`http://localhost:3000/api/health` answers with status 200 when the server reaches its database, and with 503 when it does not. Database migrations run on every start, and the data is in the `db` volume. If a setting is missing or invalid, the server stops and names it in `docker compose logs app`.
+`http://localhost:3000/api/health` answers with the version of the server, with status 200 when it reaches its database and with 503 when it does not. Database migrations run on every start, and the data is in the `db` volume. If a setting is missing or invalid, the server stops and names it in `docker compose logs app`.
+
+To update to the latest release, run `docker compose pull` and then `docker compose up -d`.
 
 ## Development
 

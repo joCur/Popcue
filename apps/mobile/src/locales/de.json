@@ -10,5 +10,8 @@
   "connection": {
     "title": "Popcue erreicht den Server nicht",
     "hint": "Prüfe deine Internetverbindung. Diese Meldung verschwindet, sobald der Server antwortet."
+  },
+  "about": {
+    "version": "Version {{version}}"
   }
 }

@@ -1,6 +1,9 @@
 import type { HealthResponse } from "@popcue/contracts";
 import { type Database, pingDatabase } from "@popcue/db";
 import { Hono } from "hono";
+import manifest from "../package.json" with { type: "json" };
+
+const { version } = manifest;
 
 export function createApp({
   db,
@@ -16,9 +19,9 @@ export function createApp({
       await pingDatabase(db);
     } catch (error) {
       console.error("The database is not reachable", error);
-      return c.json({ status: "unavailable", time } satisfies HealthResponse, 503);
+      return c.json({ status: "unavailable", time, version } satisfies HealthResponse, 503);
     }
-    return c.json({ status: "ok", time } satisfies HealthResponse, 200);
+    return c.json({ status: "ok", time, version } satisfies HealthResponse, 200);
   });
 }
 

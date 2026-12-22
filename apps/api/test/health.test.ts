@@ -2,6 +2,7 @@ import { once } from "node:events";
 import { type AddressInfo, createServer } from "node:net";
 import { createDatabase } from "@popcue/db";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
+import rootManifest from "../../../package.json" with { type: "json" };
 import { createApp } from "../src/app.ts";
 import { createTestDatabase } from "./database.ts";
 
@@ -16,7 +17,7 @@ afterAll(async () => {
 });
 
 describe("GET /api/health", () => {
-  it("succeeds with the time of the server's clock while the database is reachable", async () => {
+  it("succeeds with the released version and the time of the server's clock while the database is reachable", async () => {
     let now = new Date("2026-03-28T23:30:00Z");
     const app = createApp({ db: database.db, now: () => now });
 
@@ -25,8 +26,13 @@ describe("GET /api/health", () => {
     const second = await app.request("/api/health");
 
     expect(first.status).toBe(200);
-    expect(await first.json()).toEqual({ status: "ok", time: "2026-03-28T23:30:00.000Z" });
-    expect(await second.json()).toEqual({ status: "ok", time: "2026-03-29T01:30:00.000Z" });
+    const { version } = rootManifest;
+    expect(await first.json()).toEqual({ status: "ok", time: "2026-03-28T23:30:00.000Z", version });
+    expect(await second.json()).toEqual({
+      status: "ok",
+      time: "2026-03-29T01:30:00.000Z",
+      version,
+    });
   });
 
   it.each([

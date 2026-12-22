@@ -67,6 +67,8 @@ The schema is in `packages/db/src/schema.ts`. After changing it, run `pnpm db:ge
 - Tests exist because of an acceptance criterion or a real bug. See the testing rules in [docs/architecture.md](docs/architecture.md#testing).
 - Everything in the repository is written in English.
 
+Release Please creates releases from the pull request titles: `feat` and `fix` appear in the changelog and lead to a release. Nobody changes a version by hand. [docs/architecture.md](docs/architecture.md#releases) describes how a release comes about.
+
 ## Dependencies
 
 - Versions are pinned exactly. Packages that belong to Expo and React Native use the versions of the installed Expo SDK; `pnpm --filter @popcue/mobile exec expo install --check` lists any that differ.
