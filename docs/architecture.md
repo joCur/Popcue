@@ -67,8 +67,16 @@ Rules:
 - One image holds the server; PostgreSQL runs next to it. `compose.yaml` starts both, and nothing else is needed.
 - All settings are environment variables, documented in `.env.example`. The server validates them on start and exits when one is missing or invalid.
 - Migrations run on start, before the server answers requests.
-- `GET /api/health` succeeds only while the database is reachable. The image uses it as its health check.
+- `GET /api/health` succeeds only while the database is reachable, and states the version of the server. The image uses it as its health check.
 - The server process does not run as root.
+
+## Releases
+
+Release Please keeps one version for the whole repository. As soon as `main` holds an unreleased feature or fix, a release pull request with the next version and its changelog is open. Merging it creates the tag and publishes the server image as `ghcr.io/jocur/popcue`, tagged with the version and `latest`. App builds are started by hand from the same tag.
+
+The version is in the root `package.json`. Release Please writes it to those of `apps/api` and `apps/mobile` as well, where the server and Expo read it. The versions of the other packages have no meaning. Before 1.0.0, a breaking change raises the second number.
+
+Release Please runs with a token of its own, `RELEASE_PLEASE_TOKEN`, because pull requests opened with the default workflow token do not start the required checks.
 
 ## App identity
 
