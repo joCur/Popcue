@@ -1,0 +1,27 @@
+import english from "./film-9000001.json" with { type: "json" };
+import french from "./film-9000002.json" with { type: "json" };
+
+// The films are invented and only their format is TMDB's, because its terms allow nobody to keep
+// its data for longer than six months.
+export const tmdbFilms = { english, french };
+
+export const tmdbToken = "token-for-tests";
+
+// Answers like TMDB for the films above and records what it was asked.
+export function createTmdbStandIn() {
+  const requests: URL[] = [];
+
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    requests.push(url);
+    if (new Headers(init?.headers).get("authorization") !== `Bearer ${tmdbToken}`) {
+      return Response.json({ success: false, status_code: 7 }, { status: 401 });
+    }
+    const film = Object.values(tmdbFilms).find(({ id }) => url.pathname === `/3/movie/${id}`);
+    return film
+      ? Response.json(film)
+      : Response.json({ success: false, status_code: 34 }, { status: 404 });
+  };
+
+  return { fetch, requests };
+}
