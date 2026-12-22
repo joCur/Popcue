@@ -8,13 +8,15 @@
     "node": ">=26"
   },
   "scripts": {
+    "dev:api": "pnpm --filter @popcue/api dev",
     "dev:mobile": "pnpm --filter @popcue/mobile dev",
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
     "build": "pnpm --filter @popcue/mobile build",
-    "check:i18n": "node scripts/check-i18n-keys.ts"
+    "check:i18n": "node scripts/check-i18n-keys.ts",
+    "db:generate": "pnpm --filter @popcue/db generate"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

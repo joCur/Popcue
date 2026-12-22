@@ -1,0 +1,37 @@
+name: popcue
+
+services:
+  app:
+    image: ghcr.io/jocur/popcue:latest
+    build: .
+    # Node.js does not stop on SIGTERM when it is the first process in a container.
+    init: true
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://popcue:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/popcue
+      PORT: 3000
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: popcue
+      POSTGRES_DB: popcue
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # While PostgreSQL sets up an empty volume, it answers on its socket but not yet over TCP.
+      test: ["CMD-SHELL", "pg_isready --host 127.0.0.1 --username popcue --dbname popcue"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db:
