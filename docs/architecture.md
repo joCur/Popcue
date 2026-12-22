@@ -1,0 +1,101 @@
+# Architecture
+
+Popcue is an Expo app for iOS, Android and the web and a standalone HTTP API in one pnpm monorepo. The server is one process that answers the API, runs the daily job and serves the web version, with PostgreSQL next to it. A phone cannot be relied on to check release dates in the background, so the server does it and sends the reminders.
+
+This document describes the target of version 1. Parts that do not exist yet are built by the open issues.
+
+## Scope
+
+Version 1 covers discovering and searching films, trailers, a watchlist ordered by cinema release in the user's country, push reminders with an adjustable lead time, sharing a film by link, accounts through Apple or Google, and German and English.
+
+Not in version 1, and not to be prepared for: ticket sales, showtimes, presale alerts, friends, ratings, series, streaming releases, sharing from YouTube into the app, location by GPS, push in the browser, advertising, offline use.
+
+## Repository layout
+
+| Path                 | Purpose                                                                  |
+| -------------------- | ------------------------------------------------------------------------ |
+| `apps/mobile`        | Expo app for iOS, Android and the web (Expo Router, NativeWind, i18next) |
+| `apps/api`           | Hono server with sign-in and the daily run; serves the web version       |
+| `packages/contracts` | Zod schemas and shared API types                                         |
+| `packages/core`      | Pure logic: which release date counts, which reminders are due           |
+| `packages/movies`    | Film source interface, TMDB adapter, cache, recorded fixtures            |
+| `packages/push`      | Push sender interface and Expo Push adapter                              |
+| `packages/db`        | Drizzle schema and migrations                                            |
+| `e2e`                | Playwright tests for the web version, Maestro flows for the phone app    |
+
+### Dependency direction
+
+- `contracts` depends on nothing internal.
+- `core`, `movies`, `push` and `db` depend on `contracts` only.
+- `api` may depend on every package.
+- `mobile` depends on `contracts` and, as types only, on the API's routes for the typed Hono client.
+
+A package can import only what its `package.json` declares. pnpm links nothing else into it, so an undeclared import fails the type check. This relies on pnpm's isolated `node_modules`; switching to a hoisted layout would silently allow every import, and a test guards against that.
+
+Workspace packages export TypeScript source. Node runs it with built-in type stripping and Metro bundles it for the app, so source uses erasable syntax only and relative imports carry the file extension. Metro accepts a top-level `await` but the app then fails when it starts, so code in `apps/mobile` and `packages/contracts` does not use it.
+
+### API contract
+
+Request and response shapes are Zod schemas in `contracts`. The API validates requests with them, and the app calls the API through the typed Hono client.
+
+App and server are released separately, and old app versions stay installed. The contract therefore only grows: requests from old app versions stay valid, and a field or route goes away only once no supported app version uses it. The server is always deployed before the app.
+
+## Domain model
+
+- **Film**: identified by its TMDB id and shared by all users, together with its release date per country.
+- **Watchlist entry**: connects one user with one film, at most once, and may carry a lead time of its own.
+- **Settings**: one set per user with country, time zone, language, default lead time (28 days) and the time the country last changed.
+- **Device**: a push token. It belongs to the user who signed in on it last.
+- **Notification**: unique per watchlist entry, kind, country and release date. Its delivery is recorded per device.
+
+Rules:
+
+- Everything except films belongs to exactly one user, and every query on it is limited to the signed-in user.
+- A release date is a calendar day without a time. "Today" follows the user's time zone.
+- No country is hard-coded.
+- The release dates of other countries never stand in for a missing one.
+
+## External services
+
+- **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server.
+- **Expo Push** passes notifications on to Apple and Google. Only `packages/push` talks to it.
+
+## App identity
+
+| Where                  | Value                  |
+| ---------------------- | ---------------------- |
+| Name                   | Popcue                 |
+| Address                | `popcue.lets-watch.it` |
+| iOS bundle ID          | `it.lets-watch.popcue` |
+| Android application ID | `it.lets_watch.popcue` |
+
+The two IDs differ on purpose: Android allows no hyphen and iOS no underscore.
+
+## Internationalisation
+
+i18next with German and English. Every user-facing string is a translation key in `apps/mobile/src/locales`. `pnpm check:i18n` fails when a key is missing in any language.
+
+## Testing
+
+A test exists because of an acceptance criterion or a bug that really happened. Before writing one, all three answers must be yes:
+
+1. Would it still pass after the internals were rewritten with the same behaviour?
+2. Can you name a realistic defect it would catch?
+3. Is the behaviour not already covered at another level?
+
+Do not write tests of library or framework behaviour, trivial code, things the type checker guarantees, snapshots, one-test-per-function habits, tests that mock the unit under test or assert on internal calls, or tests written for coverage. There is no coverage target. Prefer table-driven tests for date and reminder logic.
+
+| Level      | Tool                           | Covers                                                                  |
+| ---------- | ------------------------------ | ----------------------------------------------------------------------- |
+| End to end | Playwright, Maestro            | Core user flows on the web and one short flow on Android                |
+| API        | Vitest against real PostgreSQL | Each acceptance criterion at the HTTP boundary; isolation between users |
+| Unit       | Vitest                         | Pure logic with real branching                                          |
+
+- Only TMDB, Expo Push and the clock are replaced. No test touches the network.
+- TMDB responses are recorded from the real API and committed as fixtures without any token.
+- Tests create sessions directly and never sign in through Apple or Google.
+- Tests are in English, run in the English locale, and never locate or assert on translated text; use roles and test ids.
+- An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
+- Push delivery and native sign-in need a real device and are tested by hand.
+
+CI runs type check, Biome, unit tests, build, translation key parity and a check of the pull request title.

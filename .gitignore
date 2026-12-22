@@ -1,0 +1,14 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+
+# Expo
+.expo/
+expo-env.d.ts
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example

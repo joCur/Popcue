@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Popcue",
+    "slug": "popcue",
+    "ios": {
+      "bundleIdentifier": "it.lets-watch.popcue"
+    },
+    "android": {
+      "package": "it.lets_watch.popcue"
+    },
+    "web": {
+      "output": "single"
+    },
+    "plugins": ["expo-router"]
+  }
+}
