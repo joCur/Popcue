@@ -1,8 +1,17 @@
-import type { ReleaseType } from "@popcue/contracts";
+import type { Poster, ReleaseType } from "@popcue/contracts";
 import { z } from "zod";
 import { type Film, type FilmSource, FilmSourceError } from "./film-source.ts";
+import { findMainColor } from "./poster-color.ts";
 
 const apiUrl = "https://api.themoviedb.org";
+const pictureUrl = "https://image.tmdb.org/t/p";
+
+// Large enough for the poster in a list on a sharp screen.
+const shownWidth = "w342";
+// The smallest TMDB offers. The colour does not need more.
+const readWidth = "w92";
+
+const maxPosterColors = 5000;
 
 const releaseTypes: Record<1 | 2 | 3 | 4 | 5 | 6, ReleaseType> = {
   1: "premiere",
@@ -21,6 +30,7 @@ const filmSchema = z.object({
   original_title: z.string().min(1),
   original_language: z.string().min(1),
   overview: z.string(),
+  poster_path: z.string().startsWith("/").nullable(),
   release_dates: z.object({
     results: z.array(
       z.object({
@@ -95,22 +105,55 @@ export function createTmdbSource({
 }: {
   token: string;
   fetch: typeof globalThis.fetch;
-  // Covers reading the answer as well as waiting for it. Shorter than the app waits for the server,
+  // Covers reading the answer and the poster as well as waiting for them. Shorter than the app waits for the server,
   // so that the app learns what went wrong.
   timeoutMs?: number;
 }): FilmSource {
+  // A new poster gets a new path at TMDB, so the colour of a path never changes.
+  const posterColors = new Map<string, string>();
+
+  async function readPosterColor(path: string, signal: AbortSignal): Promise<string> {
+    const known = posterColors.get(path);
+    if (known) {
+      return known;
+    }
+    const response = await fetch(`${pictureUrl}/${readWidth}${path}`, { signal });
+    if (!response.ok) {
+      throw new Error(`TMDB answered with status ${response.status}`);
+    }
+    const color = await findMainColor(await response.arrayBuffer());
+    posterColors.set(path, color);
+    const [oldest] = posterColors.keys();
+    if (posterColors.size > maxPosterColors && oldest !== undefined) {
+      posterColors.delete(oldest);
+    }
+    return color;
+  }
+
+  async function toPoster(path: string, signal: AbortSignal): Promise<Poster> {
+    const url = `${pictureUrl}/${shownWidth}${path}`;
+    try {
+      return { url, color: await readPosterColor(path, signal) };
+    } catch (error) {
+      // The film is worth showing without the colour, and the app has neutral ones for it.
+      console.error(`Reading the colour of the poster ${path} failed`, error);
+      return { url, color: null };
+    }
+  }
+
   return {
     async fetchFilm(id) {
       const url = new URL(`/3/movie/${id}`, apiUrl);
       url.searchParams.set("language", "en-US");
       url.searchParams.set("append_to_response", "release_dates,translations");
 
+      const signal = AbortSignal.timeout(timeoutMs);
       let response: Response;
       let body: unknown;
       try {
         response = await fetch(url, {
           headers: { accept: "application/json", authorization: `Bearer ${token}` },
-          signal: AbortSignal.timeout(timeoutMs),
+          signal,
         });
         body = response.ok ? await response.json() : undefined;
       } catch (error) {
@@ -128,7 +171,12 @@ export function createTmdbSource({
           cause: error,
         });
       }
-      return { id: film.id, texts: toTexts(film), releases: toReleases(film) };
+      return {
+        id: film.id,
+        texts: toTexts(film),
+        releases: toReleases(film),
+        poster: film.poster_path === null ? null : await toPoster(film.poster_path, signal),
+      };
     },
   };
 }
