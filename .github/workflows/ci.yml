@@ -115,16 +115,17 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+      # After the project exists, because the cache key comes from its Gradle files.
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      - run: pnpm install --frozen-lockfile
       - name: Build the app
-        working-directory: apps/mobile
-        run: |
-          pnpm exec expo prebuild --platform android --no-install
-          cd android
-          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
       - name: Install Maestro
         run: |
           curl --fail --silent --show-error --location --output "$RUNNER_TEMP/maestro.zip" \
