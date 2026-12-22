@@ -4,7 +4,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
-import { useColorScheme } from "react-native";
+import { StatusBar, useColorScheme } from "react-native";
 import { initI18n, useDeviceLanguage } from "../i18n.ts";
 import { palettes } from "../theme.ts";
 
@@ -34,6 +34,7 @@ export default function RootLayout() {
           },
         }}
       >
+        <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
         <Tabs screenOptions={{ headerShown: false, tabBarInactiveTintColor: palette.muted }}>
           <Tabs.Screen
             name="index"
