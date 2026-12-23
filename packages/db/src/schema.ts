@@ -1,4 +1,4 @@
-import { initialLeadTime, type Poster, type Release } from "@popcue/contracts";
+import { type AppLanguage, initialLeadTime, type Poster, type Release } from "@popcue/contracts";
 import {
   boolean,
   index,
@@ -79,6 +79,16 @@ export const verification = pgTable(
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
+
+// The phones that get notifications. Each belongs to the session of the app on it, and with that to
+// its user, so signing out always removes it.
+export const device = pgTable("device", {
+  sessionId: text("session_id")
+    .primaryKey()
+    .references(() => session.id, { onDelete: "cascade" }),
+  pushToken: text("push_token").notNull().unique(),
+  language: text("language").$type<AppLanguage>().notNull(),
+});
 
 // A user has no row until one of their devices has saved a setting.
 export const settings = pgTable("settings", {

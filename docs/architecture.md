@@ -46,8 +46,8 @@ App and server are released separately, and old app versions stay installed. The
 
 - **Film**: identified by its TMDB id and shared by all users, together with its release dates per country. Only films that somebody saved are in the database.
 - **Watchlist entry**: connects one user with one film, at most once, and may carry a lead time of its own.
-- **Settings**: one set per user with country, time zone, language, default lead time (28 days) and the time the country last changed.
-- **Device**: a push token. It belongs to the user who signed in on it last.
+- **Settings**: one set per user with country, time zone, default lead time (28 days) and the time the country last changed.
+- **Device**: a push token and the language of the app on that phone. It belongs to the user who signed in on it last.
 - **Notification**: unique per watchlist entry, kind, country and release date. Its delivery is recorded per device.
 
 Rules:
@@ -72,7 +72,7 @@ Better Auth, part of `apps/api`, handles accounts and sessions under `/api/auth`
 
 A session lasts a year from the last day it was used. The phone app keeps it in the secure storage of the device and the web version in a cookie that scripts cannot read. Signing out removes it from the device and the server.
 
-People delete their account in the settings, after a confirmation. Every table with data of a user refers to `user` with `on delete cascade`, so the database removes it all together, the sessions on other devices included. Before that, the server revokes the app's access at Apple. If Apple cannot be reached or the settings for Apple are missing, nothing is deleted and the app says so, because the refresh token would be lost with the account.
+People delete their account in the settings, after a confirmation. Every table with data of a user refers to `user` with `on delete cascade`, directly or through `session`, so the database removes it all together, the sessions on other devices included. Before that, the server revokes the app's access at Apple. If Apple cannot be reached or the settings for Apple are missing, nothing is deleted and the app says so, because the refresh token would be lost with the account.
 
 Every route of the API needs a session unless it is registered before the check in `app.ts`.
 
@@ -122,6 +122,14 @@ Someone who is signed out and taps save comes to the sign-in, whose address name
 Users choose how early they are reminded: 1, 2, 4, 6 or 8 weeks before the release. The default is in their settings. A film can have a lead time of its own, which `PATCH /api/watchlist/<id>` sets and, with null, gives up again. The watchlist returns null for all other films instead of the default, so that a new default applies to them at once. Contract and database count in days.
 
 The app asks for permission to show notifications only after the first saved film, never at launch. The system shows its question once and gives no reason, so the app explains first what the notifications are for. As long as they are off, the watchlist says that reminders will not arrive. From there, people get to the question of the system, or to the settings of the phone once the system no longer asks. A browser gets no notifications, so none of this appears there.
+
+## Notifications
+
+`PUT /api/devices/current` registers the phone a request comes from, with its push token and the language of the app there. The registration belongs to the session, so it goes with it when somebody signs out or deletes the account, and the app does not have to ask for that. When another session registers the same token, the phone is theirs from then on, because someone else has signed in on it.
+
+`POST /api/devices/test-notification` sends a notification to all phones of the user, so that they can see whether reminders would arrive. The server answers at once and sends ten seconds later, which leaves time to close the app. What Expo Push refuses is only in the log of the server. A push token never is, because whoever has one can send to the phone.
+
+The server writes the texts of notifications in the language of each phone. They are in `apps/api/src/locales`.
 
 ## External services
 
@@ -174,7 +182,7 @@ Only films bring colour. Everything else is neutral, white or nearly black, with
 
 ## Internationalisation
 
-i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Every user-facing string is a translation key in `apps/mobile/src/locales`. `pnpm check:i18n` fails when a key is missing in any language.
+i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Every user-facing string is a translation key in `apps/mobile/src/locales`, or in `apps/api/src/locales` for the text of a notification, which the server writes. `pnpm check:i18n` fails when a key is missing in any language.
 
 ## Testing
 
@@ -193,7 +201,7 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 | Unit       | Vitest                         | Pure logic with real branching                                          |
 
 - Only TMDB, YouTube, Apple, Expo Push and the clock are replaced. No test touches the network.
-- The API is created by a function that receives its dependencies, the clock included. Server code never reads the time in any other way. Better Auth reads the clock itself, so tests about the age of a session set the system time.
+- The API is created by a function that receives its dependencies, the clock included. Server code never reads the time or waits in any other way. Better Auth reads the clock itself, so tests about the age of a session set the system time.
 - Each API test file works in a freshly migrated database of its own.
 - The TMDB fixtures have the format of real responses and invented films, because TMDB's terms allow keeping its data for six months at most and a repository keeps everything. They contain no token.
 - Tests create sessions directly and never sign in through Apple or Google.
