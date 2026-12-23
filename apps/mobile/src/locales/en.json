@@ -1,10 +1,14 @@
 {
+  "welcome": {
+    "title": "Never miss a release",
+    "intro": "Save what you look forward to. Popcue counts the days and reminds you in time."
+  },
   "watchlist": {
     "title": "Watchlist",
+    "emptyTitle": "What are you looking forward to?",
     "empty": "Save films and see here when they open, the next one first.",
-    "findFilms": "Find films",
+    "findFilms": "Discover films",
     "out": "Out now",
-    "signedOut": "Sign in to save films and find them here again.",
     "removed": "“{{title}}” is no longer on your watchlist.",
     "undo": "Undo",
     "saveFailed": "The film couldn't be saved.",
@@ -76,6 +80,7 @@
   "signIn": {
     "action": "Sign in",
     "heading": "Keep your watchlist",
+    "saveHeading": "Sign in, and the film is saved",
     "intro": "Your films stay saved and are there on every device you sign in on.",
     "google": "Continue with Google",
     "failed": "Signing in didn't work. Please try again.",
@@ -157,6 +162,7 @@
     "hint": "Check your internet connection. This message goes away as soon as the server answers."
   },
   "about": {
-    "version": "Version {{version}}"
+    "version": "Version {{version}}",
+    "privacy": "Privacy policy"
   }
 }

@@ -8,10 +8,16 @@ import { api, requestTimeoutMs } from "../api.ts";
 import { signInWithApple } from "../apple-sign-in.ts";
 import { authClient } from "../auth.ts";
 import { AppleButton } from "../components/apple-button.tsx";
+import { CenteredGroup } from "../components/centered-group.tsx";
 import { DevelopmentSignIn } from "../components/development-sign-in.tsx";
+import { FilmCard } from "../components/film-card.tsx";
 import { GoogleButton } from "../components/google-button.tsx";
+import { Popcorn } from "../components/popcorn.tsx";
+import { PrivacyLink } from "../components/privacy-link.tsx";
 import { Screen } from "../components/screen.tsx";
+import { useFilm } from "../film.ts";
 import { signInWithGoogle } from "../google-sign-in.ts";
+import { daysUntil, useToday } from "../today.ts";
 import { useChangeWatchlist } from "../watchlist.ts";
 
 const retryMs = 5_000;
@@ -26,6 +32,30 @@ async function loadSignInMethods(): Promise<SignInMethods> {
     google: methods.google && Platform.OS !== "web",
     development: methods.development,
   };
+}
+
+// Reminds whoever has to sign in first of the film they wanted to save.
+function FilmToSave({ id }: { id: string }) {
+  const { data: film } = useFilm(id);
+  const today = useToday();
+
+  if (!film) {
+    return null;
+  }
+  const { title, poster, releaseDate } = film;
+  const daysLeft = releaseDate ? daysUntil(releaseDate, today) : -1;
+  return (
+    <View className="w-full">
+      <FilmCard
+        testID="film-to-save"
+        title={title}
+        poster={poster}
+        releaseDate={releaseDate}
+        {...(daysLeft >= 0 && { daysLeft })}
+        isLarge
+      />
+    </View>
+  );
 }
 
 export default function SignInScreen() {
@@ -70,18 +100,19 @@ export default function SignInScreen() {
 
   return (
     <Screen testID="sign-in-screen">
-      <View className="w-full max-w-md gap-3">
-        <Text role="heading" className="font-heading text-title text-foreground">
-          {t("signIn.heading")}
+      <CenteredGroup testID="sign-in">
+        {filmToSave ? <FilmToSave id={filmToSave} /> : <Popcorn height={120} />}
+        <Text role="heading" className="mt-3 text-center font-heading text-foreground text-section">
+          {t(filmToSave ? "signIn.saveHeading" : "signIn.heading")}
         </Text>
-        <Text className="mb-6 text-body text-muted">{t("signIn.intro")}</Text>
+        <Text className="mb-3 text-center text-body text-muted">{t("signIn.intro")}</Text>
         {!methods && <ActivityIndicator />}
         {methods?.apple && <AppleButton onPress={() => isPending || signIn(signInWithApple)} />}
         {methods?.google && (
           <GoogleButton disabled={isPending} onPress={() => signIn(signInWithGoogle)} />
         )}
         {methods && !Object.values(methods).includes(true) && (
-          <Text testID="sign-in-unavailable" className="text-body text-foreground">
+          <Text testID="sign-in-unavailable" className="text-center text-body text-foreground">
             {t("signIn.unavailable")}
           </Text>
         )}
@@ -89,13 +120,14 @@ export default function SignInScreen() {
           <Text
             role="alert"
             testID="sign-in-failed"
-            className="font-semibold text-body text-foreground"
+            className="text-center font-semibold text-body text-foreground"
           >
             {t("signIn.failed")}
           </Text>
         )}
         {methods?.development && <DevelopmentSignIn disabled={isPending} signIn={signIn} />}
-      </View>
+        <PrivacyLink />
+      </CenteredGroup>
     </Screen>
   );
 }

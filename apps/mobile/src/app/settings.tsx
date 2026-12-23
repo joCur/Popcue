@@ -16,6 +16,7 @@ import { Button } from "../components/button.tsx";
 import { DeleteAccount } from "../components/delete-account.tsx";
 import { LeadTimeChoices } from "../components/lead-time-choices.tsx";
 import { NotificationSetting } from "../components/notification-setting.tsx";
+import { PrivacyLink } from "../components/privacy-link.tsx";
 import { Screen } from "../components/screen.tsx";
 import { useCountries, useCountry } from "../country.ts";
 import { neutralColors } from "../film-colors.ts";
@@ -185,9 +186,12 @@ export default function SettingsScreen() {
           )
         )}
       </View>
-      <Text testID="app-version" className="mt-2 text-muted text-note">
-        {t("about.version", { version: appVersion })}
-      </Text>
+      <View className="mt-2 items-start">
+        <PrivacyLink />
+        <Text testID="app-version" className="text-muted text-note">
+          {t("about.version", { version: appVersion })}
+        </Text>
+      </View>
     </Screen>
   );
 }

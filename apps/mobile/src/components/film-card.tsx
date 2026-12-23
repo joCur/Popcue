@@ -1,16 +1,15 @@
 import type { Poster } from "@popcue/contracts";
 import { type Href, Link } from "expo-router";
-import { useTranslation } from "react-i18next";
 import { Platform, Pressable, Text, useColorScheme, useWindowDimensions, View } from "react-native";
 import { filmColors, neutralColors } from "../film-colors.ts";
-import { formatDay } from "../format-day.ts";
+import { useFilmDate } from "../film-date.ts";
 import { FilmDays } from "./film-days.tsx";
 import { FilmPoster } from "./film-poster.tsx";
 import { compactSaveButtonSize, SaveButton } from "./save-button.tsx";
 
 const saveButtonRight = 12;
 
-// A film in a list, which leads to its page. Only the large card has the colour of its poster.
+// A film in a list. Only the large card has the colour of its poster.
 export function FilmCard({
   title,
   poster,
@@ -35,11 +34,11 @@ export function FilmCard({
   // Puts a button in the place of the days, which then stand next to the date.
   save?: { isSaved: boolean; onToggle: () => void };
   testID: string;
-  href: Href;
+  // Where the card leads. Without it, it only shows the film.
+  href?: Href;
   // Called before the page of the film opens.
   onPressIn?: () => void;
 }) {
-  const { t, i18n } = useTranslation();
   // Where the text has less space than this, the rest moves below it. Browsers scale rem with the
   // text size, phones do not.
   const { fontScale } = useWindowDimensions();
@@ -49,14 +48,10 @@ export function FilmCard({
   const colors = isLarge ? filmColors(poster, appearance) : neutralColors(appearance);
   const { surface, text, quiet } = colors;
 
-  const daysText =
-    daysLeft === 0
-      ? t("film.startsToday")
-      : daysLeft !== undefined && t("film.daysLeft", { count: daysLeft });
-  const upcomingFormat = save ? "dayAndMonth" : "short";
-  const dateText = releaseDate
-    ? formatDay(releaseDate, i18n.language, daysText ? upcomingFormat : "withYear")
-    : (year?.toString() ?? t("film.dateOpen"));
+  const { dateText, daysText } = useFilmDate(
+    { releaseDate, year: year ?? null, daysLeft },
+    save ? "dayAndMonth" : "short",
+  );
 
   const days = daysLeft !== undefined && !save && (
     <FilmDays
@@ -80,43 +75,54 @@ export function FilmCard({
     </>
   );
 
+  const plan = {
+    testID,
+    className: isLarge
+      ? "flex-row flex-wrap gap-4 rounded-card-large p-4"
+      : "flex-row items-center gap-3.5 rounded-card p-2",
+    style: { backgroundColor: surface },
+  };
+  const content = (
+    <>
+      <FilmPoster
+        testID={`${testID}-poster`}
+        poster={poster}
+        colors={colors}
+        width={isLarge ? 144 : 52}
+      />
+      {isLarge ? (
+        <View className="shrink grow justify-between gap-4" style={{ flexBasis: textBasis }}>
+          {days}
+          <View className="mt-auto">{name}</View>
+        </View>
+      ) : (
+        <View
+          className="shrink grow basis-0 flex-row flex-wrap items-center gap-x-3 gap-y-2 py-1"
+          style={{ paddingRight: save ? compactSaveButtonSize + saveButtonRight : 12 }}
+        >
+          <View className="shrink grow" style={{ flexBasis: textBasis }}>
+            {name}
+          </View>
+          {days}
+        </View>
+      )}
+    </>
+  );
+
+  if (!href) {
+    return <View {...plan}>{content}</View>;
+  }
   return (
     <View>
       <Link href={href} asChild>
         <Link.AppleZoom>
           <Pressable
-            testID={testID}
+            {...plan}
             onPressIn={onPressIn}
             aria-label={[title, dateText, daysText].filter(Boolean).join(", ")}
-            className={
-              isLarge
-                ? "flex-row flex-wrap gap-4 rounded-card-large p-4 active:opacity-70"
-                : "flex-row items-center gap-3.5 rounded-card p-2 active:opacity-70"
-            }
-            style={{ backgroundColor: surface }}
+            className={`${plan.className} active:opacity-70`}
           >
-            <FilmPoster
-              testID={`${testID}-poster`}
-              poster={poster}
-              colors={colors}
-              width={isLarge ? 144 : 52}
-            />
-            {isLarge ? (
-              <View className="shrink grow justify-between gap-4" style={{ flexBasis: textBasis }}>
-                {days}
-                <View className="mt-auto">{name}</View>
-              </View>
-            ) : (
-              <View
-                className="shrink grow basis-0 flex-row flex-wrap items-center gap-x-3 gap-y-2 py-1"
-                style={{ paddingRight: save ? compactSaveButtonSize + saveButtonRight : 12 }}
-              >
-                <View className="shrink grow" style={{ flexBasis: textBasis }}>
-                  {name}
-                </View>
-                {days}
-              </View>
-            )}
+            {content}
           </Pressable>
         </Link.AppleZoom>
       </Link>

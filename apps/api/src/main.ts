@@ -8,6 +8,7 @@ import { createExpoPush } from "@popcue/push";
 import { Hono } from "hono";
 import { createApp } from "./app.ts";
 import { createAuthSettings, loadConfig } from "./config.ts";
+import { createPrivacyPage } from "./privacy.ts";
 import { saveTestUser } from "./test-user.ts";
 
 const config = loadConfig(process.env);
@@ -28,7 +29,7 @@ const app = createApp({
   films: createTmdbSource({ token: config.TMDB_API_KEY, fetch }),
   push: createExpoPush({ fetch }),
 });
-const server = new Hono().route("/", app);
+const server = new Hono().route("/", app).route("/", createPrivacyPage(config.PRIVACY_CONTACT));
 
 if (config.WEB_DIST_DIR) {
   const root = config.WEB_DIST_DIR;

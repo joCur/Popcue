@@ -23,8 +23,8 @@ export function DevelopmentSignIn({
     signIn(async () => throwOnError(await authClient.signIn.email({ email, password })));
 
   return (
-    <View testID="development-sign-in" className="mt-6 gap-3 border-border border-t pt-6">
-      <Text role="heading" className="font-semibold text-body text-foreground">
+    <View testID="development-sign-in" className="mt-3 w-full gap-3 border-border border-t pt-6">
+      <Text role="heading" className="text-center font-semibold text-body text-foreground">
         {t("signIn.development.title")}
       </Text>
       <TextInput

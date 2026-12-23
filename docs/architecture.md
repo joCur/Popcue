@@ -88,7 +88,7 @@ People choose from all countries TMDB knows, among them former ones. TMDB also n
 
 ## Discover
 
-Discover suggests films as long as nobody searches, also to people who are signed out. Each section shows the first films of a list and leads to the whole of it at `/films/<list>`, which goes on while somebody scrolls:
+Discover suggests films as long as nobody searches, also to people who are signed out. Each section shows the first films of a list as a row of posters that goes on sideways, and leads to the whole of it at `/films/<list>`, which goes on while somebody scrolls:
 
 | List          | Films                                                                                  | Order        |
 | ------------- | -------------------------------------------------------------------------------------- | ------------ |
@@ -115,7 +115,7 @@ The app counts the days left itself, so that the number is right on a new day be
 
 The app marks saved films wherever it shows them, and a second tap on the mark removes the film. For ten seconds a notice offers to undo that, on whatever screen the user is by then. The same notice says when a change failed.
 
-Someone who is signed out and taps save comes to the sign-in, whose address names the film. It is saved as soon as they are signed in, and they are back where they were. Leaving the sign-in forgets it.
+Someone who is signed out and taps save comes to the sign-in, whose address names the film and which shows it. It is saved as soon as they are signed in, and they are back where they were. Leaving the sign-in forgets it.
 
 ## Reminders
 
@@ -137,6 +137,10 @@ The server writes the texts of notifications in the language of each phone. They
 - **YouTube** plays the trailers in its own player, which the app shows in front of the page of the film. In the browser the player is an iframe. On phones it is a web view, which names the app in the `Referer` header, because YouTube refuses to play without it. The player comes from `youtube-nocookie.com` and is loaded only when somebody starts a trailer.
 - **Apple and Google** confirm who signs in. Only `apps/api` talks to them.
 - **Expo Push** passes notifications on to Apple and Google. Only `packages/push` talks to it.
+
+## Privacy policy
+
+`GET /privacy` is a page of the server and not a screen of the app, so that it can be read without the app, without an account and without JavaScript. The settings and the sign-in link to it. It is in German or English, as the address or else the browser asks. The texts are under `privacy` in `apps/api/src/locales`. They name every kind of personal data that Popcue stores and every service that receives some of it, so whoever changes that changes them and their date as well. How to reach whoever runs the server is a setting, because everyone can run one.
 
 ## Deployment
 
@@ -170,7 +174,11 @@ The two IDs differ on purpose: Android allows no hyphen and iOS no underscore.
 
 The posters bring the colour. Everything else is neutral, white or nearly black, except for one accent, the blue of the app icon. It marks what somebody can do and what is chosen or saved, and nothing else. Light and dark follow the device.
 
-**Cards.** Every list of films consists of `FilmCard`, a rounded card. All cards have the same plan: the whole poster on the left, title and date next to it, and one thing on the right. On the watchlist this is the number of days left, or the word for today, and everywhere else the button to save the film. No text lies on the poster, and a film without one gets a neutral tile of the same size, so that all texts have the same left edge. Without a number of days, as for a film that has started, the date includes the year. Cards are neutral, because colours next to each other would look as if they meant something. Only the large card, which the next film on the watchlist has, is in the colour of its poster. Films that are out have a heading of their own. A tap opens the page of the film. The list leaves what it knows about the film in the query cache, so that the page has its colour and its poster at once. Cards grow with the text size of the device.
+**Cards.** Every list of films consists of `FilmCard`, a rounded card. All cards have the same plan: the whole poster on the left, title and date next to it, and one thing on the right. On the watchlist this is the number of days left, or the word for today, and everywhere else the button to save the film. No text lies on the poster, and a film without one gets a neutral tile of the same size, so that all texts have the same left edge. Without a number of days, as for a film that has started, the date includes the year. Cards are neutral, because colours next to each other would look as if they meant something. Only the large card, which the next film on the watchlist and the film on the sign-in have, is in the colour of its poster. Films that are out have a heading of their own. A tap opens the page of the film. The list leaves what it knows about the film in the query cache, so that the page has its colour and its poster at once. Cards grow with the text size of the device.
+
+**Rows.** Where people browse, `FilmTile` shows films next to each other with a large poster, without a card around it. The button to save the film lies in its upper right corner, because the title on a poster is mostly at the bottom.
+
+**Screens with little content.** What is alone on a screen stands in its middle as one group, `CenteredGroup`: the sign-in, the empty watchlist and every `Message`, which says that something failed to load or that there is nothing to show. The keyboard counts as the edge of the screen. Lists, the settings and the page of a film start at the top. Whoever is signed out sees films to start with instead of an empty watchlist.
 
 **Page of a film.** Its address is `/film/<id>` with the id from TMDB, and it stays the same, because links and notifications lead there. The page opens without an account. It has the colour of the film from edge to edge and arranges poster, number and date like the large card. A film is removed from the watchlist here.
 
@@ -186,7 +194,7 @@ The posters bring the colour. Everything else is neutral, white or nearly black,
 
 ## Internationalisation
 
-i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Every user-facing string is a translation key in `apps/mobile/src/locales`, or in `apps/api/src/locales` for the text of a notification, which the server writes. `pnpm check:i18n` fails when a key is missing in any language.
+i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Every user-facing string is a translation key in `apps/mobile/src/locales`, or in `apps/api/src/locales` for what the server writes, the texts of notifications and the privacy policy. `pnpm check:i18n` fails when a key is missing in any language.
 
 ## Testing
 

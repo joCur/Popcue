@@ -3,6 +3,14 @@ appId: ${APP_ID}
 - launchApp:
     clearState: true
     clearKeychain: true
+# The notice about the country would push the button below the edge of the screen.
+- tapOn:
+    id: confirm-country
+- assertNotVisible:
+    id: confirm-country
+- scrollUntilVisible:
+    element:
+      id: watchlist-sign-in
 - tapOn:
     id: watchlist-sign-in
 - tapOn:

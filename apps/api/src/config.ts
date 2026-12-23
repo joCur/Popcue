@@ -19,6 +19,7 @@ const configSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     WEB_DIST_DIR: z.string().min(1).optional(),
     BETTER_AUTH_SECRET: z.string().min(32),
+    PRIVACY_CONTACT: z.string().min(1),
     // The format matters beyond typing errors: fetch refuses a header with a line break in it and
     // quotes the header in its error, which would put the token into the log.
     TMDB_API_KEY: z

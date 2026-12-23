@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { useFilmSearch } from "../film-search.ts";
-import { Button } from "./button.tsx";
 import { FilmList } from "./film-list.tsx";
+import { Message } from "./message.tsx";
 
 export function FilmSearchResults({ query }: { query: string }) {
   const { t } = useTranslation();
@@ -10,20 +10,23 @@ export function FilmSearchResults({ query }: { query: string }) {
 
   if (!films) {
     return isError ? (
-      <View role="alert" testID="search-failed" className="w-full max-w-md gap-4">
-        <Text className="font-bold text-foreground text-name">{t("discover.searchFailed")}</Text>
-        <Button testID="retry-search" label={t("discover.retry")} onPress={() => refetch()} />
-      </View>
+      <Message
+        testID="search-failed"
+        title={t("discover.searchFailed")}
+        action={{ testID: "retry-search", label: t("discover.retry"), onPress: () => refetch() }}
+      />
     ) : (
       <ActivityIndicator />
     );
   }
   if (films.length === 0) {
     return (
-      <View aria-live="polite" testID="no-film" className="w-full max-w-md gap-1">
-        <Text className="font-bold text-foreground text-name">{t("discover.notFound")}</Text>
-        <Text className="text-body text-muted">{t("discover.notFoundHint")}</Text>
-      </View>
+      <Message
+        testID="no-film"
+        symbol={{ ios: "magnifyingglass", android: "search", web: "search" }}
+        title={t("discover.notFound")}
+        hint={t("discover.notFoundHint")}
+      />
     );
   }
   return (
