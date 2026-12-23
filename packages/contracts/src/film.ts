@@ -24,7 +24,8 @@ function isTimeZone(value: string): boolean {
 
 export const filmRequestSchema = z.object({
   language: languageSchema,
-  country: countryCodeSchema,
+  // Left out while the app does not know the country. Films then come without release dates.
+  country: countryCodeSchema.optional(),
   // IANA name, such as "Europe/Berlin". It decides which day is today.
   timeZone: z.string().refine(isTimeZone),
 });
@@ -34,22 +35,37 @@ export const minSearchLength = 2;
 
 export const filmSearchRequestSchema = filmRequestSchema.extend({
   query: z.string().trim().min(minSearchLength),
-  // Left out while the app does not know the country. The films then come without release dates.
-  country: countryCodeSchema.optional(),
 });
 
-export const filmResponseSchema = z.object({
+const genreSchema = z.object({
+  // TMDB's number, by which the app translates the name.
+  id: z.number().int(),
+  // In English, for genres the app does not know.
+  name: z.string(),
+});
+
+export type Genre = z.infer<typeof genreSchema>;
+
+const listedFilmSchema = z.object({
   id: z.number().int(),
   title: z.string(),
-  description: z.string().nullable(),
   // Null while no cinema release is known in the requested country.
   releaseDate: z.iso.date().nullable(),
   poster: posterSchema.nullable(),
 });
 
+export const filmResponseSchema = listedFilmSchema.extend({
+  description: z.string().nullable(),
+  // In minutes. Null while nobody knows it.
+  runtime: z.number().int().positive().nullable(),
+  genres: z.array(genreSchema),
+  // In the requested language, or in English where there is none. Null without either.
+  trailer: z.object({ youtubeId: z.string() }).nullable(),
+});
+
 export type FilmResponse = z.infer<typeof filmResponseSchema>;
 
-const foundFilmSchema = filmResponseSchema.omit({ description: true }).extend({
+const foundFilmSchema = listedFilmSchema.extend({
   // Of the first release anywhere, for films without a release date. Null while no date is known in
   // any country.
   year: z.number().int().nullable(),

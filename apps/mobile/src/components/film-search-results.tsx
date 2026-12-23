@@ -27,6 +27,7 @@ function FoundFilmBand({
       year={year}
       {...(daysLeft > 0 && { daysLeft })}
       isOpen={isOpen}
+      href={`/film/${id}`}
       onPress={onPress}
     />
   );

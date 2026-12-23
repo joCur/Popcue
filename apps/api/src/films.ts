@@ -6,7 +6,7 @@ import {
   filmSearchRequestSchema,
 } from "@popcue/contracts";
 import { calendarDay, findReleaseDate } from "@popcue/core";
-import { type Film, type FilmSource, FilmSourceError, filmText } from "@popcue/movies";
+import { type Film, type FilmSource, FilmSourceError, filmText, filmTrailer } from "@popcue/movies";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 import { z } from "zod";
@@ -29,8 +29,8 @@ const searchQuery = validator("query", (value, c) => {
 });
 
 export function createFilmRoutes(films: FilmSource, now: () => Date) {
-  const releaseDateIn = (film: Film, country: string, timeZone: string) =>
-    findReleaseDate(film.releases[country] ?? [], calendarDay(now(), timeZone));
+  const releaseDateIn = (film: Film, country: string | undefined, timeZone: string) =>
+    country ? findReleaseDate(film.releases[country] ?? [], calendarDay(now(), timeZone)) : null;
 
   return new Hono()
     .onError((error, c) => {
@@ -53,9 +53,9 @@ export function createFilmRoutes(films: FilmSource, now: () => Date) {
             .map((film) => ({
               id: film.id,
               title: filmText(film, language).title,
-              releaseDate: country ? releaseDateIn(film, country, timeZone) : null,
+              releaseDate: releaseDateIn(film, country, timeZone),
               year: film.year,
-              poster: film.poster,
+              poster: film.poster && { url: film.poster.url, color: film.poster.color },
             })),
         } satisfies FilmSearchResponse,
         200,
@@ -68,12 +68,17 @@ export function createFilmRoutes(films: FilmSource, now: () => Date) {
       if (!film) {
         return c.json({ error: "film_not_found" } satisfies FilmError, 404);
       }
+      const { poster, runtime, genres } = film;
+      const youtubeId = filmTrailer(film, language);
       return c.json(
         {
-          id: film.id,
+          id,
           ...filmText(film, language),
           releaseDate: releaseDateIn(film, country, timeZone),
-          poster: film.poster,
+          poster: poster && { url: poster.largeUrl, color: poster.color },
+          runtime,
+          genres,
+          trailer: youtubeId === null ? null : { youtubeId },
         } satisfies FilmResponse,
         200,
       );

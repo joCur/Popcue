@@ -1,3 +1,6 @@
+import type { Poster } from "@popcue/contracts";
+import { palettes } from "./theme.ts";
+
 export interface BandColors {
   surface: string;
   text: string;
@@ -87,4 +90,10 @@ export function bandColors(posterColor: string): Record<"light" | "dark", BandCo
           },
     dark: { surface: shade(0.27, 0.07), text: shade(0.86, 0.14) },
   };
+}
+
+// Neutral for a film without a poster or without a known colour.
+export function filmColors(poster: Poster | null, appearance: "light" | "dark"): BandColors {
+  const { surface, foreground } = palettes[appearance];
+  return poster?.color ? bandColors(poster.color)[appearance] : { surface, text: foreground };
 }

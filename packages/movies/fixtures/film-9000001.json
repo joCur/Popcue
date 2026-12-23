@@ -7,6 +7,10 @@
     {
       "id": 18,
       "name": "Drama"
+    },
+    {
+      "id": 10749,
+      "name": "Romance"
     }
   ],
   "homepage": "",
@@ -201,6 +205,82 @@
           "tagline": "",
           "title": "El último faro"
         }
+      }
+    ]
+  },
+  "videos": {
+    "results": [
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "DE",
+        "name": "Teaser",
+        "key": "inventedV01",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Teaser",
+        "official": true,
+        "published_at": "2026-12-01T16:00:00.000Z",
+        "id": "invented-video-1"
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "DE",
+        "name": "Trailer German Deutsch",
+        "key": "inventedV02",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": false,
+        "published_at": "2026-11-20T09:00:00.000Z",
+        "id": "invented-video-2"
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "DE",
+        "name": "Finaler Trailer",
+        "key": "900000101",
+        "site": "Vimeo",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2026-11-15T16:00:00.000Z",
+        "id": "invented-video-3"
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "DE",
+        "name": "Offizieller Trailer 2",
+        "key": "inventedV04",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2026-11-12T16:00:00.000Z",
+        "id": "invented-video-4"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Official Trailer",
+        "key": "inventedV05",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2026-10-08T16:00:00.000Z",
+        "id": "invented-video-5"
+      },
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "DE",
+        "name": "Offizieller Trailer",
+        "key": "inventedV06",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2026-10-08T16:00:00.000Z",
+        "id": "invented-video-6"
       }
     ]
   }

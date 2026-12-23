@@ -6,6 +6,9 @@ export const countryCodeSchema = z.string().regex(/^[A-Z]{2}$/);
 // ISO 639-1, such as "de".
 export const languageSchema = z.string().regex(/^[a-z]{2}$/);
 
+// The languages the app speaks.
+export const appLanguages = ["en", "de"] as const;
+
 export const countriesRequestSchema = z.object({ language: languageSchema });
 
 const countrySchema = z.object({

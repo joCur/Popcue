@@ -1,4 +1,5 @@
 export {
+  appLanguages,
   type CountriesError,
   type CountriesResponse,
   type Country,
@@ -17,6 +18,7 @@ export {
   filmResponseSchema,
   filmSearchRequestSchema,
   filmSearchResponseSchema,
+  type Genre,
   minSearchLength,
   type Release,
   type ReleaseType,

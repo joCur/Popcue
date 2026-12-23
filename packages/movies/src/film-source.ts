@@ -1,8 +1,13 @@
-import type { Country, Poster, Release } from "@popcue/contracts";
+import type { Country, Genre, Poster, Release } from "@popcue/contracts";
 
 export interface FilmText {
   title: string;
   description: string | null;
+}
+
+export interface FilmPoster extends Poster {
+  // The same picture, sharp enough to fill half of the screen.
+  largeUrl: string;
 }
 
 export interface Film {
@@ -13,7 +18,12 @@ export interface Film {
   releases: Record<string, Release[]>;
   // Of the first release anywhere. Null while no date is known in any country.
   year: number | null;
-  poster: Poster | null;
+  // In minutes. Null while nobody knows it.
+  runtime: number | null;
+  genres: Genre[];
+  // The id on YouTube by ISO 639-1 language, for the languages of the app.
+  trailers: Record<string, string>;
+  poster: FilmPoster | null;
 }
 
 // Raised when the source is slow, unreachable or answers in a shape nobody expects.
@@ -29,6 +39,10 @@ export interface FilmSource {
   searchFilms(query: string, language: string): Promise<number[]>;
   // Returns every country a film can have a release in, named in an ISO 639-1 language.
   fetchCountries(language: string): Promise<Country[]>;
+}
+
+export function filmTrailer({ trailers }: Film, language: string): string | null {
+  return trailers[language] ?? trailers.en ?? null;
 }
 
 export function filmText({ texts }: Film, language: string): FilmText {
