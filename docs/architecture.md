@@ -121,6 +121,23 @@ Someone who is signed out and taps save comes to the sign-in, whose address name
 
 Users choose how early they are reminded: 1, 2, 4, 6 or 8 weeks before the release. The default is in their settings. A film can have a lead time of its own, which `PATCH /api/watchlist/<id>` sets and, with null, gives up again. The watchlist returns null for all other films instead of the default, so that a new default applies to them at once. Contract and database count in days.
 
+`findDueReminder` in `packages/core` decides which reminder of a saved film is due. There are three kinds:
+
+| Kind           | Due                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| `lead_time`    | From the day on which the lead time begins until the day before the release                      |
+| `release_day`  | On the day of the release                                                                        |
+| `date_changed` | When the date became known or changed after the film was saved, until the day before the release |
+
+- Each kind comes once for a release date in a country. A later date therefore brings another `lead_time`.
+- At most one is due at a time, because each of them tells the date. On the day of the release that is `release_day`, and before it `date_changed` comes first.
+- Whoever learns a date when its lead time has already begun, by saving the film or from `date_changed`, gets no `lead_time` for it.
+- A missed `lead_time` or `date_changed` is made up for until the day before the release, a missed `release_day` never.
+- Nothing is due without a date, or for a film that is out, even if it returns to cinemas.
+- A longer lead time applies at once, so the reminder can be due the next time the server calculates.
+
+Whether a date is new to a user does not follow from the stored dates. The calculation therefore needs to know for each country since when its date is known, and compares that with when the film was saved.
+
 The app asks for permission to show notifications only after the first saved film, never at launch. The system shows its question once and gives no reason, so the app explains first what the notifications are for. As long as they are off, the watchlist says that reminders will not arrive. From there, people get to the question of the system, or to the settings of the phone once the system no longer asks. A browser gets no notifications, so none of this appears there.
 
 ## Notifications
