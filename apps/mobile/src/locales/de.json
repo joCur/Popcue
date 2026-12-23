@@ -120,7 +120,12 @@
     "continue": "Weiter",
     "off": "Mitteilungen sind aus",
     "offHint": "Erinnerungen an deine Filme kommen nicht an.",
-    "turnOn": "Einschalten"
+    "turnOn": "Einschalten",
+    "heading": "Mitteilungen",
+    "testHint": "Popcue darf dir Mitteilungen schicken. Der Test kommt nach ein paar Sekunden, damit du die App vorher schließen kannst.",
+    "sendTest": "Testmitteilung senden",
+    "testSent": "Ist unterwegs. Schließ jetzt die App.",
+    "testFailed": "Die Testmitteilung konnte nicht gesendet werden."
   },
   "deleteAccount": {
     "action": "Konto löschen",

@@ -1,6 +1,10 @@
+import { deviceUpdateSchema } from "@popcue/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NotificationPermissionsStatus } from "expo-notifications";
+import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
+import { api, checkAnswer } from "./api.ts";
+import { authClient, personalRequest } from "./auth.ts";
 
 // "askable" means that they are off and the system still shows its question. Once it no longer does,
 // only the settings of the phone help.
@@ -47,6 +51,50 @@ export function useAskForNotifications() {
     onError: (error) => console.error("Asking for notifications failed", error),
     onSuccess: (permission) =>
       queryClient.setQueryData<NotificationPermission>(permissionKey, permission),
+    networkMode: "always",
+  });
+}
+
+// Makes the server send the notifications of the user to this device. Returns its push token.
+async function registerDevice(language: string): Promise<string> {
+  const { data: pushToken } = await (await loadNotifications()).getExpoPushTokenAsync();
+  const json = deviceUpdateSchema.parse({ pushToken, language });
+  checkAnswer(await api.devices.current.$put({ json }, await personalRequest()));
+  return pushToken;
+}
+
+// Registers this device whenever the app starts, because its push token can have changed. Signing out
+// removes it on the server.
+export function useDeviceRegistration(): void {
+  const { i18n } = useTranslation();
+  const { data: session } = authClient.useSession();
+  const { data: permission } = useNotificationPermission();
+  const sessionId = session?.session.id;
+
+  useQuery({
+    queryKey: ["device-registration", sessionId, i18n.language],
+    queryFn: () => registerDevice(i18n.language),
+    enabled: sessionId !== undefined && permission === "granted",
+    // Once is enough. An attempt that failed is repeated when the app comes back to the front.
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: (_, error) => {
+      console.error("Registering the device for notifications failed", error);
+      return false;
+    },
+    networkMode: "always",
+  });
+}
+
+export function useSendTestNotification() {
+  const { i18n } = useTranslation();
+
+  return useMutation({
+    mutationFn: async () => {
+      // Whatever kept the device from being registered before has to show here.
+      await registerDevice(i18n.language);
+      checkAnswer(await api.devices["test-notification"].$post(undefined, await personalRequest()));
+    },
+    onError: (error) => console.error("Sending a test notification failed", error),
     networkMode: "always",
   });
 }

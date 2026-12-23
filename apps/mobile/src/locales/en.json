@@ -120,7 +120,12 @@
     "continue": "Continue",
     "off": "Notifications are off",
     "offHint": "Reminders of your films will not arrive.",
-    "turnOn": "Turn on"
+    "turnOn": "Turn on",
+    "heading": "Notifications",
+    "testHint": "Popcue may send you notifications. The test arrives after a few seconds, so that you can close the app first.",
+    "sendTest": "Send test notification",
+    "testSent": "On its way. Close the app now.",
+    "testFailed": "The test notification couldn't be sent."
   },
   "deleteAccount": {
     "action": "Delete account",

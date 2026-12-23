@@ -125,9 +125,9 @@ The app asks for permission to show notifications only after the first saved fil
 
 ## Notifications
 
-`PUT /api/devices/current` registers the phone a request comes from, with its push token and the language of the app there. The registration belongs to the session, so it goes with it when somebody signs out or deletes the account, and the app does not have to ask for that. When another session registers the same token, the phone is theirs from then on, because someone else has signed in on it.
+The app registers its phone whenever it starts while somebody is signed in and notifications are allowed. `PUT /api/devices/current` registers the phone a request comes from, with its push token and the language of the app there. The registration belongs to the session, so it goes with it when somebody signs out or deletes the account, and the app does not have to ask for that. When another session registers the same token, the phone is theirs from then on, because someone else has signed in on it.
 
-`POST /api/devices/test-notification` sends a notification to all phones of the user, so that they can see whether reminders would arrive. The server answers at once and sends ten seconds later, which leaves time to close the app. What Expo Push refuses is only in the log of the server. A push token never is, because whoever has one can send to the phone.
+`POST /api/devices/test-notification` sends a notification to all phones of the user, so that they can see whether reminders would arrive. The server answers at once and sends ten seconds later, which leaves time to close the app. The settings have a button for it, or say that notifications are off and lead to turning them on. What Expo Push refuses is only in the log of the server. A push token never is, because whoever has one can send to the phone.
 
 The server writes the texts of notifications in the language of each phone. They are in `apps/api/src/locales`.
 

@@ -15,6 +15,7 @@ import { authClient, throwOnError } from "../auth.ts";
 import { Button } from "../components/button.tsx";
 import { DeleteAccount } from "../components/delete-account.tsx";
 import { LeadTimeChoices } from "../components/lead-time-choices.tsx";
+import { NotificationSetting } from "../components/notification-setting.tsx";
 import { PrivacyLink } from "../components/privacy-link.tsx";
 import { Screen } from "../components/screen.tsx";
 import { useCountries, useCountry } from "../country.ts";
@@ -153,6 +154,7 @@ export default function SettingsScreen() {
         <CountrySetting />
       </View>
       {session && <ReminderSetting />}
+      {session && <NotificationSetting />}
       <View className="w-full max-w-md gap-4">
         <Text role="heading" className="font-heading text-section text-foreground">
           {t("settings.account")}
