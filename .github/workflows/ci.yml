@@ -100,9 +100,8 @@ jobs:
       - run: pnpm build
       - run: pnpm test:e2e
 
-  # The two phone jobs take too long for every pull request, and GitHub often has no Mac free. They run only for
-  # the pull request of a release and when somebody starts this workflow by hand. Everywhere else they are skipped,
-  # which counts as passed where they are required.
+  # The phone jobs take too long for every pull request. This one runs for the pull request of a release and when
+  # somebody starts the workflow by hand. Everywhere else it is skipped, which counts as passed where it is required.
   android:
     name: Android app
     if: startsWith(github.head_ref, 'release-please--') || github.event_name == 'workflow_dispatch'
@@ -210,9 +209,11 @@ jobs:
           path: maestro-output
           if-no-files-found: ignore
 
+  # Runs only when somebody starts the workflow by hand, because a release could wait for hours until GitHub has a
+  # Mac free. Before a release, the same flows run on a Mac of our own.
   ios:
     name: iPhone app
-    if: startsWith(github.head_ref, 'release-please--') || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     # Has the newest iOS. GitHub cancels a job that has waited 15 minutes for a free machine.
     runs-on: xcode-27
     env:
