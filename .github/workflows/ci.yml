@@ -222,6 +222,7 @@ jobs:
       # Makes the app offer Google. Nothing signs in with it here.
       GOOGLE_CLIENT_ID: only-for-ci
       GOOGLE_CLIENT_SECRET: only-for-ci
+      PRIVACY_CONTACT: privacy@example.com
       # The only token the stand-in for TMDB accepts.
       TMDB_API_KEY: only.for.tests
       # Milliseconds. The first start of Maestro's driver takes longer here than it waits by default.
@@ -245,6 +246,12 @@ jobs:
           brew install postgresql@18
           "$(brew --prefix postgresql@18)/bin/pg_ctl" start --wait \
             --pgdata "$(brew --prefix)/var/postgresql@18" --log "$RUNNER_TEMP/postgresql.log"
+      # The server is needed only after the app has been built, which is late to find out that a setting is missing.
+      - name: Check that the server starts
+        run: |
+          node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
+          kill $!
       # It finishes starting while the app is built.
       - name: Start a simulator
         run: |
