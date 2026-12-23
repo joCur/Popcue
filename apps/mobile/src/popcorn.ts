@@ -10,9 +10,9 @@ import {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { sweepAway, sweepSeconds, type Way } from "./popcorn-sweep.ts";
 import {
   durationOf,
-  fallDown,
   type Landing,
   type LyingPiece,
   lie,
@@ -29,6 +29,8 @@ const duckMs = 110;
 const appearMs = 50;
 // In heights of the bucket, so that a piece that hops back visibly falls into it from above.
 const hopHeight = 2;
+// The floor is seen slightly from above, so what is nearer is lower on the screen.
+export const lookDown = 0.2;
 // Lets the bucket swing four times a second and settle within half a second.
 const settling = { mass: 1, stiffness: 750, damping: 17 };
 
@@ -48,13 +50,25 @@ export type ShownPiece = {
   isMoving: boolean;
   // Null for a piece that ends in the bucket.
   lying: LyingPiece | null;
+  isBehindBucket: boolean;
+  // How far to the right it can go before it fades away.
+  fadesAt: number;
 };
+
+// The usher who sweeps, and how many seconds of the way are over.
+export type Usher = { way: Way; walked: SharedValue<number> };
+
+// What is nearer covers the rest, and the bucket is at 0.
+export function nearness({ y, z }: { y: number; z: number }): number {
+  return z + y * lookDown;
+}
 
 // The bucket and the pieces around it. Which pieces there are is state, but their movement is not:
 // the thread of the user interface plays it, also while the app is busy.
 export function usePopcorn() {
   const isMotionReduced = useReducedMotion();
   const [pieces, setPieces] = useState<ShownPiece[]>([]);
+  const [usher, setUsher] = useState<Usher | null>(null);
   // The same pieces for what happens between two renderings.
   const current = useRef<ShownPiece[]>([]);
   const lastId = useRef(0);
@@ -143,6 +157,8 @@ export function usePopcorn() {
         entersAt: Number.POSITIVE_INFINITY,
         isMoving: true,
         lying,
+        isBehindBucket: nearness(lying) < 0,
+        fadesAt: Number.POSITIVE_INFINITY,
       };
       change((all) => [...all, shown]);
       squeeze(1, -Math.sign(lying.x), duckMs);
@@ -173,6 +189,8 @@ export function usePopcorn() {
         entersAt: topAt,
         isMoving: true,
         lying: null,
+        isBehindBucket: false,
+        fadesAt: Number.POSITIVE_INFINITY,
       };
       change((all) => [...all, shown]);
       disappearInBucket(id, play(shown, 0, appearMs));
@@ -202,6 +220,7 @@ export function usePopcorn() {
         entersAt: start + back.topAt,
         isMoving: true,
         lying: null,
+        isBehindBucket: false,
       };
       change((all) => all.map((one) => (one.id === id ? changed : one)));
       disappearInBucket(id, play(changed, played, 0));
@@ -209,38 +228,49 @@ export function usePopcorn() {
     [isMotionReduced, change, disappearInBucket, play],
   );
 
-  // Takes the floor away for a moment, so that everything next to the bucket falls that deep.
-  const dropAll = useCallback(
-    (depth: number) => {
+  // Lets an usher sweep everything away once all pieces lie still.
+  const sweep = useCallback(
+    (way: Way) => {
       if (isMotionReduced) {
         change(() => []);
         return;
       }
       squeeze(1.5, 0, duckMs);
-      let endMs = 0;
-      const falling = current.current.map((shown) => {
-        const { path, lying } = shown;
-        const played = Math.min(shown.played.value, durationOf(path));
-        const changed: ShownPiece = {
-          ...shown,
-          path: fallDown(path, played, depth),
-          played: makeMutable(0),
-          leavesAt: -1,
-          isMoving: false,
-        };
-        // What lies on others starts to fall after them.
-        const waitMs = duckMs + 120 * (lying?.y ?? 0) + 80 * Math.random();
-        endMs = Math.max(endMs, play(changed, 0, waitMs));
-        return changed;
+      const flying = current.current.filter((shown) => shown.isMoving);
+      const stillMs = Math.max(
+        0,
+        ...flying.map(({ path, played }) => (durationOf(path) - played.value) * 1000),
+      );
+      later(stillMs, () => {
+        const swept = sweepAway(current.current, way).map(({ shown, startsAt, ...rest }) => {
+          const changed: ShownPiece = {
+            ...shown,
+            ...rest,
+            played: makeMutable(0),
+            leavesAt: -1,
+            isMoving: false,
+            fadesAt: way.right,
+          };
+          play(changed, 0, startsAt * 1000);
+          return changed;
+        });
+        change(() => swept);
+        const walked = makeMutable(0);
+        const duration = sweepSeconds * 1000;
+        walked.value = withTiming(sweepSeconds, { duration, easing: Easing.linear });
+        setUsher({ way, walked });
+        later(duration, () => {
+          setUsher(null);
+          change(() => []);
+        });
       });
-      change(() => falling);
-      later(endMs, () => change(() => []));
     },
     [isMotionReduced, change, squeeze, play, later],
   );
 
   return {
     pieces,
+    usher,
     current,
     squeezed,
     leaning,
@@ -249,6 +279,6 @@ export function usePopcorn() {
     throwPiece,
     throwIn,
     takeBack,
-    dropAll,
+    sweep,
   };
 }

@@ -4,14 +4,14 @@
 // Lengths are in heights of the bucket, times in seconds. x points right, y up and z towards the
 // viewer, and the middle of the bucket's base is the origin.
 
-const gravity = 9.81 / 0.17; // For a bucket 17 cm high.
+export const gravity = 9.81 / 0.17; // For a bucket 17 cm high.
 const terminalSpeed = 3 / 0.17; // Popcorn is so light that it falls no faster than about 3 m/s.
 const rim = 0.92;
 const heapTop = 1.44;
 const bottomRadius = 0.5;
 const topRadius = 0.65;
 
-const framesPerSecond = 60;
+export const framesPerSecond = 60;
 const stepsPerFrame = 4;
 const secondsPerStep = 1 / (framesPerSecond * stepsPerFrame);
 const valuesPerFrame = 4;
@@ -435,32 +435,4 @@ export function throwInto(
     vy *= Math.sqrt(height / (top - from.y));
   }
   return flight;
-}
-
-// Lets a piece fall that has followed its path for so long, now that there is no floor any more. The
-// new path ends that far below the floor.
-export function fallDown(
-  path: readonly number[],
-  seconds: number,
-  depth: number,
-  random: Random = Math.random,
-): number[] {
-  const { x, y, z, angle } = poseAt(path, seconds);
-  const before = poseAt(path, seconds - 1 / framesPerSecond);
-  const motion = {
-    x,
-    y,
-    z,
-    // Pieces in a heap push each other a little.
-    vx: (x - before.x) * framesPerSecond + between(random, -0.8, 0.8),
-    vy: (y - before.y) * framesPerSecond,
-    vz: 0,
-  };
-  const spin = between(random, -6, 6);
-  const fall = [x, y, z, angle];
-  for (let frame = 1; motion.y > -depth; frame++) {
-    moveThroughAir(motion);
-    fall.push(motion.x, motion.y, motion.z, angle + (spin * frame) / framesPerSecond);
-  }
-  return fall;
 }

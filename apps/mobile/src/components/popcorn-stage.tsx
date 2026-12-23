@@ -1,7 +1,8 @@
 import { memo } from "react";
 import { Image, type ImageSourcePropType, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
-import type { ShownPiece } from "../popcorn.ts";
+import { lookDown, nearness, type ShownPiece } from "../popcorn.ts";
+import { fadeLength } from "../popcorn-sweep.ts";
 import { poseAt } from "../popcorn-throw.ts";
 
 const bucketFront: ImageSourcePropType = require("../../assets/popcorn/bucket.png");
@@ -22,8 +23,6 @@ const heapHeight = 195 / 312;
 const heapBottom = 351 / 416;
 export const filledHeight = heapBottom + heapHeight;
 const pieceSize = 264 / 416;
-// The floor is seen slightly from above, so what is nearer is lower on the screen.
-const lookDown = 0.2;
 
 // The bucket of the app icon. The popcorn in it jumps higher than the bucket itself.
 export function PopcornBucket({
@@ -69,7 +68,7 @@ export function PopcornBucket({
 }
 
 const PieceView = memo(function PieceView({
-  shown: { id, piece, path, played, leavesAt, entersAt },
+  shown: { id, piece, path, played, leavesAt, entersAt, fadesAt },
   layer,
   bucketHeight,
 }: {
@@ -84,8 +83,9 @@ const PieceView = memo(function PieceView({
     const seconds = played.value;
     const { x, y, z, angle } = poseAt(path, seconds);
     const isBehind = seconds < leavesAt || seconds > entersAt;
+    const isShown = layer === "always behind" || isBehind === (layer === "behind");
     return {
-      opacity: layer === "always behind" || isBehind === (layer === "behind") ? 1 : 0,
+      opacity: isShown ? Math.min(Math.max(1 - (x - fadesAt) / fadeLength, 0), 1) : 0,
       transform: [
         { translateX: x * bucketHeight },
         { translateY: (z * lookDown - y) * bucketHeight },
@@ -110,9 +110,11 @@ const PieceView = memo(function PieceView({
   );
 });
 
-// How near a lying piece is. What is nearer covers the rest, and the bucket is at 0.
-function nearness({ lying }: ShownPiece): number {
-  return lying ? lying.z + lying.y * lookDown : Number.POSITIVE_INFINITY;
+function byNearness(a: ShownPiece, b: ShownPiece): number {
+  if (a.lying && b.lying) {
+    return nearness(a.lying) - nearness(b.lying);
+  }
+  return Number(!a.lying) - Number(!b.lying);
 }
 
 // The pieces behind or in front of the bucket. Its place is the middle of the bucket's base.
@@ -125,20 +127,20 @@ export function PopcornPieces({
   layer: "behind" | "in front";
   bucketHeight: number;
 }) {
-  const sorted = [...pieces].sort((a, b) => nearness(a) - nearness(b));
+  const sorted = [...pieces].sort(byNearness);
 
   return (
     <View aria-hidden pointerEvents="none" style={{ position: "absolute" }}>
       {sorted.map((shown) => {
-        const isAlwaysBehind = nearness(shown) < 0;
-        if (layer === "in front" ? isAlwaysBehind : !isAlwaysBehind && !shown.isMoving) {
+        const { isBehindBucket, isMoving } = shown;
+        if (layer === "in front" ? isBehindBucket : !isBehindBucket && !isMoving) {
           return null;
         }
         return (
           <PieceView
             key={shown.id}
             shown={shown}
-            layer={isAlwaysBehind ? "always behind" : layer}
+            layer={isBehindBucket ? "always behind" : layer}
             bucketHeight={bucketHeight}
           />
         );

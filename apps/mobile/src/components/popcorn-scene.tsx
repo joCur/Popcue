@@ -3,14 +3,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, useWindowDimensions, View, type ViewInstance } from "react-native";
 import { usePopcorn } from "../popcorn.ts";
 import { bucketWidth, filledHeight, PopcornBucket, PopcornPieces } from "./popcorn-stage.tsx";
+import { UsherView } from "./usher-view.tsx";
 
 const handful = 5;
 // More of them would slow down an old phone.
 const maxPieces = 50;
-// How long everybody can look at the full heap before it falls.
+// How long everybody can look at the full heap before the usher comes.
 const fullMs = 1_800;
 // Between two pieces that appear without flying.
 const calmMs = 1_300;
+// The usher sweeps so far beyond the edges of the screen, or so far to both sides on a wide one. In
+// heights of the bucket.
+const outside = 0.3;
+const maxSwept = 4.5;
 // Space below the bucket, in its heights, for pieces that lie in front of it.
 const foreground = 0.2;
 
@@ -47,10 +52,10 @@ export function PopcornScene({
   bucketHeight: number;
   rhythm?: keyof typeof rhythms;
 }) {
-  const { pieces, current, squeezed, leaning, isMotionReduced, later, throwPiece, dropAll } =
+  const { pieces, usher, current, squeezed, leaning, isMotionReduced, later, throwPiece, sweep } =
     usePopcorn();
   const isFocused = useIsFocused();
-  const { height: screenHeight } = useWindowDimensions();
+  const { width: screenWidth } = useWindowDimensions();
   const place = useRef<ViewInstance>(null);
   const [width, setWidth] = useState(0);
   const thrownByItself = useRef(0);
@@ -64,14 +69,18 @@ export function PopcornScene({
         return;
       }
       const reach = width / 2 / bucketHeight;
+      const throwTo = (side: number, onThrown: (hasThrown: boolean) => void) =>
+        throwPiece(
+          { target: side * 1.15, spread: 0.25, left: -reach, right: reach, depth: 0.7 },
+          onThrown,
+        );
+      const end = (hasThrown: boolean) => {
+        isFull.current = !hasThrown || current.current.length >= maxPieces;
+        onEnd?.();
+      };
       const side = Math.random() < toTheRight ? 1 : -1;
-      throwPiece(
-        { target: side * 1.15, spread: 0.25, left: -reach, right: reach, depth: 0.7 },
-        (hasThrown) => {
-          isFull.current = !hasThrown || current.current.length >= maxPieces;
-          onEnd?.();
-        },
-      );
+      // Chance can fill one side long before the other.
+      throwTo(side, (hasThrown) => (hasThrown ? end(true) : throwTo(-side, end)));
     },
     [width, bucketHeight, throwPiece, current],
   );
@@ -79,10 +88,14 @@ export function PopcornScene({
   const empty = useCallback(() => {
     isFull.current = false;
     isEmptying.current = true;
-    place.current?.measureInWindow((_x, y, _width, placeHeight) => {
-      dropAll((screenHeight - y - placeHeight) / bucketHeight + 1);
+    place.current?.measureInWindow((x, _y, placeWidth) => {
+      const middle = x + placeWidth / 2;
+      sweep({
+        left: -Math.min(middle / bucketHeight + outside, maxSwept),
+        right: Math.min((screenWidth - middle) / bucketHeight + outside, maxSwept),
+      });
     });
-  }, [dropAll, screenHeight, bucketHeight]);
+  }, [sweep, screenWidth, bucketHeight]);
 
   const checkEmptying = useCallback(() => {
     isEmptying.current &&= current.current.length > 0;
@@ -97,10 +110,14 @@ export function PopcornScene({
       empty();
       return;
     }
+    const lyingBefore = current.current.length;
     let left = handful;
     const goOn = () => {
       left--;
-      if (left > 0 && !isFull.current) {
+      if (current.current.length === lyingBefore) {
+        // A tap must not go without an answer.
+        empty();
+      } else if (left > 0 && !isFull.current) {
         later(between(50, 120), () => throwNext(0.5, goOn));
       }
     };
@@ -169,6 +186,7 @@ export function PopcornScene({
           <PopcornBucket height={bucketHeight} squeezed={squeezed} leaning={leaning} />
         </Pressable>
         <PopcornPieces pieces={pieces} layer="in front" bucketHeight={bucketHeight} />
+        {usher && <UsherView usher={usher} bucketHeight={bucketHeight} />}
       </View>
     </View>
   );

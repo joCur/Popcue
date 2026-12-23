@@ -12,6 +12,7 @@ test.afterAll(() => close());
 test.use({ locale: "pt-BR", viewport: { width: 390, height: 844 } });
 
 const loading = (page: Page) => page.getByTestId("loading");
+const usher = (page: Page) => page.getByTestId("usher");
 const pieces = (page: Page) => loading(page).getByTestId(/^popcorn-\d+$/);
 
 // Keeps the answers back until the returned function is called.
@@ -122,7 +123,7 @@ async function waitForever(page: Page, context: BrowserContext, baseURL: string 
   await page.clock.pauseAt(Date.now() + 60_000);
 }
 
-test("the popcorn piles up during a long wait, falls off the screen and piles up again", async ({
+test("the popcorn piles up during a long wait, is swept away and piles up again", async ({
   page,
   context,
   baseURL,
@@ -137,8 +138,8 @@ test("the popcorn piles up during a long wait, falls off the screen and piles up
     );
 
   let heap: Awaited<ReturnType<typeof readBoxes>> = [];
-  for (let boxes = heap; boxes.length >= heap.length; boxes = await readBoxes()) {
-    heap = boxes;
+  while (!(await usher(page).count())) {
+    heap = await readBoxes();
     await page.clock.runFor(1_000);
   }
   expect(heap.length).toBeGreaterThan(40);
@@ -153,6 +154,7 @@ test("the popcorn piles up during a long wait, falls off the screen and piles up
     await page.clock.runFor(200);
     await expect(pieces(page)).toHaveCount(0, { timeout: 1 });
   }).toPass({ intervals: [1] });
+  await expect(usher(page)).toHaveCount(0);
   await page.clock.runFor(3_000);
   expect(await pieces(page).count()).toBeGreaterThan(1);
 });
