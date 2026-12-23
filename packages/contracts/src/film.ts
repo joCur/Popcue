@@ -46,13 +46,15 @@ const genreSchema = z.object({
 
 export type Genre = z.infer<typeof genreSchema>;
 
-const listedFilmSchema = z.object({
+export const listedFilmSchema = z.object({
   id: z.number().int(),
   title: z.string(),
   // Null while no cinema release is known in the requested country.
   releaseDate: z.iso.date().nullable(),
   poster: posterSchema.nullable(),
 });
+
+export type ListedFilm = z.infer<typeof listedFilmSchema>;
 
 export const filmResponseSchema = listedFilmSchema.extend({
   description: z.string().nullable(),

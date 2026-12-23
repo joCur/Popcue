@@ -22,6 +22,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { filmColors } from "../band-colors.ts";
 import { formatDay } from "../format-day.ts";
+import { compactSaveButtonSize, SaveButton } from "./save-button.tsx";
 
 // Posters are two units wide and three high.
 const openPoster: ImageStyle = { width: 152, height: 228, marginLeft: "auto" };
@@ -50,9 +51,11 @@ export function FilmBand({
   daysLeft,
   reminderDate,
   isOpen,
+  isSaved,
   testID,
   href,
   onPress,
+  onToggleSaved,
 }: {
   title: string;
   poster: Poster | null;
@@ -63,18 +66,21 @@ export function FilmBand({
   reminderDate?: string;
   daysLeft?: number;
   isOpen: boolean;
+  isSaved: boolean;
   testID: string;
   // The page of the film, which the open band leads to.
   href: Href;
   onPress: () => void;
+  onToggleSaved: () => void;
 }) {
   const { t, i18n } = useTranslation();
   // Where the text has less space than this, number, text and poster move below each other. Browsers
   // scale rem with the text size, phones do not.
   const { fontScale } = useWindowDimensions();
-  const textBasis = Platform.OS === "web" ? "8.5rem" : 136 * fontScale;
+  const textBasis = Platform.OS === "web" ? "8rem" : 128 * fontScale;
   const appearance = useColorScheme() === "dark" ? "dark" : "light";
-  const { surface, text } = filmColors(poster, appearance);
+  const colors = filmColors(poster, appearance);
+  const { surface, text } = colors;
 
   // Undefined until the band is measured, so that it appears at its full height.
   const height = useSharedValue<number | undefined>(undefined);
@@ -94,6 +100,14 @@ export function FilmBand({
       ? t("film.reminder", { date: formatDay(reminderDate, i18n.language, "reminder") })
       : null;
   const color = { color: text };
+  const saveButton = {
+    title,
+    isSaved,
+    colors,
+    testID: `${testID}-save`,
+    onPress: onToggleSaved,
+  };
+  const saveButtonRight = poster ? closedPoster.width : 8;
 
   return (
     <Animated.View style={[{ backgroundColor: surface, overflow: "hidden" }, heightStyle]}>
@@ -142,11 +156,11 @@ export function FilmBand({
           ) : (
             <View
               className="shrink grow flex-row flex-wrap items-center py-2.5"
-              style={{ paddingRight: poster ? closedPoster.width + 12 : 20 }}
+              style={{ paddingRight: saveButtonRight + compactSaveButtonSize + 4 }}
             >
               {daysLeft !== undefined && (
                 <Text
-                  className={`min-w-[5.375rem] font-number ${daysLeft > 99 ? "text-[2.875rem] leading-[3rem]" : "text-6xl leading-[3.75rem]"}`}
+                  className={`min-w-[4.5rem] pr-3 font-number ${daysLeft > 99 ? "text-[2.875rem] leading-[3rem]" : "text-6xl leading-[3.75rem]"}`}
                   style={color}
                 >
                   {daysLeft}
@@ -176,23 +190,32 @@ export function FilmBand({
             />
           )}
         </Pressable>
-        {isOpen && (
-          <Link href={href} asChild>
-            <Pressable
-              testID={`${testID}-link`}
-              className="min-h-[52px] flex-row items-center justify-between gap-3 px-5 py-3 active:opacity-60"
-              style={{ outlineOffset: -4 }}
-            >
-              <Text className="shrink font-bold text-base" style={color}>
-                {t("film.more")}
-              </Text>
-              <SymbolView
-                name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
-                tintColor={text}
-                size={20}
-              />
-            </Pressable>
-          </Link>
+        {isOpen ? (
+          <View className="flex-row flex-wrap items-center justify-between gap-x-5 pr-4 pb-3 pl-5">
+            <SaveButton {...saveButton} />
+            <Link href={href} asChild>
+              <Pressable
+                testID={`${testID}-link`}
+                className="min-h-[52px] shrink flex-row items-center gap-2 py-3 active:opacity-60"
+              >
+                <Text className="shrink font-bold text-base" style={color}>
+                  {t("film.more")}
+                </Text>
+                <SymbolView
+                  name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+                  tintColor={text}
+                  size={20}
+                />
+              </Pressable>
+            </Link>
+          </View>
+        ) : (
+          <View
+            className="absolute top-0 bottom-0 justify-center"
+            style={{ right: saveButtonRight }}
+          >
+            <SaveButton {...saveButton} isCompact />
+          </View>
         )}
       </View>
     </Animated.View>

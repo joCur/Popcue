@@ -2,7 +2,14 @@
   "watchlist": {
     "title": "Merkliste",
     "intro": "Hier siehst du die Filme, die du gespeichert hast.",
-    "signedOut": "Melde dich an, um Filme zu speichern und hier wiederzufinden."
+    "signedOut": "Melde dich an, um Filme zu speichern und hier wiederzufinden.",
+    "removed": "„{{title}}“ ist nicht mehr auf deiner Merkliste.",
+    "undo": "Rückgängig",
+    "saveFailed": "Der Film konnte nicht gemerkt werden.",
+    "removeFailed": "Der Film konnte nicht entfernt werden.",
+    "restoreFailed": "Der Film konnte nicht zurückgeholt werden.",
+    "loadFailed": "Deine Merkliste lässt sich gerade nicht laden.",
+    "retry": "Noch einmal versuchen"
   },
   "discover": {
     "title": "Entdecken",
@@ -20,6 +27,8 @@
     "daysUnit_other": "Tage",
     "reminder": "Erinnerung am {{date}}",
     "dateOpen": "Termin offen",
+    "save": "Merken",
+    "saved": "Gemerkt",
     "more": "Mehr zum Film",
     "runtime_one": "{{count}} Minute",
     "runtime_other": "{{count}} Minuten",

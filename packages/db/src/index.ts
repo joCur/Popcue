@@ -3,8 +3,16 @@ import postgres from "postgres";
 import * as schema from "./schema.ts";
 
 // The API builds its own filters without depending on Drizzle itself.
-export { and, eq, ne } from "drizzle-orm";
-export { account, session, settings, user, verification } from "./schema.ts";
+export { and, desc, eq, isNotNull, isNull, lt, ne } from "drizzle-orm";
+export {
+  account,
+  film,
+  session,
+  settings,
+  user,
+  verification,
+  watchlistEntry,
+} from "./schema.ts";
 
 const pingTimeoutMs = 3000;
 

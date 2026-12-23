@@ -1,4 +1,15 @@
-import { boolean, index, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import type { Poster, Release } from "@popcue/contracts";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 // Better Auth reads and writes the next four tables. Their keys are its field names, so it needs no
 // mapping.
@@ -78,3 +89,32 @@ export const settings = pgTable("settings", {
   country: text("country").notNull(),
   countryChangedAt: timestamp("country_changed_at", { withTimezone: true }).notNull(),
 });
+
+// Films that somebody saved, so that watchlists do not depend on TMDB. Shared by all users.
+export const film = pgTable("film", {
+  // TMDB's number.
+  id: integer("id").primaryKey(),
+  // By ISO 639-1 language.
+  titles: jsonb("titles").$type<{ en: string; [language: string]: string }>().notNull(),
+  // By ISO 3166-1 country, for every country with a release of any type.
+  releases: jsonb("releases").$type<Record<string, Release[]>>().notNull(),
+  poster: jsonb("poster").$type<Poster>(),
+  // When the film was last read from TMDB, whose terms allow keeping its data for six months.
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+});
+
+export const watchlistEntry = pgTable(
+  "watchlist_entry",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    filmId: integer("film_id")
+      .notNull()
+      .references(() => film.id),
+    savedAt: timestamp("saved_at", { withTimezone: true }).notNull(),
+    // Set while the entry is removed but can still be restored with everything that belongs to it.
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.filmId] })],
+);

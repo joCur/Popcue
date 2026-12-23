@@ -1,10 +1,46 @@
-import { useRouter } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { authClient } from "../../auth.ts";
 import { Button } from "../../components/button.tsx";
+import { FilmList } from "../../components/film-list.tsx";
 import { TabScreen } from "../../components/tab-screen.tsx";
 import { appVersion } from "../../version.ts";
+import { useWatchlist, watchlistKey } from "../../watchlist.ts";
+
+function SavedFilms() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const { data: films, isError, refetch } = useWatchlist();
+
+  // The screen stays mounted behind the other ones, and another device can have changed the list.
+  useFocusEffect(
+    useCallback(() => {
+      queryClient.invalidateQueries({ queryKey: watchlistKey });
+    }, [queryClient]),
+  );
+
+  if (!films) {
+    return isError ? (
+      <View role="alert" testID="watchlist-failed" className="w-full max-w-md gap-4">
+        <Text className="font-bold text-foreground text-xl">{t("watchlist.loadFailed")}</Text>
+        <Button testID="retry-watchlist" label={t("watchlist.retry")} onPress={() => refetch()} />
+      </View>
+    ) : (
+      <ActivityIndicator />
+    );
+  }
+  if (films.length === 0) {
+    return (
+      <Text testID="watchlist-empty" className="font-medium text-lg text-muted">
+        {t("watchlist.intro")}
+      </Text>
+    );
+  }
+  return <FilmList films={films} />;
+}
 
 export default function WatchlistScreen() {
   const { t } = useTranslation();
@@ -14,9 +50,9 @@ export default function WatchlistScreen() {
   return (
     <TabScreen title={t("watchlist.title")} testID="watchlist-screen">
       {session && (
-        <Text testID="watchlist" className="font-medium text-lg text-muted">
-          {t("watchlist.intro")}
-        </Text>
+        <View testID="watchlist">
+          <SavedFilms />
+        </View>
       )}
       {!session && !isPending && (
         <View testID="watchlist-signed-out" className="w-full max-w-md gap-4">

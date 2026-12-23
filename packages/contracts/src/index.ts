@@ -19,6 +19,7 @@ export {
   filmSearchRequestSchema,
   filmSearchResponseSchema,
   type Genre,
+  type ListedFilm,
   minSearchLength,
   type Release,
   type ReleaseType,
@@ -33,3 +34,9 @@ export {
   settingsUpdateSchema,
 } from "./settings.ts";
 export { type SignInMethods, signInMethodsSchema } from "./sign-in.ts";
+export {
+  type WatchlistError,
+  type WatchlistResponse,
+  watchlistErrorSchema,
+  watchlistResponseSchema,
+} from "./watchlist.ts";

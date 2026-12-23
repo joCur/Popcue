@@ -4,9 +4,7 @@ import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, useColorScheme } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { palettes } from "../../theme.ts";
-
-const barHeight = 60;
+import { palettes, tabBarHeight } from "../../theme.ts";
 
 type TabOptions = Extract<ComponentProps<typeof Tabs.Screen>["options"], object>;
 
@@ -40,7 +38,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarInactiveTintColor: palette.muted,
         tabBarLabelPosition: "beside-icon",
-        tabBarStyle: { height: barHeight + bottom, borderTopWidth: 0, elevation: 0 },
+        tabBarStyle: { height: tabBarHeight + bottom, borderTopWidth: 0, elevation: 0 },
       }}
     >
       <Tabs.Screen
