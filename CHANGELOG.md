@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.3.0](https://github.com/joCur/Popcue/compare/v0.2.0...v0.3.0) (2026-12-23)
+
+
+### Features
+
+* celebrate the day a saved film starts with popcorn ([#69](https://github.com/joCur/Popcue/issues/69)) ([9fdc1d5](https://github.com/joCur/Popcue/commit/9fdc1d5e32d853026c2e3f534f55c7c2df2f38fa9bac5045e7faa76546924928))
+* choose how early reminders come ([#48](https://github.com/joCur/Popcue/issues/48)) ([8c99f98](https://github.com/joCur/Popcue/commit/8c99f9895bfbfcb38f3a964caedf1317fc7ce2fd91b94953b3ba1cf348ceee41))
+* keep the search on Discover in place while scrolling ([#86](https://github.com/joCur/Popcue/issues/86)) ([916ce8a](https://github.com/joCur/Popcue/commit/916ce8a4702167d3da7222c4bd650ec8f965a37645dbad749d2d57fb4cc35056))
+* keep the title and the settings in place while scrolling ([#73](https://github.com/joCur/Popcue/issues/73)) ([5660cfc](https://github.com/joCur/Popcue/commit/5660cfc7d7e70e67d2ba0509e03c55ccd855883814e637f5088e77a189aed1be))
+* lay out every film the same way ([#53](https://github.com/joCur/Popcue/issues/53)) ([77e11da](https://github.com/joCur/Popcue/commit/77e11daf92e56aea6876d55eedaf906b99e83f79496118cf949dd50e1e656731))
+* let an usher sweep away the full heap of popcorn ([#67](https://github.com/joCur/Popcue/issues/67)) ([59f5c23](https://github.com/joCur/Popcue/commit/59f5c2327fdc6bd91355c541ec81e5b730c7e5bb048bc202b2be55c0295cd2fa))
+* let popcorn erupt on the page of a film that starts today ([#78](https://github.com/joCur/Popcue/issues/78)) ([f994a11](https://github.com/joCur/Popcue/commit/f994a11add21c4f46236746cc44e6c2353d88a1c76c0f6884f69c4b98b2dd99d))
+* let popcorn jump into the bucket when a film is saved ([#60](https://github.com/joCur/Popcue/issues/60)) ([812d426](https://github.com/joCur/Popcue/commit/812d4263b5f5902dcf419e038befecffbebe8933b9e201633dc80bcd4d88278f))
+* load the watchlist and Discover again by pulling down ([#80](https://github.com/joCur/Popcue/issues/80)) ([3bb9c17](https://github.com/joCur/Popcue/commit/3bb9c17d21b54b08c1cfb2003eeb3016609cd0c197bea652b8dc9cf7ed62482e))
+* make a good first impression ([#55](https://github.com/joCur/Popcue/issues/55)) ([5cb8934](https://github.com/joCur/Popcue/commit/5cb89346796038c512ab6cf2e52ae308f4bb680b98ea7941839466288f6138c8))
+* offer English trailers in the settings ([#72](https://github.com/joCur/Popcue/issues/72)) ([19ab01b](https://github.com/joCur/Popcue/commit/19ab01bd8f400eb88353389843412f003ff22331e9ee10ea414d3a989f27c7f6))
+* order the watchlist by release ([#45](https://github.com/joCur/Popcue/issues/45)) ([d8dddce](https://github.com/joCur/Popcue/commit/d8dddceca9cd1783c764364a8891750e51b5953fdf591a6ab404d22f5e899c13)), refs [#15](https://github.com/joCur/Popcue/issues/15)
+* receive notifications on the phone ([#56](https://github.com/joCur/Popcue/issues/56)) ([baba5e8](https://github.com/joCur/Popcue/commit/baba5e837b86901ba9e7e182f6c523e8e362c0ac426864ff98c03537e2ec6f80))
+* register phones and send them a test notification ([#54](https://github.com/joCur/Popcue/issues/54)) ([3e3ed1f](https://github.com/joCur/Popcue/commit/3e3ed1fb8555620f9f13de751d153d2c0083692e38e8323c75ca044294606d8a))
+* suggest films to browse on Discover ([#51](https://github.com/joCur/Popcue/issues/51)) ([f4b7d21](https://github.com/joCur/Popcue/commit/f4b7d21e78ab91025f5a3fb950950f2b8bd97886ac054f1ed809e2ff8fb3e044))
+* tell people what happens to their data ([#61](https://github.com/joCur/Popcue/issues/61)) ([82ea5f9](https://github.com/joCur/Popcue/commit/82ea5f9fd7218c722ad65ea48baedbbe772340364d5f9d8e1bbe0ee290da26ec))
+* throw popcorn on the start page and on empty screens ([#63](https://github.com/joCur/Popcue/issues/63)) ([f78dee4](https://github.com/joCur/Popcue/commit/f78dee4f56fc77b57107cd1d9ade2328705e33058ed69df0665e205c0d97b3ea))
+* throw popcorn while something loads ([#65](https://github.com/joCur/Popcue/issues/65)) ([c944a4c](https://github.com/joCur/Popcue/commit/c944a4c963b5593878fd63e9b59019fc0c641f221c73814a9dfb635012f3965d))
+
+
+### Bug Fixes
+
+* show the notice about a removed film at once on iPhone ([#75](https://github.com/joCur/Popcue/issues/75)) ([e48bf63](https://github.com/joCur/Popcue/commit/e48bf6392dfeef6d56e47efde2188386f6c894ef200a1b6909894fdc339ae6ef))
+* show the popcorn in the space above the films while pulling ([#84](https://github.com/joCur/Popcue/issues/84)) ([de4f590](https://github.com/joCur/Popcue/commit/de4f590f60a58b3791d57408684b889ae9c9def5e2fe09b47a9a73a42ab4939f))
+
 ## [0.2.0](https://github.com/joCur/Popcue/compare/v0.1.0...v0.2.0) (2026-12-23)
 
 
