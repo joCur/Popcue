@@ -11,7 +11,7 @@
   },
   "privacy": {
     "title": "Datenschutzerklärung für Popcue",
-    "updated": "Stand: 23. Dezember 2026",
+    "updated": "Stand: 24. Dezember 2026",
     "otherLanguage": "English version",
     "intro": "Popcue zeigt dir, wann Filme ins Kino kommen, und merkt sich die, auf die du wartest. Es gibt keine Werbung und kein Tracking. Stöbern, suchen und Filme ansehen kannst du ohne Konto.",
     "sections": {
@@ -45,7 +45,7 @@
       },
       "tmdb": {
         "title": "TMDB",
-        "text": "Die Angaben zu den Filmen kommen von The Movie Database (TMDB). Der Server fragt sie dort ab, auch wenn du suchst, und verrät dabei nicht, für wen. Die Poster lädt dein Gerät direkt von TMDB, das dadurch deine IP-Adresse erfährt."
+        "text": "Die Angaben zu den Filmen kommen von The Movie Database (TMDB). Der Server fragt sie dort ab, auch wenn du suchst, und verrät dabei nicht, für wen. Die Poster und die Fotos der Schauspieler lädt dein Gerät direkt von TMDB, das dadurch deine IP-Adresse erfährt."
       },
       "youtube": {
         "title": "YouTube",

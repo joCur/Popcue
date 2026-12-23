@@ -87,3 +87,61 @@ test("a film without a poster, a runtime and a trailer leaves them out", async (
   await expect(page.getByTestId("film-poster")).toHaveCount(0);
   await expect(page.getByTestId("play-trailer")).toHaveCount(0);
 });
+
+test.describe("the cast", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  const [first, withoutPhoto, withoutRole, voice] = english.credits.cast;
+  // The last one of those that the server names.
+  const last = english.credits.cast.at(-2);
+  if (!first || !withoutPhoto || !withoutRole || !voice || !last) {
+    throw new Error("The film needs more actors");
+  }
+
+  test("stands in a row that goes on sideways, with photo, name and role", async ({ page }) => {
+    await page.goto(`/film/${english.id}`);
+    const firstActor = page.getByTestId(`actor-${first.id}`);
+    const lastActor = page.getByTestId(`actor-${last.id}`);
+
+    await firstActor.scrollIntoViewIfNeeded();
+    await expect(firstActor).toContainText(first.name);
+    await expect(page.getByTestId(`actor-${first.id}-role`)).toHaveText(first.character);
+    await expect(page.getByTestId(`actor-${first.id}-photo`)).toBeVisible();
+    await expect(lastActor).not.toBeInViewport();
+
+    await firstActor.hover();
+    await page.mouse.wheel(5000, 0);
+    await expect(lastActor).toBeInViewport({ ratio: 1 });
+    await expect(firstActor).not.toBeInViewport();
+  });
+
+  test("keeps the place of a missing photo and leaves out a missing role", async ({ page }) => {
+    await page.goto(`/film/${english.id}`);
+    const nameTop = async ({ name }: { name: string }) =>
+      (await page.getByTestId("film-cast").getByText(name).boundingBox())?.y;
+
+    await expect(page.getByTestId(`actor-${withoutPhoto.id}`)).toBeVisible();
+    await expect(page.getByTestId(`actor-${withoutPhoto.id}-photo`)).toHaveCount(0);
+    expect(await nameTop(withoutPhoto)).toBe(await nameTop(first));
+    await expect(page.getByTestId(`actor-${withoutRole.id}`)).toHaveText(withoutRole.name);
+  });
+
+  test("is left out for a film without a known one", async ({ page }) => {
+    await page.goto(`/film/${withoutPoster.id}`);
+
+    await expect(page.getByTestId("film-description")).toBeVisible();
+    await expect(page.getByTestId("film-cast")).toHaveCount(0);
+  });
+
+  test.describe("in German", () => {
+    test.use({ locale: "de-DE" });
+
+    test("says in the language of the app that somebody is only heard", async ({ page }) => {
+      await page.goto(`/film/${english.id}`);
+
+      const role = page.getByTestId(`actor-${voice.id}-role`);
+      await expect(role).toHaveText(/^The Lighthouse \(.+\)$/);
+      await expect(role).not.toContainText("voice");
+    });
+  });
+});

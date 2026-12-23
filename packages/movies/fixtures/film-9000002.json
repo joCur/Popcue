@@ -175,5 +175,24 @@
         "id": "invented-video-8"
       }
     ]
+  },
+  "credits": {
+    "cast": [
+      {
+        "adult": false,
+        "gender": 0,
+        "id": 9100021,
+        "known_for_department": "Acting",
+        "name": "Élodie Marchetti",
+        "original_name": "Élodie Marchetti",
+        "popularity": 1.5,
+        "profile_path": "/invented-photo-9100021.jpg",
+        "cast_id": 1,
+        "character": "Jeanne",
+        "credit_id": "invented-credit-1",
+        "order": 0
+      }
+    ],
+    "crew": []
   }
 }

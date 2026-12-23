@@ -4,6 +4,7 @@ import { Platform, ScrollView, Text, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConnectionNotice } from "../../components/connection-notice.tsx";
 import { CountryNotice } from "../../components/country-notice.tsx";
+import { FilmCast } from "../../components/film-cast.tsx";
 import { FilmHero } from "../../components/film-hero.tsx";
 import { FilmReminder } from "../../components/film-reminder.tsx";
 import { Loading } from "../../components/loading.tsx";
@@ -70,6 +71,7 @@ export default function FilmScreen() {
                 {film.description}
               </Text>
             )}
+            <FilmCast cast={film.cast} colors={colors} />
           </>
         )}
         {!film &&

@@ -57,7 +57,9 @@ export function useFilm(id: string) {
     queryFn: () => loadFilm(id, request, hasEnglishTrailers),
     placeholderData: () => {
       const film = queryClient.getQueryData<ListedFilm>(listedFilmKey(id));
-      return film && { ...film, runtime: null, genres: [], description: null, trailer: null };
+      return (
+        film && { ...film, runtime: null, genres: [], description: null, trailer: null, cast: [] }
+      );
     },
     enabled: request.country !== undefined && hasEnglishTrailers !== undefined,
     // Whoever opens a film is waiting and can try again right away.

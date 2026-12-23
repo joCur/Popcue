@@ -102,7 +102,7 @@ export function createFilmRoutes(films: FilmSource, now: () => Date) {
       if (!film) {
         return c.json({ error: "film_not_found" } satisfies FilmError, 404);
       }
-      const { poster, runtime, genres } = film;
+      const { poster, runtime, genres, cast } = film;
       const youtubeId = filmTrailer(film, language, trailerLanguage);
       return c.json(
         {
@@ -113,6 +113,7 @@ export function createFilmRoutes(films: FilmSource, now: () => Date) {
           runtime,
           genres,
           trailer: youtubeId === null ? null : { youtubeId },
+          cast,
         } satisfies FilmResponse,
         200,
       );

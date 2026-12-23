@@ -41,6 +41,24 @@ const genreSchema = z.object({
 
 export type Genre = z.infer<typeof genreSchema>;
 
+const actorSchema = z.object({
+  // TMDB's number of the person.
+  id: z.number().int(),
+  name: z.string(),
+  // Null while nobody knows it.
+  role: z
+    .object({
+      // Only in English, in every language of the app.
+      name: z.string(),
+      // Whether the actor is only heard.
+      isVoice: z.boolean(),
+    })
+    .nullable(),
+  photoUrl: z.url().nullable(),
+});
+
+export type Actor = z.infer<typeof actorSchema>;
+
 export const listedFilmSchema = z.object({
   id: z.number().int(),
   title: z.string(),
@@ -59,6 +77,8 @@ export const filmResponseSchema = listedFilmSchema.extend({
   // In the language requested for it. Where there is none, in that of everything else or else in
   // English. Null without any of them.
   trailer: z.object({ youtubeId: z.string() }).nullable(),
+  // The most important actors in the order of the credits. Empty while nobody knows them.
+  cast: z.array(actorSchema),
 });
 
 export type FilmResponse = z.infer<typeof filmResponseSchema>;

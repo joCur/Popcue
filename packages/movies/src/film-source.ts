@@ -1,4 +1,4 @@
-import type { Country, Genre, Poster, Release } from "@popcue/contracts";
+import type { Actor, Country, Genre, Poster, Release } from "@popcue/contracts";
 
 export interface FilmText {
   title: string;
@@ -23,6 +23,8 @@ export interface Film {
   genres: Genre[];
   // The id on YouTube by ISO 639-1 language, for the languages of the app.
   trailers: Record<string, string>;
+  // The most important actors in the order of the credits, each of them once.
+  cast: Actor[];
   poster: FilmPoster | null;
   // Whether many people all over the world look for it at the moment.
   isPopular: boolean;

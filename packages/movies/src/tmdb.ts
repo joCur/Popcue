@@ -1,4 +1,4 @@
-import { appLanguages, countryCodeSchema, type ReleaseType } from "@popcue/contracts";
+import { type Actor, appLanguages, countryCodeSchema, type ReleaseType } from "@popcue/contracts";
 import { z } from "zod";
 import {
   type Film,
@@ -16,13 +16,21 @@ const pictureUrl = "https://image.tmdb.org/t/p";
 const shownWidth = "w342";
 // Large enough for the poster on the page of a film.
 const largeWidth = "w780";
+// TMDB's size below is too coarse for a sharp screen.
+const photoHeight = "h632";
 // The smallest TMDB offers. The colour does not need more.
 const readWidth = "w92";
 
 const maxPosterColors = 5000;
 
+// Many films name dozens of actors, down to the smallest parts.
+const maxActors = 12;
+
 // About one in six of the films to come in a country reaches it.
 const minPopularity = 5;
+
+// TMDB writes it behind the role.
+const voiceNote = / *\(voice\)/i;
 
 const releaseTypes: Record<1 | 2 | 3 | 4 | 5 | 6, ReleaseType> = {
   1: "premiere",
@@ -68,6 +76,18 @@ const filmSchema = z.object({
         iso_639_1: z.string(),
         iso_3166_1: z.string(),
         data: z.object({ title: z.string(), overview: z.string() }),
+      }),
+    ),
+  }),
+  credits: z.object({
+    // In the order of the credits.
+    cast: z.array(
+      z.object({
+        id: z.number().int(),
+        name: z.string().min(1),
+        // In English, and empty while it is not known.
+        character: z.string(),
+        profile_path: z.string().startsWith("/").nullable(),
       }),
     ),
   }),
@@ -161,6 +181,24 @@ function toTrailers(film: TmdbFilm): Film["trailers"] {
         Date.parse(a.published_at) - Date.parse(b.published_at),
     );
   return Object.fromEntries(trailers.map(({ iso_639_1: language, key }) => [language, key]));
+}
+
+function toRole(character: string): Actor["role"] {
+  const name = character.replace(voiceNote, "").trim();
+  return name ? { name, isVoice: voiceNote.test(character) } : null;
+}
+
+function toCast({ credits: { cast } }: TmdbFilm): Actor[] {
+  // Someone with several parts can have an entry for each.
+  return cast
+    .filter(({ id }, index) => cast.findIndex((actor) => actor.id === id) === index)
+    .slice(0, maxActors)
+    .map(({ id, name, character, profile_path: photo }) => ({
+      id,
+      name,
+      role: toRole(character),
+      photoUrl: photo && `${pictureUrl}/${photoHeight}${photo}`,
+    }));
 }
 
 export function createTmdbSource({
@@ -279,7 +317,7 @@ export function createTmdbSource({
         `/3/movie/${id}`,
         {
           language: "en-US",
-          append_to_response: "release_dates,translations,videos",
+          append_to_response: "release_dates,translations,videos,credits",
           // TMDB leaves out videos in other languages unless they are asked for.
           include_video_language: appLanguages.join(","),
         },
@@ -295,6 +333,7 @@ export function createTmdbSource({
           runtime: film.runtime || null,
           genres: film.genres,
           trailers: toTrailers(film),
+          cast: toCast(film),
           poster: film.poster_path === null ? null : await toPoster(film.poster_path, signal),
           isPopular: film.popularity >= minPopularity,
         }
