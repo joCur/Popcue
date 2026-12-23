@@ -55,7 +55,7 @@
       },
       "deletion": {
         "title": "How long data is kept and how to delete it",
-        "text": "Your data stays stored until you remove it or delete your account. You can do that at any time in the app under Settings > Delete account. The server then deletes everything that belongs to your account at once and also ends the access to your Apple Account. You end the access to your Google Account in the settings of Google."
+        "text": "Your data stays stored until you remove it or delete your account. You can do that at any time in the app under Settings > Delete account. The server then deletes everything that belongs to your account from its database at once and also ends the access to your Apple Account. You end the access to your Google Account in the settings of Google. Backups of the database can still contain deleted data until they are deleted themselves."
       },
       "rights": {
         "title": "Your rights",

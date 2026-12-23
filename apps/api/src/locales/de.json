@@ -55,7 +55,7 @@
       },
       "deletion": {
         "title": "Speicherdauer und Löschen",
-        "text": "Deine Daten bleiben gespeichert, bis du sie entfernst oder dein Konto löschst. Das geht jederzeit in der App unter Einstellungen > Konto löschen. Der Server löscht dann sofort alles, was zu deinem Konto gehört, und beendet auch den Zugriff auf dein Apple-Konto. Den Zugriff auf dein Google-Konto beendest du in den Einstellungen von Google."
+        "text": "Deine Daten bleiben gespeichert, bis du sie entfernst oder dein Konto löschst. Das geht jederzeit in der App unter Einstellungen > Konto löschen. Der Server löscht dann sofort alles, was zu deinem Konto gehört, aus seiner Datenbank und beendet auch den Zugriff auf dein Apple-Konto. Den Zugriff auf dein Google-Konto beendest du in den Einstellungen von Google. Sicherungskopien der Datenbank können gelöschte Daten noch enthalten, bis sie selbst gelöscht werden."
       },
       "rights": {
         "title": "Deine Rechte",
