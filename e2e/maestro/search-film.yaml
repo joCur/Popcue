@@ -18,3 +18,9 @@ appId: it.lets_watch.popcue
 - tapOn:
     id: film-9000004
 - takeScreenshot: film-search
+- tapOn:
+    id: film-9000004-link
+- assertVisible:
+    id: film-title
+    text: The Paper Harbour
+- takeScreenshot: film-page

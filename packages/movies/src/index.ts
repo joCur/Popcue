@@ -1,7 +1,6 @@
 export { withFilmCache } from "./film-cache.ts";
 export {
   type Film,
-  type FilmPoster,
   type FilmSource,
   FilmSourceError,
   type FilmText,
