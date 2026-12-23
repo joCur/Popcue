@@ -52,7 +52,7 @@ App and server are released separately, and old app versions stay installed. The
 
 Rules:
 
-- Everything except films belongs to exactly one user, and every query on it is limited to the signed-in user.
+- Everything except films belongs to exactly one user, and every query on it is limited to the signed-in user. Only the daily run goes through all of them.
 - A release date is a calendar day without a time. "Today" follows the user's time zone.
 - The release date in a country is the next regular theatrical one from today, or the latest where all have passed. Limited theatrical dates count, by the same rule, only where there is no regular one. Premieres and digital, disc and TV releases never count.
 - A saved film is out from the day after its start. It stays out when it returns to cinemas later, until the user removes it. Someone who saves it when its return is already known waits for that date instead. After a change of country, every film counts as if it had just been saved.
@@ -72,7 +72,7 @@ Better Auth, part of `apps/api`, handles accounts and sessions under `/api/auth`
 
 A session lasts a year from the last day it was used. The phone app keeps it in the secure storage of the device and the web version in a cookie that scripts cannot read. Signing out removes it from the device and the server.
 
-People delete their account in the settings, after a confirmation. Every table with data of a user refers to `user` with `on delete cascade`, directly or through `session`, so the database removes it all together, the sessions on other devices included. Before that, the server revokes the app's access at Apple. If Apple cannot be reached or the settings for Apple are missing, nothing is deleted and the app says so, because the refresh token would be lost with the account.
+People delete their account in the settings, after a confirmation. Every table with data of a user refers to `user` with `on delete cascade`, directly or through another one of them, so the database removes it all together, the sessions on other devices included. Before that, the server revokes the app's access at Apple. If Apple cannot be reached or the settings for Apple are missing, nothing is deleted and the app says so, because the refresh token would be lost with the account.
 
 Every route of the API needs a session unless it is registered before the check in `app.ts`.
 
@@ -107,11 +107,11 @@ TMDB offers no order by the date in a country. The server therefore asks for `up
 
 Saving a film stores it with its titles in all languages, its poster and its release dates in all countries. The watchlist is read from the database alone, so it does not depend on TMDB. Every time somebody saves the film, the stored data is replaced by the current one.
 
-The server puts the list in order: the next release first, then the films without a date, then those that are out, the latest start first. `isOut` marks the last ones, and their release date is the one that has passed, even if there is a later one. Whether a film is out follows from its dates and from when it was saved. The dates alone do not tell that a later one was added only afterwards, so the film also keeps for each country since when its return is known. Whatever replaces the stored dates of a film has to update that as well.
+The server puts the list in order: the next release first, then the films without a date, then those that are out, the latest start first. `isOut` marks the last ones, and their release date is the one that has passed, even if there is a later one. Whether a film is out follows from its dates and from when it was saved. The dates alone do not tell that a later one was added only afterwards, so the film also keeps for each country since when its return is known. `storeFilm` in `apps/api` updates that as well, so nothing else may replace the stored dates of a film.
 
 The app counts the days left itself, so that the number is right on a new day before the list is loaded again. That happens whenever somebody opens the watchlist or brings the app back to the front.
 
-`PUT /api/watchlist/<id>` saves a film and changes nothing when it is already there, so two devices can do it at the same time. `DELETE` on the same address removes it, and `POST /api/watchlist/<id>/restore` undoes that. A removed entry stays in the database, hidden, so that undoing brings back everything that belongs to it, also when an old app version does not know all of it. It is gone for good once the user saves the film again, which starts a new entry, or removes another one more than an hour later.
+`PUT /api/watchlist/<id>` saves a film and changes nothing when it is already there, so two devices can do it at the same time. `DELETE` on the same address removes it, and `POST /api/watchlist/<id>/restore` undoes that. A removed entry stays in the database, hidden, so that undoing brings back everything that belongs to it, also when an old app version does not know all of it. It is gone for good once the user saves the film again, which starts a new entry, or removes another one more than an hour later. The daily run deletes what is left.
 
 The app marks saved films wherever it shows them, and a second tap on the mark removes the film. For ten seconds a notice offers to undo that, on whatever screen the user is by then. A notice in the same place says for three seconds that a film was saved, and another one says when a change failed. A removed film stays on the watchlist behind its page until the page is closed, because on iOS the page grows out of the card and the system holds on to it.
 
@@ -136,9 +136,23 @@ Users choose how early they are reminded: 1, 2, 4, 6 or 8 weeks before the relea
 - Nothing is due without a date, or for a film that is out, even if it returns to cinemas.
 - A longer lead time applies at once, so the reminder can be due the next time the server calculates.
 
-Whether a date is new to a user does not follow from the stored dates. The calculation therefore needs to know for each country since when its date is known, and compares that with when the film was saved.
+Whether a date is new to a user does not follow from the stored dates. The film therefore keeps for each country since when its date is known, and the calculation compares that with when the film was saved. It also keeps whether there was a date before, because an announcement of the first one reads differently.
 
 The app asks for permission to show notifications only after the first saved film, never at launch. The system shows its question once and gives no reason, so the app explains first what the notifications are for. As long as they are off, the watchlist says that reminders will not arrive. From there, people get to the question of the system, or to the settings of the phone once the system no longer asks. A browser gets no notifications, so none of this appears there.
+
+## Daily run
+
+The server process looks every minute for what is due. There is no setting for it and no other service.
+
+**Films.** On the first look after midnight UTC, the server reads each saved film from TMDB once, no matter how many people have saved it, because one request returns the dates of all countries. Films that have started for everyone who saved them are read once a month. A film that cannot be read keeps its stored dates until the next day, and the log says so. The run uses the same answers in memory as the rest of the server. Otherwise, saving a film could bring back dates older than those of the run.
+
+**Reminders.** When it is 10:00 or later where a user is, the server records which reminders are due for them, once a day. It notes the day in their settings, so a server that was off at 10:00 makes up for it when it starts, and whatever becomes due later in the day waits for the next morning. It looks every minute because some time zones are 30 or 45 minutes off the full hour. The films come first, so that nobody is reminded of a date that has just changed.
+
+The app reports the time zone of the device whenever it starts or comes back to the front, and the device used last decides. Nobody is reminded as long as their country or time zone is not known.
+
+**Overlapping runs.** Two servers can share a database for a moment, for example during an update. Each locks the settings of a user while it records their reminders, and the key of a reminder allows it only once.
+
+**Deleting.** TMDB's terms allow keeping its data for six months. After updating the films, the server therefore deletes films that nobody has saved any more, films whose update has failed for that long, together with their entries on watchlists, and reminders with a date that TMDB no longer names.
 
 ## Notifications
 

@@ -19,7 +19,7 @@
       },
       "films": {
         "title": "Your films and settings",
-        "text": "The server stores which films you saved and when, your country and how early you want to be reminded. The app suggests the country from the settings of your device and never asks for your location. When you remove a film, it stays stored but hidden at first, so that you can undo it. It is deleted when you save it again or remove another film more than an hour later."
+        "text": "The server stores which films you saved and when, your country, the time zone of your device, how early you want to be reminded and which reminders you got. The app suggests the country from the settings of your device and never asks for your location. When you remove a film, it stays stored but hidden at first, so that you can undo it. It is deleted when you save it again, and otherwise after about a day at the latest."
       },
       "sessions": {
         "title": "Where you are signed in",

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { countryCodeSchema, languageSchema } from "./country.ts";
 import { posterSchema } from "./poster.ts";
+import { timeZoneSchema } from "./time-zone.ts";
 
 export type ReleaseType = "premiere" | "limited" | "theatrical" | "digital" | "physical" | "tv";
 
@@ -11,23 +12,12 @@ export interface Release {
   type: ReleaseType;
 }
 
-// Tries the name out, because Intl.supportedValuesOf("timeZone") leaves out UTC and names such
-// as "Asia/Kolkata".
-function isTimeZone(value: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export const filmRequestSchema = z.object({
   language: languageSchema,
   // Left out while the app does not know the country. Films then come without release dates.
   country: countryCodeSchema.optional(),
-  // IANA name, such as "Europe/Berlin". It decides which day is today.
-  timeZone: z.string().refine(isTimeZone),
+  // Decides which day is today.
+  timeZone: timeZoneSchema,
 });
 
 export const filmDetailsRequestSchema = filmRequestSchema.extend({

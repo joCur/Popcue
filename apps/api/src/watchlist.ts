@@ -4,7 +4,7 @@ import {
   type WatchlistResponse,
   watchlistUpdateSchema,
 } from "@popcue/contracts";
-import { calendarDay, countsAsSavedSince, findReleaseDate, findStart } from "@popcue/core";
+import { countsAsSavedSince, findStart } from "@popcue/core";
 import {
   and,
   type Database,
@@ -17,55 +17,20 @@ import {
   settings,
   watchlistEntry,
 } from "@popcue/db";
-import type { Film, FilmSource } from "@popcue/movies";
+import type { FilmSource } from "@popcue/movies";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 import { filmParam, filmQuery, releaseDateFor, reportFilmSourceError } from "./films.ts";
 import type { SessionVariables } from "./session.ts";
+import { storeFilm } from "./stored-films.ts";
 
 // The app offers to undo a removal for a few seconds. The rest is for slow connections.
-const restorableMs = 60 * 60 * 1000;
+export const restorableMs = 60 * 60 * 1000;
 
 const watchlistUpdate = validator("json", (value, c) => {
   const { data } = watchlistUpdateSchema.safeParse(value);
   return data ?? c.json({ error: "invalid_request" } satisfies WatchlistError, 400);
 });
-
-function toStoredFilm({ texts: { en, ...translations }, releases, poster }: Film) {
-  return {
-    titles: {
-      ...Object.fromEntries(
-        Object.entries(translations).map(([language, { title }]) => [language, title]),
-      ),
-      en: en.title,
-    },
-    releases,
-    poster: poster && { url: poster.url, color: poster.color },
-  };
-}
-
-type StoredFilm = typeof film.$inferSelect;
-
-// Returns by country since when the return of a film to cinemas is known, once the release dates in
-// `after` replace the stored ones.
-function updateReturns(
-  before: Pick<StoredFilm, "releases" | "returnKnownSince">,
-  after: Pick<StoredFilm, "releases">,
-  time: Date,
-): StoredFilm["returnKnownSince"] {
-  // The day can differ where a user is. That changes nothing, because a film is out for everyone who
-  // had saved it by the day it started, whatever this says.
-  const today = calendarDay(time, "UTC");
-  const returning = Object.entries(after.releases).filter(([country, releases]) => {
-    const dateBefore = findReleaseDate(before.releases[country] ?? [], today);
-    const dateAfter = findReleaseDate(releases, today);
-    return dateBefore !== null && dateBefore < today && dateAfter !== null && dateAfter >= today;
-  });
-  return {
-    ...before.returnKnownSince,
-    ...Object.fromEntries(returning.map(([country]) => [country, time.toISOString()])),
-  };
-}
 
 // Orders calendar days, with a missing one last.
 function compareDays(a: string | null, b: string | null): number {
@@ -135,19 +100,8 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
         return c.json({ error: "film_not_found" } satisfies WatchlistError, 404);
       }
       const time = now();
-      const stored = { ...toStoredFilm(found), updatedAt: time };
       await db.transaction(async (transaction) => {
-        const [before] = await transaction.select().from(film).where(eq(film.id, id)).for("update");
-        await transaction
-          .insert(film)
-          .values({ id, ...stored })
-          .onConflictDoUpdate({
-            target: film.id,
-            set: {
-              ...stored,
-              ...(before && { returnKnownSince: updateReturns(before, stored, time) }),
-            },
-          });
+        await storeFilm(transaction, found, time);
         // Saving a film again is a new start. Only undoing its removal brings back the old entry.
         await transaction
           .delete(watchlistEntry)

@@ -1,5 +1,5 @@
 import type { Database } from "@popcue/db";
-import { createTmdbSource, type FilmSource } from "@popcue/movies";
+import { createTmdbSource, type FilmSource, withFilmCache } from "@popcue/movies";
 import { createTmdbStandIn, tmdbToken } from "@popcue/movies/fixtures";
 import { createExpoPush } from "@popcue/push";
 import { createApp } from "../src/app.ts";
@@ -32,7 +32,7 @@ export function createTestApp({
     now,
     wait: async () => {},
     auth: { ...authSettings, ...auth },
-    films,
+    films: withFilmCache(films, now),
     push: createExpoPush({ fetch: expo.fetch }),
   });
 }

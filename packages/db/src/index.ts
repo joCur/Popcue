@@ -3,11 +3,23 @@ import postgres from "postgres";
 import * as schema from "./schema.ts";
 
 // The API builds its own filters without depending on Drizzle itself.
-export { and, desc, eq, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
+export {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  notExists,
+  sql,
+} from "drizzle-orm";
 export {
   account,
   device,
   film,
+  notification,
   session,
   settings,
   user,
@@ -28,6 +40,8 @@ export function createDatabase(databaseUrl: string) {
 }
 
 export type Database = ReturnType<typeof createDatabase>["db"];
+
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export async function pingDatabase(db: Database): Promise<void> {
   // Without a limit, a server that accepts connections but never answers would block the caller.

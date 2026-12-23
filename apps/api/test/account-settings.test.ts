@@ -131,3 +131,30 @@ describe("the default lead time of a user", () => {
     expect((await user.readSettings()).leadTimeDays).toBe(14);
   });
 });
+
+describe("the time zone of a user", () => {
+  it("is refused when nobody can tell the time there", async () => {
+    const user = await signIn();
+
+    expect((await user.save({ timeZone: "Europe/Atlantis" })).status).toBe(400);
+  });
+
+  it("is saved without changing the country, which would make every film count as new", async () => {
+    let now = new Date("2027-01-10T12:00:00Z");
+    const user = await signIn(() => now);
+    const readRow = async () => {
+      const [row] = await database.db
+        .select()
+        .from(settings)
+        .where(eq(settings.userId, user.userId));
+      return row;
+    };
+    await user.save({ country: "AT", timeZone: "Europe/Vienna" });
+    const before = await readRow();
+
+    now = new Date("2027-01-11T12:00:00Z");
+    expect((await user.save({ timeZone: "Asia/Kolkata" })).status).toBe(200);
+
+    expect(await readRow()).toEqual({ ...before, timeZone: "Asia/Kolkata" });
+  });
+});
