@@ -1,0 +1,30 @@
+appId: it.lets_watch.popcue
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: watchlist-sign-in
+- tapOn:
+    id: development-email
+- inputText: test@example.com
+- tapOn:
+    id: development-password
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- assertVisible:
+    id: watchlist
+- tapOn:
+    id: open-settings
+- tapOn:
+    id: delete-account
+- assertVisible:
+    id: delete-account-question
+- takeScreenshot: delete-account
+- tapOn:
+    id: confirm-delete-account
+- assertVisible:
+    id: account-deleted
+- stopApp
+- launchApp
+- assertVisible:
+    id: watchlist-signed-out

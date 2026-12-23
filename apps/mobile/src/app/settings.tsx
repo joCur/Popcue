@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, Text, useColorScheme, View } from "react-native";
 import { authClient, throwOnError } from "../auth.ts";
 import { Button } from "../components/button.tsx";
+import { DeleteAccount } from "../components/delete-account.tsx";
 import { Screen } from "../components/screen.tsx";
 import { useCountries, useCountry } from "../country.ts";
 import { palettes } from "../theme.ts";
@@ -81,6 +83,7 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
+  const [isAccountDeleted, setIsAccountDeleted] = useState(false);
 
   return (
     <Screen testID="settings-screen">
@@ -96,11 +99,19 @@ export default function SettingsScreen() {
           {t("settings.account")}
         </Text>
         {session ? (
-          <SignedInAccount name={session.user.name} email={session.user.email} />
+          <>
+            <SignedInAccount name={session.user.name} email={session.user.email} />
+            <DeleteAccount onDeleted={() => setIsAccountDeleted(true)} />
+          </>
         ) : (
           !isPending && (
             <>
-              <Text className="font-medium text-base text-muted">{t("settings.signedOut")}</Text>
+              <Text
+                testID={isAccountDeleted ? "account-deleted" : undefined}
+                className="font-medium text-base text-muted"
+              >
+                {t(isAccountDeleted ? "deleteAccount.deleted" : "settings.signedOut")}
+              </Text>
               <Button
                 testID="open-sign-in"
                 label={t("signIn.action")}

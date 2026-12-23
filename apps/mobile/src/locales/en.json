@@ -37,6 +37,15 @@
     "signOut": "Sign out",
     "signOutFailed": "Signing out didn't work. Please try again."
   },
+  "deleteAccount": {
+    "action": "Delete account",
+    "question": "Delete your account?",
+    "hint": "Your account and everything saved in it will be deleted right away. This can't be undone.",
+    "confirm": "Delete permanently",
+    "cancel": "Cancel",
+    "failed": "Your account couldn't be deleted. Please try again.",
+    "deleted": "Your account has been deleted."
+  },
   "country": {
     "title": "Country",
     "hint": "It decides which release dates you see. The language of the app stays the same.",

@@ -1,5 +1,5 @@
 import { expo } from "@better-auth/expo";
-import { account, type Database, session, user, verification } from "@popcue/db";
+import { account, and, type Database, eq, session, user, verification } from "@popcue/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -9,6 +9,8 @@ export interface AppleSettings {
   bundleId: string;
   // Exchanges the code of a sign-in for tokens. Apple accepts it once and within five minutes.
   redeemAuthorizationCode: (code: string) => Promise<{ idToken: string; refreshToken: string }>;
+  // Ends the app's access to the Apple account. Succeeds as well when it had ended before.
+  revokeAccess: (refreshToken: string) => Promise<void>;
 }
 
 export interface GoogleSettings {
@@ -43,6 +45,26 @@ async function keepAppleRefreshToken(_: unknown, context: { body?: unknown } | n
   return data && { data: { refreshToken: data.idToken.refreshToken } };
 }
 
+// Fails rather than leave Apple out, because the refresh token is gone once the account is deleted.
+async function revokeAppleAccess(
+  db: Database,
+  apple: AppleSettings | null,
+  userId: string,
+): Promise<void> {
+  const appleAccounts = await db
+    .select({ refreshToken: account.refreshToken })
+    .from(account)
+    .where(and(eq(account.userId, userId), eq(account.providerId, "apple")));
+  for (const { refreshToken } of appleAccounts) {
+    if (!apple || !refreshToken) {
+      throw new Error(
+        `Apple's access cannot be revoked: ${apple ? "no refresh token is stored" : "the settings for Apple are missing"}`,
+      );
+    }
+    await apple.revokeAccess(refreshToken);
+  }
+}
+
 export function createAuth(
   db: Database,
   { publicUrl, secret, apple, google, developmentSignIn }: AuthSettings,
@@ -62,6 +84,14 @@ export function createAuth(
       // Months can pass between two films, and nobody should have to sign in again after that.
       expiresIn: 365 * daySeconds,
       updateAge: daySeconds,
+      // Otherwise people could delete their account only within a day after signing in.
+      freshAge: 0,
+    },
+    user: {
+      deleteUser: {
+        enabled: true,
+        beforeDelete: ({ id }) => revokeAppleAccess(db, apple, id),
+      },
     },
     emailAndPassword: { enabled: developmentSignIn, disableSignUp: true },
     socialProviders: {
