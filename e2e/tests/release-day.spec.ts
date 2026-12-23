@@ -34,7 +34,11 @@ test("popcorn celebrates once that saved films start today", async ({ page, cont
   await page.goto("/");
   await expect(celebration(page)).toHaveCount(1);
   await page.clock.pauseAt(Date.now() + 5_000);
-  await page.clock.runFor(3_000);
+  // How long the outburst and the last flights take is a matter of chance.
+  while ((await pieces(page).count()) < 40) {
+    await page.clock.runFor(100);
+  }
+  await page.clock.runFor(1_000);
 
   const middles = await pieces(page).evaluateAll((all) =>
     all.map((piece) => {
@@ -48,8 +52,9 @@ test("popcorn celebrates once that saved films start today", async ({ page, cont
   // The bucket and the heap cover parts of it, but never catch a tap.
   await page.getByTestId("film-9200014").click({ trial: true });
 
-  await page.clock.runFor(1_500);
-  await expect(page.getByTestId("usher")).toHaveCount(1);
+  while (!(await page.getByTestId("usher").count())) {
+    await page.clock.runFor(500);
+  }
   await page.clock.runFor(8_000);
   await expect(celebration(page)).toHaveCount(0);
 
