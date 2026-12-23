@@ -3,6 +3,12 @@
     "title": "Mitteilungen kommen an",
     "body": "So erinnert dich Popcue an deine Filme."
   },
+  "reminder": {
+    "leadTime": "Startet {{timeLeft}}. Zeit für Tickets.",
+    "releaseDay": "Läuft ab heute im Kino.",
+    "dateChanged": "Startet jetzt am {{date}}.",
+    "dateKnown": "Der Kinostart steht fest: {{date}}."
+  },
   "privacy": {
     "title": "Datenschutzerklärung für Popcue",
     "updated": "Stand: 23. Dezember 2026",
@@ -31,7 +37,7 @@
       },
       "notifications": {
         "title": "Mitteilungen",
-        "text": "Bekommt dein Gerät Mitteilungen von Popcue, speichert der Server dafür ein Push-Token und die Sprache der App. Zugestellt werden sie über den Push-Dienst von Expo (650 Industries, Inc., USA) und den Dienst von Apple oder Google. Diese erhalten das Token und den Text der Mitteilung. Meldest du dich ab, löscht der Server das Token."
+        "text": "Bekommt dein Gerät Mitteilungen von Popcue, speichert der Server dafür ein Push-Token und die Sprache der App und bei jeder Erinnerung, ob sie zugestellt wurde. Zugestellt werden Mitteilungen über den Push-Dienst von Expo (650 Industries, Inc., USA) und den Dienst von Apple oder Google. Diese erhalten das Token und den Text der Mitteilung, der bei einer Erinnerung den Film nennt. Meldest du dich ab oder ist die App nicht mehr auf dem Gerät, löscht der Server diese Daten."
       },
       "logs": {
         "title": "Protokolle",

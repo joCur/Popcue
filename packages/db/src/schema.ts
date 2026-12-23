@@ -159,6 +159,7 @@ export const watchlistEntry = pgTable(
 export const notification = pgTable(
   "notification",
   {
+    id: integer("id").generatedAlwaysAsIdentity().unique(),
     userId: text("user_id").notNull(),
     filmId: integer("film_id").notNull(),
     kind: text("kind", { enum: ["lead_time", "release_day", "date_changed"] }).notNull(),
@@ -175,5 +176,38 @@ export const notification = pgTable(
       columns: [table.userId, table.filmId],
       foreignColumns: [watchlistEntry.userId, watchlistEntry.filmId],
     }).onDelete("cascade"),
+  ],
+);
+
+// The way of a reminder to one phone. There is one for each phone that was registered when the reminder
+// was recorded, so signing in again on a phone does not bring it a second time.
+export const delivery = pgTable(
+  "delivery",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    notificationId: integer("notification_id")
+      .notNull()
+      .references(() => notification.id, { onDelete: "cascade" }),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => device.sessionId, { onDelete: "cascade" }),
+    // "accepted" by Expo Push, "delivered" to Apple or Google according to its report, or "outdated"
+    // before Expo Push accepted it.
+    status: text("status", { enum: ["waiting", "accepted", "delivered", "outdated"] })
+      .notNull()
+      .default("waiting"),
+    // Counts while it is waiting.
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull(),
+    // The next three are about the message that was accepted last. The phone can have another push
+    // token by the time the report arrives.
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    ticketId: text("ticket_id"),
+    pushToken: text("push_token"),
+  },
+  (table) => [
+    uniqueIndex("delivery_notification_id_session_id_idx").on(
+      table.notificationId,
+      table.sessionId,
+    ),
   ],
 );

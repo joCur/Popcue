@@ -3,6 +3,12 @@
     "title": "Notifications arrive",
     "body": "This is how Popcue reminds you of your films."
   },
+  "reminder": {
+    "leadTime": "Opens {{timeLeft}}. Time to get tickets.",
+    "releaseDay": "In cinemas from today.",
+    "dateChanged": "Now opens on {{date}}.",
+    "dateKnown": "Release date announced: {{date}}."
+  },
   "privacy": {
     "title": "Privacy policy for Popcue",
     "updated": "Last updated: December 23, 2026",
@@ -31,7 +37,7 @@
       },
       "notifications": {
         "title": "Notifications",
-        "text": "If your device gets notifications from Popcue, the server stores a push token and the language of the app for it. They are delivered through the push service of Expo (650 Industries, Inc., USA) and the service of Apple or Google. These receive the token and the text of the notification. When you sign out, the server deletes the token."
+        "text": "If your device gets notifications from Popcue, the server stores a push token and the language of the app for it, and for every reminder whether it was delivered. Notifications are delivered through the push service of Expo (650 Industries, Inc., USA) and the service of Apple or Google. These receive the token and the text of the notification, which for a reminder names the film. When you sign out, or once the app is no longer on the device, the server deletes this data."
       },
       "logs": {
         "title": "Logs",

@@ -26,13 +26,14 @@ if (config.DEVELOPMENT_SIGN_IN_PASSWORD) {
 // Shared with the daily run, so that saving a film never brings back dates older than those the run
 // has stored.
 const films = withFilmCache(createTmdbSource({ token: config.TMDB_API_KEY, fetch }), now);
+const push = createExpoPush({ fetch });
 const app = createApp({
   db,
   now,
   wait,
   auth: createAuthSettings(config, now),
   films,
-  push: createExpoPush({ fetch }),
+  push,
 });
 const server = new Hono().route("/", app).route("/", createPrivacyPage(config.PRIVACY_CONTACT));
 
@@ -48,4 +49,4 @@ serve({ fetch: server.fetch, port: config.PORT }, (info) => {
   console.log(`Popcue listens on port ${info.port} and is reached at ${config.PUBLIC_URL}`);
 });
 
-repeatDailyRun(createDailyRun({ db, films, now }), wait);
+repeatDailyRun(createDailyRun({ db, films, push, now }), wait);

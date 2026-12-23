@@ -2,6 +2,7 @@ import { calendarDay, type FilmOwner, findDueReminder, hourOfDay } from "@popcue
 import {
   and,
   type Database,
+  delivery,
   eq,
   film,
   isNull,
@@ -9,9 +10,14 @@ import {
   settings,
   watchlistEntry,
 } from "@popcue/db";
+import { readDevices } from "./devices.ts";
 
 // Where the user is.
 const reminderHour = 10;
+
+export function isReminderTime(time: Date, timeZone: string): boolean {
+  return hourOfDay(time, timeZone) >= reminderHour;
+}
 
 // Returns the user as the calculation needs them, or null while there is nothing to calculate:
 // before the hour of the reminders, after they are recorded for this day, and as long as the country or
@@ -26,7 +32,7 @@ function toOwnerToRemind(
   }: typeof settings.$inferSelect,
   time: Date,
 ): FilmOwner | null {
-  if (country === null || timeZone === null || hourOfDay(time, timeZone) < reminderHour) {
+  if (country === null || timeZone === null || !isReminderTime(time, timeZone)) {
     return null;
   }
   const isRecorded =
@@ -77,7 +83,21 @@ async function recordRemindersOf(userId: string, db: Database, now: () => Date):
       return reminder ? [{ userId, filmId: id, ...reminder, recordedAt: time }] : [];
     });
     if (due.length > 0) {
-      await transaction.insert(notification).values(due);
+      const added = await transaction
+        .insert(notification)
+        .values(due)
+        .returning({ id: notification.id });
+      const devices = await readDevices(transaction, userId);
+      const deliveries = added.flatMap(({ id }) =>
+        devices.map(({ sessionId }) => ({
+          notificationId: id,
+          sessionId,
+          nextAttemptAt: time,
+        })),
+      );
+      if (deliveries.length > 0) {
+        await transaction.insert(delivery).values(deliveries);
+      }
     }
     await transaction
       .update(settings)

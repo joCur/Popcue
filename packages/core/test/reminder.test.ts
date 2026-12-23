@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   findDueReminder,
+  findReminderEnd,
   type RecordedReminder,
   type ReminderKind,
   type SavedFilm,
@@ -304,4 +305,46 @@ describe("reminders of a saved film", () => {
       releaseDate: "2027-02-04",
     });
   });
+});
+
+describe("a reminder", () => {
+  it.each<{ kind: ReminderKind; timeZone: string; releaseDate: string; end: string }>([
+    {
+      kind: "lead_time",
+      timeZone: "Europe/Berlin",
+      releaseDate: "2027-02-04",
+      end: "2027-02-03T23:00:00.000Z",
+    },
+    {
+      kind: "date_changed",
+      timeZone: "America/New_York",
+      releaseDate: "2027-02-04",
+      end: "2027-02-04T05:00:00.000Z",
+    },
+    {
+      kind: "release_day",
+      timeZone: "Europe/Berlin",
+      releaseDate: "2027-02-04",
+      end: "2027-02-04T23:00:00.000Z",
+    },
+    {
+      kind: "release_day",
+      timeZone: "Europe/Berlin",
+      releaseDate: "2027-03-28",
+      end: "2027-03-28T22:00:00.000Z",
+    },
+    {
+      kind: "release_day",
+      timeZone: "Pacific/Auckland",
+      releaseDate: "2027-04-04",
+      end: "2027-04-04T12:00:00.000Z",
+    },
+  ])(
+    "of the kind $kind for $releaseDate is true until $end in $timeZone",
+    ({ timeZone, end, ...reminder }) => {
+      const instant = findReminderEnd({ ...reminder, country: "DE" }, timeZone);
+
+      expect(instant.toISOString()).toBe(end);
+    },
+  );
 });

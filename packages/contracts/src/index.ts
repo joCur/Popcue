@@ -39,6 +39,7 @@ export {
 export { type HealthResponse, healthResponseSchema } from "./health.ts";
 export { initialLeadTime, type LeadTime, leadTimes } from "./lead-time.ts";
 export { type Poster, posterSchema } from "./poster.ts";
+export { type ReminderData, reminderDataSchema } from "./reminder.ts";
 export {
   type SettingsError,
   type SettingsResponse,

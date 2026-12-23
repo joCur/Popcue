@@ -1,5 +1,5 @@
 import { type AppLanguage, type DeviceError, deviceUpdateSchema } from "@popcue/contracts";
-import { and, type Database, device, eq, ne, session } from "@popcue/db";
+import { and, type Database, device, eq, ne, session, type Transaction } from "@popcue/db";
 import type { PushSender } from "@popcue/push";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
@@ -17,22 +17,28 @@ const deviceUpdate = validator("json", (value, c) => {
   return data ?? c.json({ error: "invalid_request" } satisfies DeviceError, 400);
 });
 
+// Returns the phones on which a user gets notifications.
+export function readDevices(db: Database | Transaction, userId: string) {
+  return db
+    .select({
+      sessionId: device.sessionId,
+      pushToken: device.pushToken,
+      language: device.language,
+    })
+    .from(device)
+    .innerJoin(session, eq(session.id, device.sessionId))
+    .where(eq(session.userId, userId));
+}
+
 export function createDeviceRoutes(
   db: Database,
   push: PushSender,
   wait: (milliseconds: number) => Promise<void>,
 ) {
-  const readDevices = (userId: string) =>
-    db
-      .select({ pushToken: device.pushToken, language: device.language })
-      .from(device)
-      .innerJoin(session, eq(session.id, device.sessionId))
-      .where(eq(session.userId, userId));
-
   async function sendTestNotification(userId: string): Promise<void> {
     await wait(testDelayMs);
     // Read only now, because somebody can sign out while the server waits.
-    const devices = await readDevices(userId);
+    const devices = await readDevices(db, userId);
     const results = await push.send(
       devices.map(({ pushToken, language }) => ({
         to: pushToken,
@@ -41,7 +47,7 @@ export function createDeviceRoutes(
     );
     for (const result of results) {
       if (!result.isAccepted) {
-        console.error(`A test notification was refused: ${result.reason}`);
+        console.error(`A test notification was not accepted: ${result.reason}`);
       }
     }
   }
@@ -64,7 +70,7 @@ export function createDeviceRoutes(
     })
     .post("/test-notification", async (c) => {
       const userId = c.get("userId");
-      const devices = await readDevices(userId);
+      const devices = await readDevices(db, userId);
       if (devices.length === 0) {
         return c.json({ error: "no_device" } satisfies DeviceError, 409);
       }

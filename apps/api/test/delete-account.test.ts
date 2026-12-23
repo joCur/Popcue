@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   account,
+  delivery,
   device,
   eq,
   notification,
@@ -89,14 +90,31 @@ async function signIn({
     pushToken: `ExponentPushToken[${userId}]`,
     language: "en",
   });
-  await db.insert(notification).values({
-    userId,
-    filmId: tmdbFilms.english.id,
-    kind: "release_day",
-    country: "AT",
-    releaseDate: "2027-02-04",
-    recordedAt: now,
-  });
+  const reminders = await db
+    .insert(notification)
+    .values({
+      userId,
+      filmId: tmdbFilms.english.id,
+      kind: "release_day",
+      country: "AT",
+      releaseDate: "2027-02-04",
+      recordedAt: now,
+    })
+    .returning();
+  const devices = await db
+    .select()
+    .from(device)
+    .where(eq(device.pushToken, `ExponentPushToken[${userId}]`));
+  await db.insert(delivery).values(
+    reminders.flatMap(({ id }) =>
+      devices.map(({ sessionId, pushToken }) => ({
+        notificationId: id,
+        sessionId,
+        pushToken,
+        nextAttemptAt: now,
+      })),
+    ),
+  );
 
   return {
     deleteAccount: () => send(cookies[0], "POST", "/api/auth/delete-user", {}),
@@ -118,6 +136,10 @@ async function signIn({
         .from(device)
         .where(eq(device.pushToken, `ExponentPushToken[${userId}]`)),
       notifications: await db.select().from(notification).where(eq(notification.userId, userId)),
+      deliveries: await db
+        .select()
+        .from(delivery)
+        .where(eq(delivery.pushToken, `ExponentPushToken[${userId}]`)),
     }),
   };
 }
@@ -136,6 +158,7 @@ describe("deleting an account", () => {
       watchlist: [],
       devices: [],
       notifications: [],
+      deliveries: [],
     });
     expect(await ada.isSignedIn()).toEqual([false, false]);
   });
@@ -150,6 +173,7 @@ describe("deleting an account", () => {
     expect(before.watchlist).toHaveLength(1);
     expect(before.devices).toHaveLength(1);
     expect(before.notifications).toHaveLength(1);
+    expect(before.deliveries).toHaveLength(1);
     expect(await grace.readData()).toEqual(before);
     expect(await grace.isSignedIn()).toEqual([true, true]);
   });

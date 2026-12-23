@@ -1,4 +1,4 @@
-import { addDays, calendarDay } from "./calendar-day.ts";
+import { addDays, calendarDay, startOfDay } from "./calendar-day.ts";
 import { findReleaseDate } from "./release-date.ts";
 import { countsAsSavedSince, findStart, type StoredReleases } from "./saved-film.ts";
 
@@ -73,4 +73,23 @@ export function findDueReminder(film: SavedFilm, owner: FilmOwner, now: Date): R
     !findRecorded("lead_time")
     ? { kind: "lead_time", country, releaseDate }
     : null;
+}
+
+// Returns the instant from which a reminder says something wrong, although its date has not changed.
+export function findReminderEnd({ kind, releaseDate }: Reminder, timeZone: string): Date {
+  return startOfDay(kind === "release_day" ? addDays(releaseDate, 1) : releaseDate, timeZone);
+}
+
+// Tells whether a reminder that was due earlier can still be sent.
+export function isStillDue(
+  reminder: Reminder,
+  releases: StoredReleases["releases"],
+  { country, timeZone }: Pick<FilmOwner, "country" | "timeZone">,
+  now: Date,
+): boolean {
+  return (
+    reminder.country === country &&
+    findReleaseDate(releases[country] ?? [], calendarDay(now, timeZone)) === reminder.releaseDate &&
+    now < findReminderEnd(reminder, timeZone)
+  );
 }

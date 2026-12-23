@@ -34,11 +34,13 @@ type InventedRelease = [day: string, type: 1 | 2 | 3 | 4 | 5 | 6];
 export function inventFilm({
   id,
   title = `Film ${id}`,
+  germanTitle,
   genre = 18,
   releases,
 }: {
   id: number;
   title?: string;
+  germanTitle?: string | undefined;
   genre?: number;
   releases: Record<string, InventedRelease[]>;
 }): TmdbFilm {
@@ -53,7 +55,19 @@ export function inventFilm({
     original_title: title,
     release_date: firstDay,
     genres: tmdbGenres.filter((known) => known.id === genre),
-    translations: { translations: [] },
+    translations: {
+      translations: germanTitle
+        ? [
+            {
+              iso_3166_1: "DE",
+              iso_639_1: "de",
+              name: "Deutsch",
+              english_name: "German",
+              data: { homepage: "", overview: "", runtime: 0, tagline: "", title: germanTitle },
+            },
+          ]
+        : [],
+    },
     release_dates: {
       results: Object.entries(releases).map(([country, inCountry]) => ({
         iso_3166_1: country,
