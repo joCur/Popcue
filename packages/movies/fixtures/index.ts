@@ -19,15 +19,63 @@ export const tmdbToken = "only.for.tests";
 // A yellow figure in front of a larger blue sky.
 const posterPicture = readFileSync(new URL("./poster.png", import.meta.url));
 
-// Finds a film by a part of its title in any language, also in one that was not asked for.
-function searchFilms(query: string) {
-  const isMatch = (title: string) => title.toLowerCase().includes(query.toLowerCase());
-  const results = Object.values(tmdbFilms)
-    .filter(({ original_title, title, translations }) =>
-      [original_title, title, ...translations.translations.map(({ data }) => data.title)].some(
-        isMatch,
-      ),
-    )
+type TmdbFilm = (typeof tmdbFilms)[keyof typeof tmdbFilms];
+
+export const tmdbGenres = [
+  { id: 18, name: "Drama" },
+  { id: 27, name: "Horror" },
+  { id: 10749, name: "Romance" },
+];
+
+// A release as calendar day and as the number TMDB has for its type, 3 for a regular one in cinemas.
+type InventedRelease = [day: string, type: 1 | 2 | 3 | 4 | 5 | 6];
+
+// Makes up another film without a poster, for lists that need many of them.
+export function inventFilm({
+  id,
+  title = `Film ${id}`,
+  genre = 18,
+  releases,
+}: {
+  id: number;
+  title?: string;
+  genre?: number;
+  releases: Record<string, InventedRelease[]>;
+}): TmdbFilm {
+  const [firstDay = ""] = Object.values(releases)
+    .flat()
+    .map(([day]) => day)
+    .sort();
+  return {
+    ...withoutPoster,
+    id,
+    title,
+    original_title: title,
+    release_date: firstDay,
+    genres: tmdbGenres.filter((known) => known.id === genre),
+    translations: { translations: [] },
+    release_dates: {
+      results: Object.entries(releases).map(([country, inCountry]) => ({
+        iso_3166_1: country,
+        release_dates: inCountry.map(([day, type]) => ({
+          certification: "",
+          descriptors: [],
+          iso_639_1: "",
+          note: "",
+          release_date: `${day}T00:00:00.000Z`,
+          type,
+        })),
+      })),
+    },
+  };
+}
+
+const pageSize = 20;
+
+// The date of a film in a list is that of its first release, whatever the list was asked for.
+function toList(films: TmdbFilm[], page = 1) {
+  const results = films
+    .slice((page - 1) * pageSize, page * pageSize)
     .map(({ genres, id, original_title, poster_path, release_date, title }) => ({
       genre_ids: genres.map((genre) => genre.id),
       id,
@@ -36,10 +84,42 @@ function searchFilms(query: string) {
       release_date,
       title,
     }));
-  return { page: 1, results, total_pages: 1, total_results: results.length };
+  return {
+    page,
+    results,
+    total_pages: Math.ceil(films.length / pageSize),
+    total_results: films.length,
+  };
 }
 
-type TmdbFilm = (typeof tmdbFilms)[keyof typeof tmdbFilms];
+// Finds a film by a part of its title in any language, also in one that was not asked for.
+function searchFilms(films: TmdbFilm[], query: string) {
+  const isMatch = (title: string) => title.toLowerCase().includes(query.toLowerCase());
+  return films.filter(({ original_title, title, translations }) =>
+    [original_title, title, ...translations.translations.map(({ data }) => data.title)].some(
+      isMatch,
+    ),
+  );
+}
+
+// A film matches when a single release has the country, one of the types and a day in between.
+function discoverFilms(films: TmdbFilm[], parameters: URLSearchParams) {
+  const types = parameters.get("with_release_type")?.split("|").map(Number) ?? [];
+  const from = parameters.get("release_date.gte") ?? "";
+  const until = parameters.get("release_date.lte") ?? "9999";
+  const genre = parameters.get("with_genres");
+  return films.filter(
+    ({ genres, release_dates }) =>
+      (genre === null || genres.some(({ id }) => id === Number(genre))) &&
+      release_dates.results
+        .filter(({ iso_3166_1 }) => iso_3166_1 === parameters.get("region"))
+        .flatMap((inCountry) => inCountry.release_dates)
+        .some(({ release_date, type }) => {
+          const day = release_date.slice(0, "YYYY-MM-DD".length);
+          return types.includes(type) && day >= from && day <= until;
+        }),
+  );
+}
 
 // Leaves out the videos in other languages than the requested ones, as TMDB does.
 function withRequestedVideos(film: TmdbFilm, parameters: URLSearchParams) {
@@ -52,8 +132,9 @@ function withRequestedVideos(film: TmdbFilm, parameters: URLSearchParams) {
   return { ...film, videos: { results } };
 }
 
-// Answers like TMDB for the films above, their posters and the countries, and records what it was asked.
-export function createTmdbStandIn() {
+// Answers like TMDB for these films, their posters, the genres and the countries, and records what it was
+// asked. The most popular film comes first.
+export function createTmdbStandIn(films: TmdbFilm[] = Object.values(tmdbFilms)) {
   const requests: URL[] = [];
   const posterRequests: URL[] = [];
 
@@ -70,10 +151,20 @@ export function createTmdbStandIn() {
     if (url.pathname === "/3/configuration/countries") {
       return Response.json(tmdbCountries[url.searchParams.get("language") === "de" ? "de" : "en"]);
     }
-    if (url.pathname === "/3/search/movie") {
-      return Response.json(searchFilms(url.searchParams.get("query") ?? ""));
+    if (url.pathname === "/3/genre/movie/list") {
+      return Response.json({ genres: tmdbGenres });
     }
-    const film = Object.values(tmdbFilms).find(({ id }) => url.pathname === `/3/movie/${id}`);
+    const page = Number(url.searchParams.get("page") ?? 1);
+    if (url.pathname === "/3/search/movie") {
+      return Response.json(toList(searchFilms(films, url.searchParams.get("query") ?? ""), page));
+    }
+    if (url.pathname === "/3/discover/movie") {
+      return Response.json(toList(discoverFilms(films, url.searchParams), page));
+    }
+    if (url.pathname === "/3/trending/movie/week") {
+      return Response.json(toList(films, page));
+    }
+    const film = films.find(({ id }) => url.pathname === `/3/movie/${id}`);
     return film
       ? Response.json(withRequestedVideos(film, url.searchParams))
       : Response.json({ success: false, status_code: 34 }, { status: 404 });

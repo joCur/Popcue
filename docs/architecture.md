@@ -58,7 +58,7 @@ Rules:
 - A saved film is out from the day after its start. It stays out when it returns to cinemas later, until the user removes it. Someone who saves it when its return is already known waits for that date instead. After a change of country, every film counts as if it had just been saved.
 - A film without a text in the user's language shows the English one. The same goes for its trailer, and a film without either has none.
 - No country is hard-coded.
-- The release dates of other countries never stand in for a missing one. A search shows the year of the first release anywhere instead.
+- The release dates of other countries never stand in for a missing one. A search and the trending films show the year of the first release anywhere instead.
 
 ## Accounts
 
@@ -78,13 +78,30 @@ Every route of the API needs a session unless it is registered before the check 
 
 ## Country
 
-The country decides which release dates count and has nothing to do with the language of the app. Every request for films names it as long as it is known. Without it, films come without a release date. A search then shows their year, and the page of a film asks for the country.
+The country decides which release dates count and has nothing to do with the language of the app. Every request for films names it as long as it is known. Without it, films come without a release date. A search then shows their year, and the page of a film asks for the country. Discover has only the trending films then, because every other list depends on the country.
 
 While nobody is signed in, the device keeps it. Until somebody chooses one, the app applies the region set on the device and asks whether it is right. A browser tells only its language, and one that names no region stands for the country where most people speak it. A device can also name a region that is no country, such as Latin America. The app then suggests none and asks for one. It never asks for the location.
 
 Once somebody is signed in, the country in their settings applies on all their devices. An account without one takes over that of the device, chosen or suggested, because the server cannot remind anyone without a country. Signing out brings back the one of the device.
 
 People choose from all countries TMDB knows, among them former ones. TMDB also names them in the language of the app, and the translation files hold the names it has only in English.
+
+## Discover
+
+Discover suggests films as long as nobody searches, also to people who are signed out. Each section shows the first films of a list and leads to the whole of it at `/films/<list>`, which goes on while somebody scrolls:
+
+| List          | Films                                                                                  | Order        |
+| ------------- | -------------------------------------------------------------------------------------- | ------------ |
+| `anticipated` | Start in the country after today; also for a single genre                              | Popularity   |
+| `recent`      | Started in the country within the last seven days, today included                      | Popularity   |
+| `upcoming`    | Start in the country after today                                                       | Release date |
+| `trending`    | What people all over the world look at this week, with the year where no date is known | Popularity   |
+
+A section without films is left out, and so is a genre with fewer than three films to come.
+
+Every list has a route of its own, `GET /api/films/<list>`, and the same answer: some films and `next`, which the app sends back as `cursor` to go on. More lists can follow without a change for old app versions.
+
+TMDB offers no order by the date in a country. The server therefore asks for `upcoming` in whole days, for as many as fit on one page of TMDB, and sorts the films itself. An answer never ends in the middle of a day.
 
 ## Watchlist
 
@@ -102,7 +119,7 @@ Someone who is signed out and taps save comes to the sign-in, whose address name
 
 ## External services
 
-- **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server. One request reads a film with its release dates in all countries, its texts in all languages and its trailers in the languages of the app, and the server keeps the answer in memory for an hour. Genres come with TMDB's number and their English name, and the app translates them by the number. A search finds up to 20 films and is kept as long. The server then reads each of them by itself, because the dates in TMDB's search results are those of another country where the requested one has none. It also reads each poster once to find its main colour and keeps the colour in memory until it restarts. A film whose poster cannot be read is served without a colour. The list of countries comes from TMDB as well and is kept for an hour.
+- **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server. One request reads a film with its release dates in all countries, its texts in all languages and its trailers in the languages of the app, and the server keeps the answer in memory for an hour. Genres come with TMDB's number and their English name, and the app translates them by the number. A search finds up to 20 films and is kept as long. The server then reads each of them by itself, because the dates in TMDB's search results are those of another country where the requested one has none. The lists on Discover work the same way, and a film whose own date does not belong in a list is left out of it. It also reads each poster once to find its main colour and keeps the colour in memory until it restarts. A film whose poster cannot be read is served without a colour. The list of countries comes from TMDB as well and is kept for an hour.
 - **YouTube** plays the trailers in its own player, which the app shows in front of the page of the film. In the browser the player is an iframe. On phones it is a web view, which names the app in the `Referer` header, because YouTube refuses to play without it. The player comes from `youtube-nocookie.com` and is loaded only when somebody starts a trailer.
 - **Apple and Google** confirm who signs in. Only `apps/api` talks to them.
 - **Expo Push** passes notifications on to Apple and Google. Only `packages/push` talks to it.
@@ -178,6 +195,6 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. On Android, Maestro switches between the tabs without a server. With one, it searches for a film and opens its page, chooses a country, takes it into an account, saves and removes a film, signs in with the development sign-in and deletes the account.
+Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server and adds invented films whose dates move with the current day. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. On Android, Maestro switches between the tabs without a server. With one, it searches for a film and opens its page, chooses a country, takes it into an account, saves and removes a film, signs in with the development sign-in and deletes the account.
 
 CI runs type check, Biome, unit and API tests, the build of the web version, the browser tests, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`. The Maestro flows take too long for every pull request. They run only on the pull request of a release and when somebody starts the workflow by hand.
