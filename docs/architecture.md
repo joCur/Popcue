@@ -113,7 +113,7 @@ The app counts the days left itself, so that the number is right on a new day be
 
 `PUT /api/watchlist/<id>` saves a film and changes nothing when it is already there, so two devices can do it at the same time. `DELETE` on the same address removes it, and `POST /api/watchlist/<id>/restore` undoes that. A removed entry stays in the database, hidden, so that undoing brings back everything that belongs to it, also when an old app version does not know all of it. It is gone for good once the user saves the film again, which starts a new entry, or removes another one more than an hour later.
 
-The app marks saved films wherever it shows them, and a second tap on the mark removes the film. For ten seconds a notice offers to undo that, on whatever screen the user is by then. A notice in the same place says for three seconds that a film was saved, and another one says when a change failed.
+The app marks saved films wherever it shows them, and a second tap on the mark removes the film. For ten seconds a notice offers to undo that, on whatever screen the user is by then. A notice in the same place says for three seconds that a film was saved, and another one says when a change failed. A removed film stays on the watchlist behind its page until the page is closed, because on iOS the page grows out of the card and the system holds on to it.
 
 Someone who is signed out and taps save comes to the sign-in, whose address names the film and which shows it. It is saved as soon as they are signed in, and they are back where they were. Leaving the sign-in forgets it.
 

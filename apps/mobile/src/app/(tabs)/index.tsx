@@ -1,6 +1,7 @@
+import type { WatchlistFilm } from "@popcue/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback } from "react";
+import { useFocusEffect, useRouter, useSegments } from "expo-router";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import { authClient } from "../../auth.ts";
@@ -18,11 +19,27 @@ import { WatchlistFilms } from "../../components/watchlist-films.tsx";
 import { useFilmList } from "../../film-lists.ts";
 import { useWatchlist, watchlistKey } from "../../watchlist.ts";
 
+// Returns the films as they were when the page of a film opened, until somebody is back at the tabs.
+// On iOS the page grows out of the card of the film, and the system holds on to the native view of
+// the card until the page is closed. React Native would give the view of a card that is removed
+// earlier to whatever appears next, which is then invisible or has no background.
+function useFilmsBehindPage(films: WatchlistFilm[] | undefined) {
+  const screen = useSegments()[0];
+  const [kept, setKept] = useState<{ films: WatchlistFilm[] | undefined }>();
+  if (screen === "film" && !kept) {
+    setKept({ films });
+  } else if (screen === "(tabs)" && kept) {
+    setKept(undefined);
+  }
+  return kept ? kept.films : films;
+}
+
 function SavedFilms() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data: films, isError, refetch } = useWatchlist();
+  const { data, isError, refetch } = useWatchlist();
+  const films = useFilmsBehindPage(data);
 
   // The screen stays mounted behind the other ones, and another device can have changed the list.
   useFocusEffect(

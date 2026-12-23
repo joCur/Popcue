@@ -130,6 +130,34 @@ test("a removed film disappears from the watchlist and comes back when that is u
   await expect(page.getByTestId("film-removed")).toHaveCount(0);
 });
 
+// On iOS the page grows out of the card, and removing the card before the page is closed makes the
+// notice invisible.
+test("a removed film can be brought back on its page, and its card stays until the page is closed", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await signInToNewAccount(db, context, baseURL);
+  await page.goto(`/film/${english.id}`);
+  await page.getByTestId("save-film").click();
+  await expect(page.getByTestId("save-film")).toBeChecked();
+  await page.goto("/");
+  const card = page.getByTestId("watchlist").getByTestId(`film-${english.id}`);
+
+  await card.click();
+  await page.getByTestId("save-film").click();
+  await expect(page.getByTestId("film-removed")).toBeVisible();
+  await page.getByTestId("film-removed-action").click();
+  await expect(page.getByTestId("save-film")).toBeChecked();
+
+  await page.getByTestId("save-film").click();
+  await expect(page.getByTestId("film-removed")).toBeVisible();
+  await expect(card).toHaveCount(1);
+  await page.goBack();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByTestId("watchlist-empty")).toBeVisible();
+});
+
 test("a film that could not be saved is not marked, and saving it can be repeated", async ({
   page,
   context,
