@@ -71,6 +71,8 @@ Better Auth, part of `apps/api`, handles accounts and sessions under `/api/auth`
 
 A session lasts a year from the last day it was used. The phone app keeps it in the secure storage of the device and the web version in a cookie that scripts cannot read. Signing out removes it from the device and the server.
 
+People delete their account in the settings, after a confirmation. Every table with data of a user refers to `user` with `on delete cascade`, so the database removes it all together, the sessions on other devices included. Before that, the server revokes the app's access at Apple. If Apple cannot be reached or the settings for Apple are missing, nothing is deleted and the app says so, because the refresh token would be lost with the account.
+
 Every route of the API needs a session unless it is registered before the check in `app.ts`.
 
 ## Country
@@ -149,7 +151,7 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 | API        | Vitest against real PostgreSQL | Each acceptance criterion at the HTTP boundary; isolation between users |
 | Unit       | Vitest                         | Pure logic with real branching                                          |
 
-- Only TMDB, Expo Push and the clock are replaced. No test touches the network.
+- Only TMDB, Apple, Expo Push and the clock are replaced. No test touches the network.
 - The API is created by a function that receives its dependencies, the clock included. Server code never reads the time in any other way. Better Auth reads the clock itself, so tests about the age of a session set the system time.
 - Each API test file works in a freshly migrated database of its own.
 - The TMDB fixtures have the format of real responses and invented films, because TMDB's terms allow keeping its data for six months at most and a repository keeps everything. They contain no token.
@@ -158,6 +160,6 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. In an Android emulator and in the iOS Simulator, Maestro switches between the tabs without a server. With one, it chooses a country, takes it into an account and signs in with the development sign-in. Both platforms run the same flows.
+Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. In an Android emulator and in the iOS Simulator, Maestro switches between the tabs without a server. With one, it chooses a country, takes it into an account, signs in with the development sign-in and deletes the account. Both platforms run the same flows.
 
 CI runs type check, Biome, unit and API tests, the build of the web version, the end-to-end tests on all three platforms, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`.

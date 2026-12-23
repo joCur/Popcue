@@ -172,7 +172,8 @@ jobs:
       # The launcher can hang while the emulator starts, and Android then covers the app with a dialog.
       # The setting prevents such dialogs, and stopping the launcher closes one that is already open.
       # The server starts only after the first flow, because the tabs have to work without one. Choosing
-      # the country comes before the other sign-in, because it needs an account that has none.
+      # the country comes before the other sign-in, because it needs an account that has none. Deleting
+      # the account comes last, because the server creates the test user only when it starts.
       - name: Drive the app in an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -189,6 +190,7 @@ jobs:
             curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
             maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/choose-country.yaml
             maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/sign-in.yaml
+            maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/delete-account.yaml
             adb shell cmd uimode night yes
             sleep 3
             adb exec-out screencap -p > maestro-output/watchlist-dark.png
@@ -266,6 +268,7 @@ jobs:
           curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
           maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/choose-country.yaml
           maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/sign-in.yaml
+          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/delete-account.yaml
           xcrun simctl ui "$SIMULATOR" appearance dark
           sleep 3
           xcrun simctl io "$SIMULATOR" screenshot maestro-output/watchlist-dark.png

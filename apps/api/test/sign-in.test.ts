@@ -167,6 +167,7 @@ describe("GET /api/sign-in-methods", () => {
   const apple = {
     bundleId: "app.example",
     redeemAuthorizationCode: async () => ({ idToken: "", refreshToken: "" }),
+    revokeAccess: async () => {},
   };
   const google = { clientId: "id", clientSecret: "secret" };
 
