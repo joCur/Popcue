@@ -196,7 +196,7 @@ A screen that has nothing to show yet uses `Loading`. After half a second, which
 
 **Shapes and distances.** Screens keep 20 points free at their sides, and cards have 8 between them. Buttons and fields are pills with a height of at least 52. The most important button of a screen has the accent, the others have a tint of what is below them. Notices and groups have the corners of a card.
 
-**Title bar.** Both tabs have a bar at the top with their title and the button for the settings, `TabScreen`. It does not move when the content is scrolled or pulled down, like the bar of the system on the other screens. The title keeps its size, so it has to fit into one line. A longer heading, such as the one for whoever is signed out, belongs to the content.
+**Title bar.** Both tabs have a bar at the top with their title and the button for the settings, `TabScreen`. It does not move when the content is scrolled or pulled down, like the bar of the system on the other screens. On Discover the search field is part of it, so that a search can start from anywhere, and what it finds is shown from the top. The title keeps its size, so it has to fit into one line. A longer heading, such as the one for whoever is signed out, belongs to the content.
 
 **System parts.** On iOS the tab bar and the back button are those of the system, and a card grows into the page of its film. `app/(tabs)/_layout.ios.tsx` holds this tab bar, and the other platforms use the one in `_layout.tsx`.
 

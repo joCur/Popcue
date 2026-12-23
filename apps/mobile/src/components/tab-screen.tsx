@@ -1,8 +1,15 @@
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, Text, useColorScheme, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  type ScrollViewInstance,
+  Text,
+  useColorScheme,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { palettes, tabBarHeight } from "../theme.ts";
 import { CountryNotice } from "./country-notice.tsx";
@@ -13,13 +20,18 @@ const minTopSpace = 12;
 
 export function TabScreen({
   title,
+  tool,
   intro,
   testID,
+  scrollRef,
   children,
 }: {
   title: string;
+  // Stays below the title while the content is scrolled.
+  tool?: ReactNode;
   intro?: ReactNode;
   testID: string;
+  scrollRef?: Ref<ScrollViewInstance>;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -31,6 +43,7 @@ export function TabScreen({
   return (
     <Screen
       testID={testID}
+      {...(scrollRef && { scrollRef })}
       isRefreshable
       // The bar of iOS floats above the screen, the others are below it.
       coveredHeight={Platform.OS === "ios" ? tabBarHeight : 0}
@@ -67,6 +80,7 @@ export function TabScreen({
               </Pressable>
             </Link>
           </View>
+          {tool && <View className="w-full max-w-2xl self-center px-5 py-1">{tool}</View>}
           <View
             className="absolute right-0 left-0 h-3"
             style={{
