@@ -3,6 +3,7 @@ import {
   type FilmResponse,
   type FilmSearchResponse,
   type FoundFilm,
+  filmDetailsRequestSchema,
   filmRequestSchema,
   filmSearchRequestSchema,
 } from "@popcue/contracts";
@@ -21,6 +22,11 @@ export const filmParam = validator("param", (value, c) => {
 
 export const filmQuery = validator("query", (value, c) => {
   const { data } = filmRequestSchema.safeParse(value);
+  return data ?? c.json({ error: "invalid_request" } satisfies FilmError, 400);
+});
+
+const filmDetailsQuery = validator("query", (value, c) => {
+  const { data } = filmDetailsRequestSchema.safeParse(value);
   return data ?? c.json({ error: "invalid_request" } satisfies FilmError, 400);
 });
 
@@ -86,15 +92,15 @@ export function createFilmRoutes(films: FilmSource, now: () => Date) {
         200,
       );
     })
-    .get("/:id", filmParam, filmQuery, async (c) => {
+    .get("/:id", filmParam, filmDetailsQuery, async (c) => {
       const { id } = c.req.valid("param");
-      const { language, ...place } = c.req.valid("query");
+      const { language, trailerLanguage, ...place } = c.req.valid("query");
       const film = await films.fetchFilm(id);
       if (!film) {
         return c.json({ error: "film_not_found" } satisfies FilmError, 404);
       }
       const { poster, runtime, genres } = film;
-      const youtubeId = filmTrailer(film, language);
+      const youtubeId = filmTrailer(film, language, trailerLanguage);
       return c.json(
         {
           id,

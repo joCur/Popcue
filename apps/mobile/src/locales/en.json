@@ -127,6 +127,12 @@
     "testSent": "On its way. Close the app now.",
     "testFailed": "The test notification couldn't be sent."
   },
+  "trailers": {
+    "heading": "Trailers",
+    "hint": "Without an English trailer, you see the one in the language of the app.",
+    "english": "Trailers in English",
+    "saveFailed": "This couldn't be saved. Please try again."
+  },
   "deleteAccount": {
     "action": "Delete account",
     "question": "Delete your account?",

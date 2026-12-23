@@ -127,6 +127,12 @@
     "testSent": "Ist unterwegs. Schließ jetzt die App.",
     "testFailed": "Die Testmitteilung konnte nicht gesendet werden."
   },
+  "trailers": {
+    "heading": "Trailer",
+    "hint": "Gibt es keinen englischen Trailer, siehst du den deutschen.",
+    "english": "Trailer auf Englisch",
+    "saveFailed": "Das konnte nicht gespeichert werden. Versuche es noch einmal."
+  },
   "deleteAccount": {
     "action": "Konto löschen",
     "question": "Konto wirklich löschen?",

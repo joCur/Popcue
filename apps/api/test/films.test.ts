@@ -32,13 +32,20 @@ function createFilmApp({
       language = "en",
       country = "DE",
       timeZone = "Europe/Berlin",
-    }: { language?: string; country?: string | null; timeZone?: string } = {},
+      trailerLanguage,
+    }: {
+      language?: string;
+      country?: string | null;
+      timeZone?: string;
+      trailerLanguage?: string;
+    } = {},
   ) =>
     app.request(
       `/api/films/${film.id}?${new URLSearchParams({
         language,
         ...(country && { country }),
         timeZone,
+        ...(trailerLanguage && { trailerLanguage }),
       })}`,
     );
 }
@@ -122,6 +129,26 @@ describe("GET /api/films/:id", () => {
     const film = await readFilm(await request({ id }, { language }));
 
     expect(film.trailer).toEqual(expected);
+  });
+
+  it("states the trailer in the language asked for, with the texts in that of the app", async () => {
+    const request = createFilmApp();
+
+    const film = await readFilm(await request(english, { language: "de", trailerLanguage: "en" }));
+
+    expect(film.trailer).toEqual({ youtubeId: "inventedV05" });
+    expect(film.title).toBe("Der letzte Leuchtturm");
+  });
+
+  it("states the trailer in the language of the app without one in the language asked for", async () => {
+    const results = english.videos.results.filter(({ iso_639_1: language }) => language === "de");
+    const request = createFilmApp({
+      fetch: async () => Response.json({ ...english, videos: { results } }),
+    });
+
+    const film = await readFilm(await request(english, { language: "de", trailerLanguage: "en" }));
+
+    expect(film.trailer).toEqual({ youtubeId: "inventedV04" });
   });
 
   it("asks TMDB once for the dates of all countries and the texts in all languages", async () => {
