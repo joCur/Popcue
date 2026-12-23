@@ -9,6 +9,7 @@
     "empty": "Merke dir Filme und sieh hier, wann sie starten. Der nächste steht oben.",
     "findFilms": "Filme entdecken",
     "out": "Läuft bereits",
+    "saved": "Der Film steht auf deiner Merkliste.",
     "removed": "„{{title}}“ ist nicht mehr auf deiner Merkliste.",
     "undo": "Rückgängig",
     "saveFailed": "Der Film konnte nicht gemerkt werden.",
@@ -33,6 +34,7 @@
     "searchFailed": "Die Suche hat nicht geklappt.",
     "retry": "Noch einmal versuchen"
   },
+  "loading": "Wird geladen",
   "searchField": {
     "clear": "Suche leeren"
   },
@@ -118,7 +120,18 @@
     "continue": "Weiter",
     "off": "Mitteilungen sind aus",
     "offHint": "Erinnerungen an deine Filme kommen nicht an.",
-    "turnOn": "Einschalten"
+    "turnOn": "Einschalten",
+    "heading": "Mitteilungen",
+    "testHint": "Popcue darf dir Mitteilungen schicken. Der Test kommt nach ein paar Sekunden, damit du die App vorher schließen kannst.",
+    "sendTest": "Testmitteilung senden",
+    "testSent": "Ist unterwegs. Schließ jetzt die App.",
+    "testFailed": "Die Testmitteilung konnte nicht gesendet werden."
+  },
+  "trailers": {
+    "heading": "Trailer",
+    "hint": "Gibt es keinen englischen Trailer, siehst du den deutschen.",
+    "english": "Trailer auf Englisch",
+    "saveFailed": "Das konnte nicht gespeichert werden. Versuche es noch einmal."
   },
   "deleteAccount": {
     "action": "Konto löschen",

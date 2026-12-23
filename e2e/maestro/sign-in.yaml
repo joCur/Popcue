@@ -31,6 +31,9 @@ appId: ${APP_ID}
     id: watchlist
 - tapOn:
     id: open-settings
+- scrollUntilVisible:
+    element:
+      id: sign-out
 - assertVisible:
     id: signed-in-account
 - tapOn:

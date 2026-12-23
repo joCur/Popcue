@@ -6,12 +6,12 @@ import {
 } from "@popcue/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getLocales } from "expo-localization";
-import * as SecureStore from "expo-secure-store";
 import i18next from "i18next";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { api, readJson, requestTimeoutMs } from "./api.ts";
 import { authClient, personalRequest } from "./auth.ts";
+import { deviceStorage } from "./device-storage.ts";
 
 // Nothing with a release date works without them, so loading goes on until it succeeds.
 const retryUntilLoaded = {
@@ -31,8 +31,6 @@ interface AppliedCountry {
 }
 
 const storageKey = "popcue.country";
-const storage: Pick<Storage, "getItem" | "setItem"> =
-  Platform.OS === "web" ? localStorage : SecureStore;
 
 function suggestCountry(): string | null {
   const [{ regionCode, languageTag }] = getLocales();
@@ -45,7 +43,7 @@ function suggestCountry(): string | null {
 }
 
 function readDeviceCountry(): AppliedCountry {
-  const chosen = storage.getItem(storageKey);
+  const chosen = deviceStorage.getItem(storageKey);
   return chosen
     ? { code: chosen, isSuggestion: false }
     : { code: suggestCountry(), isSuggestion: true };
@@ -96,7 +94,7 @@ export function useChooseCountry() {
 
   return useMutation({
     mutationFn: async (country: string) =>
-      userId ? saveAccountCountry(country) : storage.setItem(storageKey, country),
+      userId ? saveAccountCountry(country) : deviceStorage.setItem(storageKey, country),
     onError: (error) => console.error("Saving the country failed", error),
     onSuccess: async (_, country) => {
       const queryKey = countryKey(userId);

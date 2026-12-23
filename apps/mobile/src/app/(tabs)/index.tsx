@@ -2,14 +2,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { authClient } from "../../auth.ts";
 import { Button } from "../../components/button.tsx";
 import { CenteredGroup } from "../../components/centered-group.tsx";
 import { FilmRow } from "../../components/film-row.tsx";
+import { Loading } from "../../components/loading.tsx";
 import { Message } from "../../components/message.tsx";
 import { NotificationNotice } from "../../components/notification-notice.tsx";
-import { Popcorn } from "../../components/popcorn.tsx";
+import { PopcornScene } from "../../components/popcorn-scene.tsx";
 import { SectionLink } from "../../components/section-link.tsx";
 import { TabScreen } from "../../components/tab-screen.tsx";
 import { WatchlistFilms } from "../../components/watchlist-films.tsx";
@@ -41,13 +42,13 @@ function SavedFilms() {
         }}
       />
     ) : (
-      <ActivityIndicator />
+      <Loading />
     );
   }
   if (films.length === 0) {
     return (
       <CenteredGroup testID="watchlist-empty">
-        <Popcorn height={168} />
+        <PopcornScene bucketHeight={88} />
         <Text className="mt-3 text-center font-heading text-foreground text-section">
           {t("watchlist.emptyTitle")}
         </Text>
@@ -103,7 +104,14 @@ export default function WatchlistScreen() {
   return (
     <TabScreen
       title={t(isSignedOut ? "welcome.title" : "watchlist.title")}
-      {...(isSignedOut && { intro: t("welcome.intro") })}
+      {...(isSignedOut && {
+        intro: (
+          <>
+            <Text className="text-body text-muted">{t("welcome.intro")}</Text>
+            <PopcornScene bucketHeight={56} rhythm="seldom" />
+          </>
+        ),
+      })}
       testID="watchlist-screen"
     >
       {session && (

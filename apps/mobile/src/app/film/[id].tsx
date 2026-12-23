@@ -1,11 +1,12 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Platform, ScrollView, Text, useColorScheme, View } from "react-native";
+import { Platform, ScrollView, Text, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConnectionNotice } from "../../components/connection-notice.tsx";
 import { CountryNotice } from "../../components/country-notice.tsx";
 import { FilmHero } from "../../components/film-hero.tsx";
 import { FilmReminder } from "../../components/film-reminder.tsx";
+import { Loading } from "../../components/loading.tsx";
 import { Message } from "../../components/message.tsx";
 import { useFilm, useFilmRequest } from "../../film.ts";
 import { filmColors } from "../../film-colors.ts";
@@ -78,7 +79,7 @@ export default function FilmScreen() {
               action={{ testID: "retry-film", label: t("film.retry"), onPress: () => refetch() }}
             />
           ) : (
-            <ActivityIndicator className="pt-6" />
+            <Loading />
           ))}
       </ScrollView>
     </View>

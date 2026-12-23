@@ -9,6 +9,7 @@
     "empty": "Save films and see here when they open, the next one first.",
     "findFilms": "Discover films",
     "out": "Out now",
+    "saved": "You'll find the film on your watchlist.",
     "removed": "“{{title}}” is no longer on your watchlist.",
     "undo": "Undo",
     "saveFailed": "The film couldn't be saved.",
@@ -33,6 +34,7 @@
     "searchFailed": "The search didn't work.",
     "retry": "Try again"
   },
+  "loading": "Loading",
   "searchField": {
     "clear": "Clear the search"
   },
@@ -118,7 +120,18 @@
     "continue": "Continue",
     "off": "Notifications are off",
     "offHint": "Reminders of your films will not arrive.",
-    "turnOn": "Turn on"
+    "turnOn": "Turn on",
+    "heading": "Notifications",
+    "testHint": "Popcue may send you notifications. The test arrives after a few seconds, so that you can close the app first.",
+    "sendTest": "Send test notification",
+    "testSent": "On its way. Close the app now.",
+    "testFailed": "The test notification couldn't be sent."
+  },
+  "trailers": {
+    "heading": "Trailers",
+    "hint": "Without an English trailer, you see the one in the language of the app.",
+    "english": "Trailers in English",
+    "saveFailed": "This couldn't be saved. Please try again."
   },
   "deleteAccount": {
     "action": "Delete account",

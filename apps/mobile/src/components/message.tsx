@@ -1,4 +1,5 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import type { ReactNode } from "react";
 import { Text, useColorScheme, View } from "react-native";
 import { palettes } from "../theme.ts";
 import { Button } from "./button.tsx";
@@ -12,14 +13,16 @@ const failure: SymbolViewProps["name"] = {
 
 // Says why a screen shows nothing else, and offers what somebody can do about it.
 export function Message({
-  symbol = failure,
+  symbol,
+  picture,
   title,
   hint,
   action,
   testID,
 }: {
-  // Without one, something went wrong.
+  // Without a symbol or a picture, something went wrong.
   symbol?: SymbolViewProps["name"];
+  picture?: ReactNode;
   title: string;
   hint?: string;
   action?: { testID: string; label: string; onPress: () => void };
@@ -30,11 +33,13 @@ export function Message({
   return (
     <CenteredGroup
       testID={testID}
-      {...(symbol === failure ? { role: "alert" } : { "aria-live": "polite" })}
+      {...(symbol || picture ? { "aria-live": "polite" } : { role: "alert" })}
     >
-      <View className="mb-1 h-16 w-16 items-center justify-center rounded-full bg-tint">
-        <SymbolView name={symbol} tintColor={palette.foreground} size={28} />
-      </View>
+      {picture ?? (
+        <View className="mb-1 h-16 w-16 items-center justify-center rounded-full bg-tint">
+          <SymbolView name={symbol ?? failure} tintColor={palette.foreground} size={28} />
+        </View>
+      )}
       <Text className="text-center font-bold text-foreground text-subtitle">{title}</Text>
       {hint && <Text className="text-center text-body text-muted">{hint}</Text>}
       {action && (

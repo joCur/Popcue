@@ -66,8 +66,12 @@ export interface FilmSource {
   fetchCountries(language: string): Promise<Country[]>;
 }
 
-export function filmTrailer({ trailers }: Film, language: string): string | null {
-  return trailers[language] ?? trailers.en ?? null;
+export function filmTrailer(
+  { trailers }: Film,
+  language: string,
+  trailerLanguage = language,
+): string | null {
+  return trailers[trailerLanguage] ?? trailers[language] ?? trailers.en ?? null;
 }
 
 export function filmText({ texts }: Film, language: string): FilmText {

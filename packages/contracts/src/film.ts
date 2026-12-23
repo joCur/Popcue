@@ -30,6 +30,11 @@ export const filmRequestSchema = z.object({
   timeZone: z.string().refine(isTimeZone),
 });
 
+export const filmDetailsRequestSchema = filmRequestSchema.extend({
+  // Left out by whoever wants the trailer in the language of everything else.
+  trailerLanguage: languageSchema.optional(),
+});
+
 // Shorter ones match far too many films to be of use.
 export const minSearchLength = 2;
 
@@ -61,7 +66,8 @@ export const filmResponseSchema = listedFilmSchema.extend({
   // In minutes. Null while nobody knows it.
   runtime: z.number().int().positive().nullable(),
   genres: z.array(genreSchema),
-  // In the requested language, or in English where there is none. Null without either.
+  // In the language requested for it. Where there is none, in that of everything else or else in
+  // English. Null without any of them.
   trailer: z.object({ youtubeId: z.string() }).nullable(),
 });
 

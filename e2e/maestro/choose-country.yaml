@@ -37,8 +37,11 @@ appId: ${APP_ID}
     id: watchlist
 - tapOn:
     id: open-settings
-- assertVisible:
-    id: signed-in-account
-- assertVisible:
-    id: open-countries
-    text: .*Japan
+- scrollUntilVisible:
+    element:
+      id: signed-in-account
+- scrollUntilVisible:
+    element:
+      id: open-countries
+      text: .*Japan
+    direction: UP

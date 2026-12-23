@@ -28,7 +28,10 @@ function useKeyboardHeight(): number {
 export function CenteredGroup({
   children,
   ...view
-}: { children: ReactNode } & Pick<ViewProps, "role" | "testID" | "aria-live">) {
+}: { children: ReactNode } & Pick<
+  ViewProps,
+  "role" | "testID" | "aria-live" | "aria-label" | "accessible"
+>) {
   const keyboardHeight = useKeyboardHeight();
 
   return (

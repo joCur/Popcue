@@ -56,7 +56,7 @@ Rules:
 - A release date is a calendar day without a time. "Today" follows the user's time zone.
 - The release date in a country is the next regular theatrical one from today, or the latest where all have passed. Limited theatrical dates count, by the same rule, only where there is no regular one. Premieres and digital, disc and TV releases never count.
 - A saved film is out from the day after its start. It stays out when it returns to cinemas later, until the user removes it. Someone who saves it when its return is already known waits for that date instead. After a change of country, every film counts as if it had just been saved.
-- A film without a text in the user's language shows the English one. The same goes for its trailer, and a film without either has none.
+- A film without a text in the user's language shows the English one. The same goes for its trailer, and a film without either has none. Whoever has turned on English trailers gets the English one first.
 - No country is hard-coded.
 - The release dates of other countries never stand in for a missing one. A search and the trending films show the year of the first release anywhere instead.
 
@@ -113,7 +113,7 @@ The app counts the days left itself, so that the number is right on a new day be
 
 `PUT /api/watchlist/<id>` saves a film and changes nothing when it is already there, so two devices can do it at the same time. `DELETE` on the same address removes it, and `POST /api/watchlist/<id>/restore` undoes that. A removed entry stays in the database, hidden, so that undoing brings back everything that belongs to it, also when an old app version does not know all of it. It is gone for good once the user saves the film again, which starts a new entry, or removes another one more than an hour later.
 
-The app marks saved films wherever it shows them, and a second tap on the mark removes the film. For ten seconds a notice offers to undo that, on whatever screen the user is by then. The same notice says when a change failed.
+The app marks saved films wherever it shows them, and a second tap on the mark removes the film. For ten seconds a notice offers to undo that, on whatever screen the user is by then. A notice in the same place says for three seconds that a film was saved, and another one says when a change failed.
 
 Someone who is signed out and taps save comes to the sign-in, whose address names the film and which shows it. It is saved as soon as they are signed in, and they are back where they were. Leaving the sign-in forgets it.
 
@@ -125,9 +125,9 @@ The app asks for permission to show notifications only after the first saved fil
 
 ## Notifications
 
-`PUT /api/devices/current` registers the phone a request comes from, with its push token and the language of the app there. The registration belongs to the session, so it goes with it when somebody signs out or deletes the account, and the app does not have to ask for that. When another session registers the same token, the phone is theirs from then on, because someone else has signed in on it.
+The app registers its phone whenever it starts while somebody is signed in and notifications are allowed. `PUT /api/devices/current` registers the phone a request comes from, with its push token and the language of the app there. The registration belongs to the session, so it goes with it when somebody signs out or deletes the account, and the app does not have to ask for that. When another session registers the same token, the phone is theirs from then on, because someone else has signed in on it.
 
-`POST /api/devices/test-notification` sends a notification to all phones of the user, so that they can see whether reminders would arrive. The server answers at once and sends ten seconds later, which leaves time to close the app. What Expo Push refuses is only in the log of the server. A push token never is, because whoever has one can send to the phone.
+`POST /api/devices/test-notification` sends a notification to all phones of the user, so that they can see whether reminders would arrive. The server answers at once and sends ten seconds later, which leaves time to close the app. The settings have a button for it, or say that notifications are off and lead to turning them on. What Expo Push refuses is only in the log of the server. A push token never is, because whoever has one can send to the phone.
 
 The server writes the texts of notifications in the language of each phone. They are in `apps/api/src/locales`.
 
@@ -184,6 +184,12 @@ The posters bring the colour. Everything else is neutral, white or nearly black,
 
 **Colours of a film.** The server reads the main colour of each poster once and delivers it with the film, so that all devices show the same one. It prefers vivid colours in the middle of the poster, because the largest area is often only the background. `apps/mobile/src/film-colors.ts` turns it into the colours of the large card and the page: the poster decides the hue and, within limits, the saturation, and fixed rules in OKLCH decide the lightness. In the light appearance the surface is either light with nearly black text or dark with nearly white text, and in the dark appearance it is very dark with text in the colour itself. This keeps the contrast of every text above 4.5:1 for every poster, also on buttons and in groups. The accent has a darker and a lighter shade for the light appearance, so that a button stands out from every surface by at least 3:1, also from a blue one. A film without a poster or without a colour is neutral.
 
+**Popcorn.** The bucket of the app icon stands on the notice about a saved or removed film. For a saved film a piece of popcorn flies in from the edge of the screen and falls into it from above, and for a removed film it throws one out. `apps/mobile/src/popcorn-throw.ts` calculates a whole flight at once, with gravity, air resistance and collisions, and with chance in it, so that no two are the same. `apps/mobile/src/popcorn.ts` then only plays it on the thread of the user interface, so that it stays smooth while the app is busy. A piece that has landed is a picture that no longer moves. The popcorn never blocks a tap and is hidden from screen readers. For whoever has reduced motion switched on, nothing flies: a thrown piece appears where it would have landed.
+
+Where nothing else is on the screen, `PopcornScene` shows the bucket with free space on both sides: on an empty watchlist and after a search without a match, but never where something failed. It also stands on the start page for whoever is signed out. It throws a few pieces by itself, but only while its screen is open, and then rests, because people read there. Every tap on it throws a handful. Once there is no room left, the next tap calls an usher who sweeps the whole heap off the screen. `apps/mobile/src/popcorn-sweep.ts` calculates how the broom pushes the pieces, again at once and before anything moves. The usher is a drawing in parts, so that legs and arms can move. Nothing ever moves as if time ran backwards.
+
+A screen that has nothing to show yet uses `Loading`. After half a second, which most answers do not need, the bucket appears and throws faster and faster, so that a heap grows during a long wait. When the heap is full, the usher sweeps it away and a new one grows. Screen readers only hear that something is loading. Where a part of a screen is missing, or something failed and is tried again, there is a small indicator instead.
+
 **Shapes and distances.** Screens keep 20 points free at their sides, and cards have 8 between them. Buttons and fields are pills with a height of at least 52. The most important button of a screen has the accent, the others have a tint of what is below them. Notices and groups have the corners of a card.
 
 **System parts.** On iOS the tab bar and the back button are those of the system, and a card grows into the page of its film. `app/(tabs)/_layout.ios.tsx` holds this tab bar, and the other platforms use the one in `_layout.tsx`.
@@ -194,7 +200,9 @@ The posters bring the colour. Everything else is neutral, white or nearly black,
 
 ## Internationalisation
 
-i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Every user-facing string is a translation key in `apps/mobile/src/locales`, or in `apps/api/src/locales` for what the server writes, the texts of notifications and the privacy policy. `pnpm check:i18n` fails when a key is missing in any language.
+i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Whoever uses it in another language than English can turn on English trailers in the settings. The device keeps this choice, because the page of a film works without an account, and only the request for a single film names it.
+
+Every user-facing string is a translation key in `apps/mobile/src/locales`, or in `apps/api/src/locales` for what the server writes, the texts of notifications and the privacy policy. `pnpm check:i18n` fails when a key is missing in any language.
 
 ## Testing
 
