@@ -92,7 +92,7 @@ DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres pnpm test
 
 GitHub does not test the iPhone app for a release. Run the same flows in the iOS Simulator on a Mac before you merge the pull request of the release, with the commit of `main` that it contains. You need Xcode with an iOS runtime, CocoaPods, Docker, Java 17 or newer and Maestro in the version that `.github/workflows/ci.yml` names.
 
-Follow the steps of the job "iPhone app" in that file, from generating the iOS project to the last flow, with the same environment variables. Only the database and the simulator are different:
+Follow the steps of the job "iPhone app" in that file with the same environment variables, including the two secrets that it creates. Only the database and the simulator are different:
 
 ```sh
 docker run --detach --name popcue-maestro-db --env POSTGRES_PASSWORD=postgres \
@@ -110,7 +110,7 @@ xcrun simctl boot "$simulator"
 - Set `DATABASE_URL` to `postgres://postgres:postgres@localhost:5434/postgres`. The flows change the data, so remove the container after every run.
 - The flows look for English texts, and a new simulator takes over the language of the Mac.
 - Add `--udid "$simulator"` after `maestro` if another simulator is running.
-- The last step leaves the simulator dark. Before another run, switch it back with `xcrun simctl ui "$simulator" appearance light`.
+- After the last flow, the job makes the simulator dark for a screenshot. Before another run, switch it back with `xcrun simctl ui "$simulator" appearance light`.
 
 Compiling takes a few minutes the first time. As long as nothing native changes, running `xcodebuild` again only replaces the JavaScript.
 
