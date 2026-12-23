@@ -1,8 +1,10 @@
+import { setTimeout } from "node:timers/promises";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createDatabase } from "@popcue/db";
 import { runMigrations } from "@popcue/db/migrate";
 import { createTmdbSource } from "@popcue/movies";
+import { createExpoPush } from "@popcue/push";
 import { Hono } from "hono";
 import { createApp } from "./app.ts";
 import { createAuthSettings, loadConfig } from "./config.ts";
@@ -21,8 +23,10 @@ if (config.DEVELOPMENT_SIGN_IN_PASSWORD) {
 const app = createApp({
   db,
   now,
+  wait: (milliseconds) => setTimeout(milliseconds),
   auth: createAuthSettings(config, now),
   films: createTmdbSource({ token: config.TMDB_API_KEY, fetch }),
+  push: createExpoPush({ fetch }),
 });
 const server = new Hono().route("/", app);
 
