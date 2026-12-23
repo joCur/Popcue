@@ -9,17 +9,9 @@ import {
   throwInto,
   throwOut,
 } from "../src/popcorn-throw.ts";
+import { createRandom } from "./random.ts";
 
 const landing: Landing = { target: 1.5, spread: 0.15, left: -1.6, right: 2.9, depth: 0.95 };
-
-// Always the same sequence, so that a failure can be repeated.
-function createRandom(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state * 1_664_525 + 1_013_904_223) % 2 ** 32;
-    return state / 2 ** 32;
-  };
-}
 
 function throwMany(count: number, random: () => number): LyingPiece[] {
   const lying: LyingPiece[] = [];

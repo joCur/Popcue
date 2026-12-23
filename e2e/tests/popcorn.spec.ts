@@ -12,6 +12,7 @@ test.afterAll(() => close());
 test.use({ locale: "pt-BR", viewport: { width: 390, height: 844 } });
 
 const pieces = (page: Page) => page.getByTestId(/^popcorn-\d+$/);
+const usher = (page: Page) => page.getByTestId("usher");
 const bucket = (page: Page) => page.getByTestId("popcorn-bucket");
 const saveButton = (page: Page, film = lastUpcomingFilm) =>
   page.getByTestId("section-anticipated").getByTestId(`film-${film}-save`);
@@ -31,6 +32,18 @@ async function measure(element: Locator) {
     y: y + height / 2,
   };
 }
+
+// Sorted by piece, because their order on the page changes with what is nearer.
+const readPlaces = (page: Page) =>
+  pieces(page).evaluateAll((all) =>
+    all
+      .map((piece) => {
+        const { left, right, top, bottom } = piece.getBoundingClientRect();
+        const id = Number(piece.getAttribute("data-testid")?.replace("popcorn-", ""));
+        return { id, x: (left + right) / 2, y: (top + bottom) / 2 };
+      })
+      .sort((a, b) => a.id - b.id),
+  );
 
 // Lets a test decide how much time passes, so that it can look at a piece in flight.
 async function holdTime(page: Page) {
@@ -262,49 +275,114 @@ test("the bucket throws nothing while another tab is open", async ({ page }) => 
   expect(await pieces(page).count()).toBeGreaterThan(count);
 });
 
-test("the heap falls off the screen once there is no room left", async ({
+// Gives every run of a test the same throws.
+async function fixChance(page: Page) {
+  await page.addInitScript(() => {
+    let state = 1;
+    Math.random = () => {
+      state = (state * 1_664_525 + 1_013_904_223) % 2 ** 32;
+      return state / 2 ** 32;
+    };
+  });
+}
+
+// Taps the bucket until there is no room left, and returns where the heap lies then.
+async function fillFloor(page: Page) {
+  let heap: Awaited<ReturnType<typeof readPlaces>> = [];
+  while (heap.length < 50) {
+    await throwHandful(page);
+    await page.clock.runFor(2_500);
+    heap = await readPlaces(page);
+  }
+  return heap;
+}
+
+test("an usher sweeps the heap off the screen once there is no room left", async ({
   page,
   context,
   baseURL,
 }) => {
+  await fixChance(page);
   await signInToNewAccount(db, context, baseURL);
   await page.goto("/");
   await expect(pieces(page)).toHaveCount(1);
   await holdTime(page);
-  const readHeights = () =>
-    pieces(page).evaluateAll((all) =>
-      all.map((piece) => {
-        const { top, bottom } = piece.getBoundingClientRect();
-        return (top + bottom) / 2;
-      }),
-    );
 
-  let heap: number[] = [];
-  let isFalling = false;
-  while (!isFalling) {
-    heap = await readHeights();
-    await throwHandful(page);
-    await page.clock.runFor(400);
-    isFalling = (await pieces(page).count()) <= heap.length;
-    if (!isFalling) {
-      await page.clock.runFor(2_000);
-    }
-  }
-  expect(heap.length).toBeGreaterThan(40);
+  const heap = await fillFloor(page);
+  await expect(usher(page)).toHaveCount(0);
+  await throwHandful(page);
+  await waitFor(page, "usher");
+  const heapStart = Math.min(...heap.map(({ x }) => x));
 
   let last = heap;
-  for (let heights = await readHeights(); heights.length > 0; heights = await readHeights()) {
-    for (const [index, height] of heights.entries()) {
-      expect(height).toBeGreaterThanOrEqual(last[index] ?? 0);
+  while (await usher(page).count()) {
+    const { x, right } = await measure(usher(page));
+    const places = await readPlaces(page);
+    if (right < heapStart - 20) {
+      expect(places).toEqual(heap);
     }
-    last = heights;
+    // Nothing stays behind that can still be seen.
+    for (const place of places.filter((one) => one.x < 390)) {
+      expect(place.x).toBeGreaterThan(x);
+    }
+    await page.getByTestId("find-films").click({ trial: true });
+    last = places.length > 0 ? places : last;
     await page.clock.runFor(100);
   }
-  expect(Math.min(...last)).toBeGreaterThan(700);
+  expect(Math.min(...last.map(({ x }) => x))).toBeGreaterThan(390);
+  await expect(pieces(page)).toHaveCount(0);
 
   await throwHandful(page);
   await page.clock.runFor(2_500);
   await expect(pieces(page)).toHaveCount(5);
+});
+
+test("the usher stays near the bucket on a wide screen", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await fixChance(page);
+  await signInToNewAccount(db, context, baseURL);
+  await page.goto("/");
+  await expect(pieces(page)).toHaveCount(1);
+  await holdTime(page);
+
+  await fillFloor(page);
+  await throwHandful(page);
+  await waitFor(page, "usher");
+  const seen: number[] = [];
+  while (await usher(page).count()) {
+    const opacity = await usher(page).evaluate((element) =>
+      Number(getComputedStyle(element).opacity),
+    );
+    const { x } = await measure(usher(page));
+    if (opacity > 0) {
+      seen.push(x);
+    }
+    if (opacity === 1) {
+      expect(Math.abs(x - 800)).toBeLessThan(500);
+    }
+    await page.clock.runFor(100);
+  }
+  expect(Math.min(...seen)).toBeGreaterThan(200);
+  expect(Math.max(...seen)).toBeLessThan(1400);
+});
+
+test("a full heap disappears without an usher for whoever reduced motion", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixChance(page);
+  await signInToNewAccount(db, context, baseURL);
+  await page.goto("/");
+  await expect(page.getByTestId("throw-popcorn")).toBeVisible();
+  await holdTime(page);
+
+  await fillFloor(page);
+  await throwHandful(page);
+  await page.clock.runFor(100);
+  await expect(pieces(page)).toHaveCount(0);
+  await expect(usher(page)).toHaveCount(0);
 });
 
 test("the bucket on the start page moves only when tapped for whoever reduced motion", async ({
