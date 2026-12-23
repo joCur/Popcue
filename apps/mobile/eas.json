@@ -19,5 +19,12 @@
         "EXPO_PUBLIC_API_URL": "https://popcue.lets-watch.it"
       }
     }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6851197646"
+      }
+    }
   }
 }
