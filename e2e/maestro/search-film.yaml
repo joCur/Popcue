@@ -10,6 +10,10 @@ appId: ${APP_ID}
 # The search field moves up when the notice disappears, so a tap before that would miss it.
 - assertNotVisible:
     id: confirm-country
+# What there is to browse before anybody searches.
+- assertVisible:
+    id: section-anticipated
+- takeScreenshot: discover
 - tapOn:
     id: search-film
 - inputText: paper harbour
