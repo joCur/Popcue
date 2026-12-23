@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, TextInput, type TextInputInstance, View } from "react-native";
+import { Platform, Text, TextInput, type TextInputInstance, View } from "react-native";
 import { authClient, throwOnError } from "../auth.ts";
 import { Button } from "./button.tsx";
 
@@ -50,10 +50,12 @@ export function DevelopmentSignIn({
         className={`${inputClassName} placeholder:text-muted`}
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
-        autoComplete="current-password"
-        // Otherwise iOS sees a sign-in and starts to save the password, which interrupts the automated tests.
-        textContentType="oneTimeCode"
+        // iOS offers to save what was typed into a hidden field, whatever the field is declared as, and
+        // interrupts the automated tests with it.
+        secureTextEntry={Platform.OS !== "ios"}
+        autoComplete={Platform.OS === "ios" ? "off" : "current-password"}
+        autoCapitalize="none"
+        autoCorrect={false}
         onSubmitEditing={submit}
       />
       <Button

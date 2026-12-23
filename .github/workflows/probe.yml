@@ -1,0 +1,149 @@
+name: Password saving probe
+on:
+  push:
+    branches: [claude/project-thread-6obwy2]
+permissions:
+  contents: read
+  actions: read
+env:
+  MAESTRO_CLI_NO_ANALYTICS: "1"
+  MAESTRO_VERSION: 2.14.0
+  APP_COMMIT: 8ee172030d83da3fffc6c6559d271831b9a800edd200437e3f0210d9d691ea9c
+jobs:
+  bundles:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_PUBLIC_API_URL: http://localhost:3000
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.APP_COMMIT }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - working-directory: apps/mobile
+        run: |
+          mkdir -p "$RUNNER_TEMP/bundles"
+          form=src/components/development-sign-in.tsx
+          for variant in control plain; do
+            git checkout -q -- "$form"
+            case "$variant" in
+              plain) sed -i -e 's/^\( *\)secureTextEntry$/\1autoCapitalize="none" autoCorrect={false}/' -e 's/autoComplete="current-password"/autoComplete="off"/' "$form" ;;
+            esac
+            git diff --stat
+            pnpm exec expo export:embed --platform ios --dev false \
+              --entry-file "$(node -p "require.resolve('expo-router/entry')")" \
+              --bundle-output "$RUNNER_TEMP/bundles/$variant.jsbundle" --assets-dest "$RUNNER_TEMP/assets"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundles
+          path: ${{ runner.temp }}/bundles
+  probe:
+    needs: bundles
+    name: Probe
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      PUBLIC_URL: http://localhost:3000
+      DATABASE_URL: postgres://runner@localhost:5432/postgres
+      GOOGLE_CLIENT_ID: only-for-ci
+      GOOGLE_CLIENT_SECRET: only-for-ci
+      TMDB_API_KEY: only.for.tests
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.APP_COMMIT }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Create the secrets of the server
+        run: |
+          echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "DEVELOPMENT_SIGN_IN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - name: Start PostgreSQL
+        run: |
+          brew install postgresql@18
+          "$(brew --prefix postgresql@18)/bin/pg_ctl" start --wait \
+            --pgdata "$(brew --prefix)/var/postgresql@18" --log "$RUNNER_TEMP/postgresql.log"
+      - name: Start a simulator
+        run: |
+          simulator=$(xcrun simctl create Popcue "iPhone 17")
+          xcrun simctl boot "$simulator"
+          echo "SIMULATOR=$simulator" >> "$GITHUB_ENV"
+      - name: Install Maestro
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v8
+        with:
+          name: popcue-app
+          run-id: 51354020488
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: bundles
+          path: bundles
+      - run: |
+          tar xzf Popcue.tar.gz
+          xcrun simctl bootstatus "$SIMULATOR"
+          mkdir -p out
+          nohup node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts > out/server.log 2>&1 &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
+          for variant in plain control; do
+            {
+              echo 'appId: it.lets-watch.popcue'
+              echo '---'
+              echo '- repeat:'
+              echo '    times: 4'
+              echo '    commands:'
+              cat <<'F'
+              - launchApp:
+                  clearState: true
+                  clearKeychain: true
+              - tapOn: That.s right
+              - assertNotVisible: That.s right
+              - tapOn:
+                  id: watchlist-sign-in
+              - tapOn:
+                  id: development-email
+              - inputText: test@example.com
+              - pressKey: Enter
+              - inputText: ${PASSWORD}
+              - pressKey: Enter
+          F
+              if [ $variant = control ]; then
+                printf '    - tapOn: Not Now\n    - assertNotVisible: Not Now\n'
+              fi
+              cat <<'F'
+              - extendedWaitUntil:
+                  visible: Here you see the films you saved.*
+                  timeout: 60000
+              - takeScreenshot: signed-in
+              - stopApp
+          F
+            } | sed 's/^              - /        - /; s/^                  /            /; s/^                    /              /' > "$variant.yaml"
+            cat "$variant.yaml"
+            cp "bundles/$variant.jsbundle" Popcue.app/main.jsbundle
+            xcrun simctl uninstall "$SIMULATOR" it.lets-watch.popcue || true
+            xcrun simctl install "$SIMULATOR" Popcue.app
+            maestro test --test-output-dir "out/$variant" -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" "$variant.yaml" > "out/$variant.txt" 2>&1 || true
+            log=$(find "out/$variant" -name device-simulator.log | head -1)
+            echo "RESULT $variant signins $(grep -c 'Take screenshot signed-in... COMPLETED' "out/$variant.txt") started $(grep -c 'Requesting remote view controller SFPasswordSaving' "$log") slow $(cat "out/$variant"/*/xctest_runner*.log | grep 'Safari WebView hierarchy - duration' | awk '$NF>1' | wc -l)"
+            tail -45 "out/$variant.txt"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe
+          path: out
