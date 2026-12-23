@@ -138,6 +138,10 @@ The server writes the texts of notifications in the language of each phone. They
 - **Apple and Google** confirm who signs in. Only `apps/api` talks to them.
 - **Expo Push** passes notifications on to Apple and Google. Only `packages/push` talks to it.
 
+## Privacy policy
+
+`GET /privacy` is a page of the server and not a screen of the app, so that it can be read without the app, without an account and without JavaScript. The settings and the sign-in link to it. It is in German or English, as the address or else the browser asks. The texts are under `privacy` in `apps/api/src/locales`. They name every kind of personal data that Popcue stores and every service that receives some of it, so whoever changes that changes them and their date as well. How to reach whoever runs the server is a setting, because everyone can run one.
+
 ## Deployment
 
 - One image holds the server; PostgreSQL runs next to it. `compose.yaml` starts both, and nothing else is needed.
@@ -190,7 +194,7 @@ The posters bring the colour. Everything else is neutral, white or nearly black,
 
 ## Internationalisation
 
-i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Every user-facing string is a translation key in `apps/mobile/src/locales`, or in `apps/api/src/locales` for the text of a notification, which the server writes. `pnpm check:i18n` fails when a key is missing in any language.
+i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Every user-facing string is a translation key in `apps/mobile/src/locales`, or in `apps/api/src/locales` for what the server writes, the texts of notifications and the privacy policy. `pnpm check:i18n` fails when a key is missing in any language.
 
 ## Testing
 

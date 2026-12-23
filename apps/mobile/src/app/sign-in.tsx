@@ -13,6 +13,7 @@ import { DevelopmentSignIn } from "../components/development-sign-in.tsx";
 import { FilmCard } from "../components/film-card.tsx";
 import { GoogleButton } from "../components/google-button.tsx";
 import { Popcorn } from "../components/popcorn.tsx";
+import { PrivacyLink } from "../components/privacy-link.tsx";
 import { Screen } from "../components/screen.tsx";
 import { useFilm } from "../film.ts";
 import { signInWithGoogle } from "../google-sign-in.ts";
@@ -125,6 +126,7 @@ export default function SignInScreen() {
           </Text>
         )}
         {methods?.development && <DevelopmentSignIn disabled={isPending} signIn={signIn} />}
+        <PrivacyLink />
       </CenteredGroup>
     </Screen>
   );

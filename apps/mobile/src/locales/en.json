@@ -157,6 +157,7 @@
     "hint": "Check your internet connection. This message goes away as soon as the server answers."
   },
   "about": {
-    "version": "Version {{version}}"
+    "version": "Version {{version}}",
+    "privacy": "Privacy policy"
   }
 }

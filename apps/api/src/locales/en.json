@@ -2,5 +2,73 @@
   "testNotification": {
     "title": "Notifications arrive",
     "body": "This is how Popcue reminds you of your films."
+  },
+  "privacy": {
+    "title": "Privacy policy for Popcue",
+    "updated": "Last updated: December 23, 2026",
+    "otherLanguage": "Deutsche Fassung",
+    "intro": "Popcue shows you when films are released in cinemas and remembers the ones you are waiting for. There are no ads and there is no tracking. You can browse, search and look at films without an account.",
+    "sections": {
+      "controller": {
+        "title": "Controller",
+        "text": "Whoever runs Popcue at this address is responsible. Contact: {{contact}}"
+      },
+      "account": {
+        "title": "Your account",
+        "text": "To save films, you sign in with Apple or, where it is offered, with Google. From there the server receives your name, your email address, an identifier of your account and access keys, and from Google also the address of your profile picture, and stores them. With Apple you can hide your email address. Popcue never learns your password. Apple and Google learn that you sign in to Popcue."
+      },
+      "films": {
+        "title": "Your films and settings",
+        "text": "The server stores which films you saved and when, your country and how early you want to be reminded. The app suggests the country from the settings of your device and never asks for your location. When you remove a film, it stays stored but hidden at first, so that you can undo it. It is deleted when you save it again or remove another film more than an hour later."
+      },
+      "sessions": {
+        "title": "Where you are signed in",
+        "text": "For each device you are signed in on, the server stores a key, the time you signed in, the IP address and the identifier of the browser or app. This keeps you signed in and protects your account. It is deleted when you sign out. If you do not use Popcue on a device for a year, you are no longer signed in there."
+      },
+      "device": {
+        "title": "On your device",
+        "text": "The app stores your sign-in and the country you chose on your device. In the browser these are cookies that only serve the sign-in, and an entry in the storage of the browser."
+      },
+      "notifications": {
+        "title": "Notifications",
+        "text": "If your device gets notifications from Popcue, the server stores a push token and the language of the app for it. They are delivered through the push service of Expo (650 Industries, Inc., USA) and the service of Apple or Google. These receive the token and the text of the notification. When you sign out, the server deletes the token."
+      },
+      "logs": {
+        "title": "Logs",
+        "text": "With every request the server learns your IP address. Popcue itself logs errors only. The web server in front of it can log requests for a short time, with IP address, time, browser and requested address, including a search term in it. This serves to notice faults and attacks."
+      },
+      "tmdb": {
+        "title": "TMDB",
+        "text": "The information about films comes from The Movie Database (TMDB). The server requests it there, also when you search, and does not reveal for whom. Your device loads the posters directly from TMDB, which learns your IP address that way."
+      },
+      "youtube": {
+        "title": "YouTube",
+        "text": "Trailers are played by YouTube, a service of Google. Only when you start a trailer does your device load the player from youtube-nocookie.com. YouTube then learns your IP address, details about your device and which video you watch."
+      },
+      "providers": {
+        "title": "Other providers",
+        "text": "Apple, Google, Expo and TMDB have privacy policies of their own. They can process data outside the EU as well, above all in the USA. Your data is not sold, and nobody else receives it."
+      },
+      "legalBasis": {
+        "title": "Legal basis",
+        "text": "Popcue processes your account, films, settings, notifications and the content from TMDB and YouTube to provide the functions you use (Art. 6(1)(b) GDPR). IP addresses and logs serve secure operation (Art. 6(1)(f) GDPR)."
+      },
+      "deletion": {
+        "title": "How long data is kept and how to delete it",
+        "text": "Your data stays stored until you remove it or delete your account. You can do that at any time in the app under Settings > Delete account. The server then deletes everything that belongs to your account at once and also ends the access to your Apple Account. You end the access to your Google Account in the settings of Google."
+      },
+      "rights": {
+        "title": "Your rights",
+        "text": "Under the GDPR you have the right to access, correction, deletion, restriction of processing, data portability and objection. Use the contact above for this. You can also complain to a data protection authority."
+      },
+      "testFlight": {
+        "title": "TestFlight",
+        "text": "When you test Popcue through TestFlight, Apple processes data under its own terms and passes crash reports and your feedback on to the developers of Popcue. They see your name and email address only if they invited you by email, not with a public link. They use this data only to improve the app."
+      },
+      "changes": {
+        "title": "Changes",
+        "text": "This policy is updated when Popcue changes. The current version is always at this address."
+      }
+    }
   }
 }

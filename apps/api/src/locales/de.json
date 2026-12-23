@@ -2,5 +2,73 @@
   "testNotification": {
     "title": "Mitteilungen kommen an",
     "body": "So erinnert dich Popcue an deine Filme."
+  },
+  "privacy": {
+    "title": "Datenschutzerklärung für Popcue",
+    "updated": "Stand: 23. Dezember 2026",
+    "otherLanguage": "English version",
+    "intro": "Popcue zeigt dir, wann Filme ins Kino kommen, und merkt sich die, auf die du wartest. Es gibt keine Werbung und kein Tracking. Stöbern, suchen und Filme ansehen kannst du ohne Konto.",
+    "sections": {
+      "controller": {
+        "title": "Verantwortlicher",
+        "text": "Verantwortlich ist, wer Popcue unter dieser Adresse betreibt. Kontakt: {{contact}}"
+      },
+      "account": {
+        "title": "Dein Konto",
+        "text": "Um dir Filme zu merken, meldest du dich mit Apple an oder, wo es angeboten wird, mit Google. Der Server erhält von dort deinen Namen, deine E-Mail-Adresse, eine Kennung deines Kontos und Zugangsschlüssel, von Google auch die Adresse deines Profilbilds, und speichert sie. Bei Apple kannst du deine E-Mail-Adresse verbergen. Dein Passwort erfährt Popcue nie. Apple und Google erfahren, dass du dich bei Popcue anmeldest."
+      },
+      "films": {
+        "title": "Deine Filme und Einstellungen",
+        "text": "Der Server speichert, welche Filme du dir wann gemerkt hast, dein Land und wie früh du erinnert werden möchtest. Das Land schlägt die App nach den Einstellungen deines Geräts vor, deinen Standort fragt sie nie ab. Entfernst du einen Film, bleibt er zunächst verborgen gespeichert, damit du das rückgängig machen kannst. Er wird gelöscht, wenn du ihn dir erneut merkst oder mehr als eine Stunde später einen weiteren Film entfernst."
+      },
+      "sessions": {
+        "title": "Deine Anmeldungen",
+        "text": "Für jedes Gerät, auf dem du angemeldet bist, speichert der Server einen Schlüssel, den Zeitpunkt der Anmeldung, die IP-Adresse und die Kennung des Browsers oder der App. Das hält dich angemeldet und schützt dein Konto. Meldest du dich ab, wird das gelöscht. Nutzt du Popcue auf einem Gerät ein Jahr lang nicht, läuft die Anmeldung dort ab."
+      },
+      "device": {
+        "title": "Auf deinem Gerät",
+        "text": "Die App speichert deine Anmeldung und das gewählte Land auf deinem Gerät. Im Browser sind das Cookies, die nur der Anmeldung dienen, und ein Eintrag im Speicher des Browsers."
+      },
+      "notifications": {
+        "title": "Mitteilungen",
+        "text": "Bekommt dein Gerät Mitteilungen von Popcue, speichert der Server dafür ein Push-Token und die Sprache der App. Zugestellt werden sie über den Push-Dienst von Expo (650 Industries, Inc., USA) und den Dienst von Apple oder Google. Diese erhalten das Token und den Text der Mitteilung. Meldest du dich ab, löscht der Server das Token."
+      },
+      "logs": {
+        "title": "Protokolle",
+        "text": "Bei jeder Anfrage erfährt der Server deine IP-Adresse. Popcue selbst protokolliert nur Fehler. Der Webserver davor kann Anfragen mit IP-Adresse, Zeitpunkt, Browser und aufgerufener Adresse, auch mit einem Suchbegriff darin, für kurze Zeit protokollieren. Das dient dazu, Störungen und Angriffe zu erkennen."
+      },
+      "tmdb": {
+        "title": "TMDB",
+        "text": "Die Angaben zu den Filmen kommen von The Movie Database (TMDB). Der Server fragt sie dort ab, auch wenn du suchst, und verrät dabei nicht, für wen. Die Poster lädt dein Gerät direkt von TMDB, das dadurch deine IP-Adresse erfährt."
+      },
+      "youtube": {
+        "title": "YouTube",
+        "text": "Trailer spielt YouTube ab, ein Dienst von Google. Erst wenn du einen Trailer startest, lädt dein Gerät den Player von youtube-nocookie.com. YouTube erfährt dann deine IP-Adresse, Angaben zu deinem Gerät und welches Video du siehst."
+      },
+      "providers": {
+        "title": "Andere Anbieter",
+        "text": "Für Apple, Google, Expo und TMDB gelten deren eigene Datenschutzbestimmungen. Sie können Daten auch außerhalb der EU verarbeiten, vor allem in den USA. Verkauft werden deine Daten nicht, und niemand sonst bekommt sie."
+      },
+      "legalBasis": {
+        "title": "Rechtsgrundlage",
+        "text": "Konto, Filme, Einstellungen, Mitteilungen und die Inhalte von TMDB und YouTube verarbeitet Popcue, um dir die Funktionen zu bieten, die du nutzt (Art. 6 Abs. 1 lit. b DSGVO). IP-Adressen und Protokolle dienen dem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO)."
+      },
+      "deletion": {
+        "title": "Speicherdauer und Löschen",
+        "text": "Deine Daten bleiben gespeichert, bis du sie entfernst oder dein Konto löschst. Das geht jederzeit in der App unter Einstellungen > Konto löschen. Der Server löscht dann sofort alles, was zu deinem Konto gehört, und beendet auch den Zugriff auf dein Apple-Konto. Den Zugriff auf dein Google-Konto beendest du in den Einstellungen von Google."
+      },
+      "rights": {
+        "title": "Deine Rechte",
+        "text": "Du hast nach der DSGVO das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Wende dich dafür an den Kontakt oben. Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren."
+      },
+      "testFlight": {
+        "title": "TestFlight",
+        "text": "Wenn du Popcue über TestFlight testest, verarbeitet Apple Daten nach seinen eigenen Bestimmungen und gibt Absturzberichte und dein Feedback an die Entwickler von Popcue weiter. Deinen Namen und deine E-Mail-Adresse sehen sie nur, wenn sie dich per E-Mail eingeladen haben, nicht bei einem öffentlichen Link. Sie nutzen diese Daten nur, um die App zu verbessern."
+      },
+      "changes": {
+        "title": "Änderungen",
+        "text": "Diese Erklärung wird angepasst, wenn sich Popcue ändert. Die aktuelle Fassung steht immer unter dieser Adresse."
+      }
+    }
   }
 }

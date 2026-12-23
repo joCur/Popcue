@@ -157,6 +157,7 @@
     "hint": "Prüfe deine Internetverbindung. Diese Meldung verschwindet, sobald der Server antwortet."
   },
   "about": {
-    "version": "Version {{version}}"
+    "version": "Version {{version}}",
+    "privacy": "Datenschutzerklärung"
   }
 }
