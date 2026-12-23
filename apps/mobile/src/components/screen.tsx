@@ -23,11 +23,14 @@ const scrollEventMs = 100;
 // Calls back again and again while less than another screen of content is left below.
 function useNearEnd(onNearEnd: (() => void) | undefined) {
   const position = useRef({ offset: 0, height: 0, contentHeight: 0 });
+  // Browsers report the height of the screen a moment later and to the handler of an earlier render,
+  // which knows nothing of what has been loaded since.
+  const latest = useRef(onNearEnd);
 
   function check() {
     const { offset, height, contentHeight } = position.current;
     if (height > 0 && contentHeight - offset - height < height) {
-      onNearEnd?.();
+      latest.current?.();
     }
   }
 
@@ -37,7 +40,10 @@ function useNearEnd(onNearEnd: (() => void) | undefined) {
   }
 
   // As long as the content does not fill the screen, it can grow without another event.
-  useEffect(check);
+  useEffect(() => {
+    latest.current = onNearEnd;
+    check();
+  });
 
   return {
     onLayout: ({ nativeEvent }: LayoutChangeEvent) => update({ height: nativeEvent.layout.height }),
