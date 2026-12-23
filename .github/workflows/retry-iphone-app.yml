@@ -28,5 +28,6 @@ jobs:
           messages=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message')
           echo "$messages"
           if [[ "$messages" == *"was not acquired by Runner"* ]]; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/jobs/$job/rerun"
+            # Includes other failed jobs, because nobody can start them while the run goes on waiting for a Mac.
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/rerun-failed-jobs"
           fi
