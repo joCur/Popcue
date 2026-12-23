@@ -36,6 +36,7 @@ type Rhythm = {
 const nextToBucket = { target: 1.15, spread: 0.25 };
 
 const rhythms = {
+  still: { pieces: 0, startMs: 0, waitMs: () => 0, toTheRight: 0.5, landing: nextToBucket },
   // Shows that there is something to play with.
   once: { pieces: 1, startMs: 900, waitMs: () => 0, toTheRight: 0.5, landing: nextToBucket },
   // For a screen where people read.
@@ -57,6 +58,14 @@ const rhythms = {
         : Math.max(between(450, 1_250) * 0.93 ** thrown, 120),
     toTheRight: 0.92,
     landing: nextToBucket,
+  },
+  // For a short moment in a low space.
+  hurried: {
+    pieces: Number.POSITIVE_INFINITY,
+    startMs: 0,
+    waitMs: () => between(110, 280),
+    toTheRight: 0.5,
+    landing: { target: 1.3, spread: 0.5, force: [8, 11.5] },
   },
   // Happens once, high and wide.
   outburst: {
