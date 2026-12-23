@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { createDatabase } from "@popcue/db";
+import { fixChance } from "../fixed-chance.ts";
 import { lastUpcomingFilm } from "../invented-films.ts";
 import { signInToNewAccount } from "../new-account.ts";
 import { databaseUrl, testUser } from "../playwright.config.ts";
@@ -213,6 +214,7 @@ for (const { name, url, isSignedIn, search } of scenes) {
     context,
     baseURL,
   }) => {
+    await fixChance(page);
     if (isSignedIn) {
       await signInToNewAccount(db, context, baseURL);
     }
@@ -235,8 +237,9 @@ for (const { name, url, isSignedIn, search } of scenes) {
     expect(places.some((piece) => piece.x > x)).toBe(true);
     expect(new Set(places.map((piece) => `${piece.x} ${piece.y}`)).size).toBe(places.length);
     for (const piece of places) {
-      expect(piece.left).toBeGreaterThan(0);
-      expect(piece.right).toBeLessThan(390);
+      // Up to 20 from its middle there is popcorn, and around that the picture is transparent.
+      expect(piece.x).toBeGreaterThan(19);
+      expect(piece.x).toBeLessThan(371);
       expect(piece.y).toBeLessThan(bottom + 25);
     }
   });
@@ -274,17 +277,6 @@ test("the bucket throws nothing while another tab is open", async ({ page }) => 
   await page.clock.runFor(10_000);
   expect(await pieces(page).count()).toBeGreaterThan(count);
 });
-
-// Gives every run of a test the same throws.
-async function fixChance(page: Page) {
-  await page.addInitScript(() => {
-    let state = 1;
-    Math.random = () => {
-      state = (state * 1_664_525 + 1_013_904_223) % 2 ** 32;
-      return state / 2 ** 32;
-    };
-  });
-}
 
 // Taps the bucket until there is no room left, and returns where the heap lies then.
 async function fillFloor(page: Page) {
