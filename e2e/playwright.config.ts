@@ -20,6 +20,7 @@ const sharedEnv = {
   DATABASE_URL: databaseUrl,
   WEB_DIST_DIR: "apps/mobile/dist",
   BETTER_AUTH_SECRET: "a-secret-only-for-tests-with-32-characters",
+  PRIVACY_CONTACT: "privacy@example.com",
   TMDB_API_KEY: tmdbToken,
 };
 

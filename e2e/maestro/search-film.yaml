@@ -16,6 +16,13 @@ appId: ${APP_ID}
 - takeScreenshot: discover
 - tapOn:
     id: search-film
+- inputText: zzzz
+# The message is in the middle of what the keyboard leaves free.
+- assertVisible:
+    id: no-film
+- takeScreenshot: no-film
+- tapOn:
+    id: search-film-clear
 - inputText: paper harbour
 # Closes the keyboard, which would cover the films.
 - pressKey: Enter

@@ -127,6 +127,7 @@ jobs:
       # Makes the app offer Google. Nothing signs in with it here.
       GOOGLE_CLIENT_ID: only-for-ci
       GOOGLE_CLIENT_SECRET: only-for-ci
+      PRIVACY_CONTACT: privacy@example.com
       # The only token the stand-in for TMDB accepts.
       TMDB_API_KEY: only.for.tests
     steps:
@@ -323,6 +324,7 @@ jobs:
         run: |
           sed -e 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci/' \
             -e 's/^BETTER_AUTH_SECRET=$/BETTER_AUTH_SECRET=a-secret-only-for-ci-with-32-characters/' \
+            -e 's/^PRIVACY_CONTACT=$/PRIVACY_CONTACT=privacy@example.com/' \
             -e 's/^TMDB_API_KEY=$/TMDB_API_KEY=only.for.ci/' \
             .env.example > .env
           docker compose up --no-build --detach --wait

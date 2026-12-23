@@ -1,10 +1,14 @@
 {
+  "welcome": {
+    "title": "Verpasse keinen Kinostart",
+    "intro": "Merke dir, worauf du dich freust. Popcue zählt die Tage und erinnert dich rechtzeitig."
+  },
   "watchlist": {
     "title": "Merkliste",
+    "emptyTitle": "Worauf freust du dich?",
     "empty": "Merke dir Filme und sieh hier, wann sie starten. Der nächste steht oben.",
-    "findFilms": "Filme finden",
+    "findFilms": "Filme entdecken",
     "out": "Läuft bereits",
-    "signedOut": "Melde dich an, um Filme zu speichern und hier wiederzufinden.",
     "removed": "„{{title}}“ ist nicht mehr auf deiner Merkliste.",
     "undo": "Rückgängig",
     "saveFailed": "Der Film konnte nicht gemerkt werden.",
@@ -76,6 +80,7 @@
   "signIn": {
     "action": "Anmelden",
     "heading": "Behalte deine Merkliste",
+    "saveHeading": "Melde dich an, dann ist der Film gemerkt",
     "intro": "Deine Filme bleiben gespeichert und sind auf jedem Gerät da, auf dem du dich anmeldest.",
     "google": "Weiter mit Google",
     "failed": "Die Anmeldung hat nicht geklappt. Versuche es noch einmal.",
@@ -152,6 +157,7 @@
     "hint": "Prüfe deine Internetverbindung. Diese Meldung verschwindet, sobald der Server antwortet."
   },
   "about": {
-    "version": "Version {{version}}"
+    "version": "Version {{version}}",
+    "privacy": "Datenschutzerklärung"
   }
 }

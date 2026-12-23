@@ -12,7 +12,7 @@ export function GoogleButton({ disabled, onPress }: { disabled: boolean; onPress
       testID="sign-in-google"
       disabled={disabled}
       onPress={onPress}
-      className="min-h-[52px] flex-row items-center justify-center gap-3 rounded-full border border-google-border bg-google-surface px-4 py-3 active:opacity-70 disabled:opacity-50"
+      className="min-h-[52px] w-full flex-row items-center justify-center gap-3 rounded-full border border-google-border bg-google-surface px-4 py-3 active:opacity-70 disabled:opacity-50"
     >
       <Image source={googleLogo} style={{ width: 20, height: 20 }} aria-hidden />
       {/* In the weight of Apple's button, because the look of both is prescribed. */}
