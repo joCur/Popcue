@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, readJson, requestTimeoutMs } from "./api.ts";
 import { useCountry } from "./country.ts";
+import { useEnglishTrailers } from "./english-trailers.ts";
 
 export interface FilmRequest {
   language: string;
@@ -22,9 +23,20 @@ export function useFilmRequest(): FilmRequest {
   };
 }
 
-async function loadFilm(id: string, { country, ...request }: FilmRequest): Promise<FilmResponse> {
+async function loadFilm(
+  id: string,
+  { country, ...request }: FilmRequest,
+  inEnglish: boolean | undefined,
+): Promise<FilmResponse> {
   const response = await api.films[":id"].$get(
-    { param: { id }, query: country ? { ...request, country } : request },
+    {
+      param: { id },
+      query: {
+        ...request,
+        ...(country && { country }),
+        ...(inEnglish && { trailerLanguage: "en" }),
+      },
+    },
     { init: { signal: AbortSignal.timeout(requestTimeoutMs) } },
   );
   return filmResponseSchema.parse(await readJson(response));
@@ -37,16 +49,17 @@ export function listedFilmKey(id: string) {
 
 export function useFilm(id: string) {
   const request = useFilmRequest();
+  const { data: hasEnglishTrailers } = useEnglishTrailers();
   const queryClient = useQueryClient();
 
   return useQuery({
-    queryKey: ["film", id, request],
-    queryFn: () => loadFilm(id, request),
+    queryKey: ["film", id, request, hasEnglishTrailers],
+    queryFn: () => loadFilm(id, request, hasEnglishTrailers),
     placeholderData: () => {
       const film = queryClient.getQueryData<ListedFilm>(listedFilmKey(id));
       return film && { ...film, runtime: null, genres: [], description: null, trailer: null };
     },
-    enabled: request.country !== undefined,
+    enabled: request.country !== undefined && hasEnglishTrailers !== undefined,
     // Whoever opens a film is waiting and can try again right away.
     retry: (_, error) => {
       console.error("Loading a film failed", error);

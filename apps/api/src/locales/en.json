@@ -27,7 +27,7 @@
       },
       "device": {
         "title": "On your device",
-        "text": "The app stores your sign-in and the country you chose on your device. In the browser these are cookies that only serve the sign-in, and an entry in the storage of the browser."
+        "text": "The app stores your sign-in, the country you chose and whether you want trailers in English on your device. In the browser these are cookies that only serve the sign-in, and entries in the storage of the browser."
       },
       "notifications": {
         "title": "Notifications",
