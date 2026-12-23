@@ -1,4 +1,4 @@
-import type { Poster, Release } from "@popcue/contracts";
+import type { Country, Poster, Release } from "@popcue/contracts";
 
 export interface FilmText {
   title: string;
@@ -14,7 +14,7 @@ export interface Film {
   poster: Poster | null;
 }
 
-// Raised when the source is slow, unreachable or answers with something other than a film.
+// Raised when the source is slow, unreachable or answers in a shape nobody expects.
 export class FilmSourceError extends Error {
   override readonly name = "FilmSourceError";
 }
@@ -22,6 +22,8 @@ export class FilmSourceError extends Error {
 export interface FilmSource {
   // Returns undefined when the source has no such film.
   fetchFilm(id: number): Promise<Film | undefined>;
+  // Returns every country a film can have a release in, named in an ISO 639-1 language.
+  fetchCountries(language: string): Promise<Country[]>;
 }
 
 export function filmText({ texts }: Film, language: string): FilmText {

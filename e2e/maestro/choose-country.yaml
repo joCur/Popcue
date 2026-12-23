@@ -1,0 +1,44 @@
+appId: it.lets_watch.popcue
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: confirm-country
+- takeScreenshot: country-suggestion
+- tapOn:
+    id: open-settings
+- tapOn:
+    id: open-countries
+- assertVisible:
+    id: country-JP
+- takeScreenshot: countries
+- tapOn:
+    id: country-JP
+- assertVisible:
+    id: open-countries
+    text: .*Japan
+- stopApp
+- launchApp
+- tapOn:
+    id: open-settings
+- assertVisible:
+    id: open-countries
+    text: .*Japan
+- tapOn:
+    id: open-sign-in
+- tapOn:
+    id: development-email
+- inputText: test@example.com
+- tapOn:
+    id: development-password
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- assertVisible:
+    id: watchlist
+- tapOn:
+    id: open-settings
+- assertVisible:
+    id: signed-in-account
+- assertVisible:
+    id: open-countries
+    text: .*Japan

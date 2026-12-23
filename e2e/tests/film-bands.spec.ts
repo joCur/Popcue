@@ -19,6 +19,12 @@ const lantern = {
   releaseDate: "2027-04-07",
   daysLeft: 106,
 };
+const withoutDate = {
+  testID: "without-date",
+  title: "The River Lantern",
+  poster: null,
+  releaseDate: null,
+};
 const withoutPoster = { ...lantern, testID: "without-poster", poster: null };
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -127,6 +133,18 @@ test("a film without a poster is a band in the neutral colours without a picture
 });
 
 for (const state of ["closed", "open"]) {
+  test(`a band that is ${state} says so when the film has no date`, async ({ page }) => {
+    await openFilmBands(page, [withoutDate]);
+    const band = page.getByTestId("without-date");
+    if (state === "open") {
+      await band.click();
+      await expect(band).toHaveAttribute("aria-expanded", "true");
+    }
+
+    await expect(band.getByTestId("without-date-date")).toHaveText(/\S/);
+    await expect(band).not.toHaveAccessibleName(withoutDate.title);
+  });
+
   test(`a band that is ${state} grows with large text and cuts nothing off`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openFilmBands(page, [lighthouse]);

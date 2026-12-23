@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, Text, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { palettes } from "../theme.ts";
+import { CountryNotice } from "./country-notice.tsx";
 import { Screen } from "./screen.tsx";
 
 export function TabScreen({
@@ -49,6 +50,7 @@ export function TabScreen({
         </View>
       }
     >
+      <CountryNotice />
       {children}
     </Screen>
   );

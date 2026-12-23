@@ -1,6 +1,6 @@
 import { boolean, index, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
-// Better Auth reads and writes the tables below. Their keys are its field names, so it needs no
+// Better Auth reads and writes the next four tables. Their keys are its field names, so it needs no
 // mapping.
 
 export const user = pgTable("user", {
@@ -68,3 +68,13 @@ export const verification = pgTable(
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
+
+// A user has no row until one of their devices has saved a country.
+export const settings = pgTable("settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  // ISO 3166-1, such as "DE".
+  country: text("country").notNull(),
+  countryChangedAt: timestamp("country_changed_at", { withTimezone: true }).notNull(),
+});

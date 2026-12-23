@@ -1,10 +1,13 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
+import { tmdbToken } from "@popcue/movies/fixtures";
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
+const url = process.env.DATABASE_URL;
+if (!url) {
   throw new Error("DATABASE_URL must point to a PostgreSQL database for end-to-end tests");
 }
+
+export const databaseUrl = url;
 
 export const testUser = { email: "test@example.com", password: "correct horse battery" };
 export const publishedServerUrl = "http://localhost:3101";
@@ -17,12 +20,12 @@ const sharedEnv = {
   DATABASE_URL: databaseUrl,
   WEB_DIST_DIR: "apps/mobile/dist",
   BETTER_AUTH_SECRET: "a-secret-only-for-tests-with-32-characters",
-  TMDB_API_KEY: "only.for.tests",
+  TMDB_API_KEY: tmdbToken,
 };
 
 function server(url: string, env: Record<string, string>) {
   return {
-    command: "node apps/api/src/main.ts",
+    command: "node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts",
     cwd: fileURLToPath(new URL("..", import.meta.url)),
     url: `${url}/api/health`,
     reuseExistingServer: false,
