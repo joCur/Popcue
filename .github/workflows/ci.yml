@@ -272,19 +272,23 @@ jobs:
           do
             plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$data/$settings"
           done
-      # The flows run in the same order as on Android.
+      # The flows run in the same order as on Android. The limit is there because Maestro does not end when its
+      # driver has failed.
       - name: Drive the app in the simulator
+        timeout-minutes: 30
         run: |
           mkdir -p maestro-output
           xcrun simctl install "$SIMULATOR" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/Popcue.app
           maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue e2e/maestro/switch-tabs.yaml
           nohup node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts > maestro-output/server.log 2>&1 &
           curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
-          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue e2e/maestro/search-film.yaml
-          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/choose-country.yaml
-          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/save-film.yaml
-          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/sign-in.yaml
-          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/delete-account.yaml
+          for flow in search-film choose-country save-film sign-in delete-account; do
+            # If the app still runs when a flow clears its data, the driver can learn too late that it was stopped.
+            # It then fails while it tries to stop it again.
+            xcrun simctl terminate "$SIMULATOR" it.lets-watch.popcue
+            maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue \
+              -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" "e2e/maestro/$flow.yaml"
+          done
           xcrun simctl ui "$SIMULATOR" appearance dark
           sleep 3
           xcrun simctl io "$SIMULATOR" screenshot maestro-output/watchlist-dark.png
