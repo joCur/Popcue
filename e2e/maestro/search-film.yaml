@@ -7,6 +7,9 @@ appId: ${APP_ID}
     id: tab-discover
 - tapOn:
     id: confirm-country
+# The search field moves up when the notice disappears, so a tap before that would miss it.
+- assertNotVisible:
+    id: confirm-country
 - tapOn:
     id: search-film
 - inputText: paper harbour
