@@ -15,17 +15,17 @@ function CountrySetting() {
   const { data: applied } = useCountry();
   const { data: countries } = useCountries();
   const country = countries?.find(({ code }) => code === applied?.code);
+  const label = applied && countries && (country?.name ?? t("country.choose"));
 
   return (
     <Link href="/country" asChild>
       <Pressable
         testID="open-countries"
+        aria-label={[t("country.title"), label].filter(Boolean).join(", ")}
         className="min-h-[52px] flex-row items-center justify-between gap-3 bg-surface px-4 py-3 active:opacity-60"
       >
-        {applied && countries ? (
-          <Text testID="current-country" className="shrink font-bold text-base text-foreground">
-            {country?.name ?? t("country.choose")}
-          </Text>
+        {label ? (
+          <Text className="shrink font-bold text-base text-foreground">{label}</Text>
         ) : (
           <ActivityIndicator />
         )}

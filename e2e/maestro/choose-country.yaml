@@ -15,15 +15,15 @@ appId: it.lets_watch.popcue
 - tapOn:
     id: country-JP
 - assertVisible:
-    id: current-country
-    text: Japan
+    id: open-countries
+    text: .*Japan
 - stopApp
 - launchApp
 - tapOn:
     id: open-settings
 - assertVisible:
-    id: current-country
-    text: Japan
+    id: open-countries
+    text: .*Japan
 - tapOn:
     id: open-sign-in
 - tapOn:
@@ -40,5 +40,5 @@ appId: it.lets_watch.popcue
 - assertVisible:
     id: signed-in-account
 - assertVisible:
-    id: current-country
-    text: Japan
+    id: open-countries
+    text: .*Japan

@@ -68,7 +68,7 @@ export default function CountryScreen() {
   const { left, right, bottom } = useSafeAreaInsets();
   const [search, setSearch] = useState("");
   const { data: applied } = useCountry();
-  const { data: countries, errorUpdateCount } = useCountries();
+  const { data: countries, failureCount } = useCountries();
   const { mutate: chooseCountry, isPending, isError } = useChooseCountry();
 
   const searched = toSearchable(search.trim());
@@ -76,7 +76,7 @@ export default function CountryScreen() {
   const listed = countries
     ?.filter(({ name }) => toSearchable(name).includes(searched))
     // The chosen country would be hard to find among more than two hundred.
-    .toSorted((a, b) => Number(isChosen(b)) - Number(isChosen(a)));
+    .sort((a, b) => Number(isChosen(b)) - Number(isChosen(a)));
 
   return (
     <View
@@ -101,7 +101,7 @@ export default function CountryScreen() {
             {t("country.saveFailed")}
           </Text>
         )}
-        {!countries && errorUpdateCount > 0 && (
+        {!countries && failureCount > 0 && (
           <Text role="alert" testID="load-failed" className="font-bold text-base text-foreground">
             {t("country.loadFailed")}
           </Text>

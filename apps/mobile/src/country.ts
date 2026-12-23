@@ -13,7 +13,15 @@ import { Platform } from "react-native";
 import { api, readJson, requestTimeoutMs } from "./api.ts";
 import { authClient, personalRequest } from "./auth.ts";
 
-const recheckMs = 5_000;
+// Nothing with a release date works without them, so loading goes on until it succeeds.
+const retryUntilLoaded = {
+  retry: (_: number, error: Error) => {
+    console.error("Loading the country or the list of countries failed", error);
+    return true;
+  },
+  retryDelay: 5_000,
+  networkMode: "always",
+} as const;
 
 interface AppliedCountry {
   // Null where neither the user nor the device names one.
@@ -77,9 +85,7 @@ export function useCountry() {
     queryKey: countryKey(userId),
     queryFn: userId ? loadAccountCountry : readDeviceCountry,
     enabled: !isPending,
-    retry: true,
-    retryDelay: recheckMs,
-    networkMode: "always",
+    ...retryUntilLoaded,
   });
 }
 
@@ -109,13 +115,16 @@ async function loadCountries(language: string): Promise<Country[]> {
   );
   const { countries } = countriesResponseSchema.parse(await readJson(response));
   const { compare } = new Intl.Collator(language);
-  return countries
-    .map(({ code, name }) => ({
-      code,
-      // The server has only the English name of some former countries.
-      name: i18next.t(`countryNames.${code}`, { lng: language, defaultValue: name }),
-    }))
-    .toSorted((a, b) => compare(a.name, b.name));
+  return (
+    countries
+      .map(({ code, name }) => ({
+        code,
+        // The server has only the English name of some former countries.
+        name: i18next.t(`countryNames.${code}`, { lng: language, defaultValue: name }),
+      }))
+      // The JavaScript engine of the phone app has no toSorted.
+      .sort((a, b) => compare(a.name, b.name))
+  );
 }
 
 // Every country there is to choose from, in the order of the alphabet.
@@ -126,8 +135,6 @@ export function useCountries() {
     queryKey: ["countries", i18n.language],
     queryFn: () => loadCountries(i18n.language),
     staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
-    refetchInterval: ({ state }) => (state.status === "success" ? false : recheckMs),
-    networkMode: "always",
+    ...retryUntilLoaded,
   });
 }
