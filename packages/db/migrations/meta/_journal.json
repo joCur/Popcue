@@ -43,6 +43,13 @@
       "when": 1798041208305,
       "tag": "0005_lead_times",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798044706057,
+      "tag": "0006_devices",
+      "breakpoints": true
     }
   ]
 }

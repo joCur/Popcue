@@ -1,8 +1,10 @@
 import type { Database } from "@popcue/db";
 import { createTmdbSource, type FilmSource } from "@popcue/movies";
 import { createTmdbStandIn, tmdbToken } from "@popcue/movies/fixtures";
+import { createExpoPush } from "@popcue/push";
 import { createApp } from "../src/app.ts";
 import type { AuthSettings } from "../src/auth.ts";
+import { createExpoStandIn } from "./expo-stand-in.ts";
 
 export const authSettings: AuthSettings = {
   publicUrl: "http://localhost:3000",
@@ -17,11 +19,20 @@ export function createTestApp({
   now = () => new Date(),
   auth,
   films = createTmdbSource({ token: tmdbToken, fetch: createTmdbStandIn().fetch }),
+  expo = createExpoStandIn(),
 }: {
   db: Database;
   now?: () => Date;
   auth?: Partial<AuthSettings>;
   films?: FilmSource;
+  expo?: Pick<ReturnType<typeof createExpoStandIn>, "fetch">;
 }) {
-  return createApp({ db, now, auth: { ...authSettings, ...auth }, films });
+  return createApp({
+    db,
+    now,
+    wait: async () => {},
+    auth: { ...authSettings, ...auth },
+    films,
+    push: createExpoPush({ fetch: expo.fetch }),
+  });
 }

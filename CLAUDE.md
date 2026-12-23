@@ -15,7 +15,7 @@ Run all of these before calling work done:
 
 ## Rules
 
-- Everything in the repository is English: code, comments, commits, pull requests, issues, docs, test names and test data. The German translation file is the only exception.
+- Everything in the repository is English: code, comments, commits, pull requests, issues, docs, test names and test data. The German translation files are the only exception.
 - No issue, pull request or story numbers in code, comments or test names.
 - Comments explain why, never what. No comments narrating a change, no commented-out code.
 - No names like `new`, `v2`, `enhanced`, `improved`. No emojis.
@@ -25,7 +25,7 @@ Run all of these before calling work done:
 - Do not build non-goals listed in `docs/architecture.md`, and do not add abstractions for them.
 - No `any`. No disabled lint or type rule without a written reason next to it.
 - No swallowed errors, no silent fallback values.
-- No hard-coded user-facing strings; use translation keys in `apps/mobile/src/locales`.
+- No hard-coded user-facing strings; use translation keys in `apps/mobile/src/locales`, or in `apps/api/src/locales` for notifications.
 - No hard-coded country, Germany included.
 - Every query on personal data is limited to the signed-in user.
 - No tokens or keys in code, logs or recorded fixtures. The repository is public.

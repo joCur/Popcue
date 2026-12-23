@@ -1,4 +1,5 @@
 export {
+  type AppLanguage,
   appLanguages,
   type CountriesError,
   type CountriesResponse,
@@ -8,6 +9,7 @@ export {
   countriesResponseSchema,
   countryCodeSchema,
 } from "./country.ts";
+export { type DeviceError, deviceErrorSchema, deviceUpdateSchema } from "./device.ts";
 export {
   anticipatedFilmsRequestSchema,
   type FilmError,

@@ -1,11 +1,13 @@
 import type { HealthResponse, SignInMethods } from "@popcue/contracts";
 import { type Database, pingDatabase } from "@popcue/db";
 import { type FilmSource, withFilmCache } from "@popcue/movies";
+import type { PushSender } from "@popcue/push";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import manifest from "../package.json" with { type: "json" };
 import { type AuthSettings, createAuth } from "./auth.ts";
 import { createCountryRoutes } from "./countries.ts";
+import { createDeviceRoutes } from "./devices.ts";
 import { createFilmListRoutes } from "./film-lists.ts";
 import { createFilmRoutes } from "./films.ts";
 import type { SessionVariables } from "./session.ts";
@@ -17,14 +19,19 @@ const { version } = manifest;
 export function createApp({
   db,
   now,
+  wait,
   auth: authSettings,
   films,
+  push,
 }: {
   db: Database;
   // The only source of the current time, so that tests decide what time it is.
   now: () => Date;
+  // The only way to let time pass, so that tests do not have to wait.
+  wait: (milliseconds: number) => Promise<void>;
   auth: AuthSettings;
   films: FilmSource;
+  push: PushSender;
 }) {
   const auth = createAuth(db, authSettings);
   const cachedFilms = withFilmCache(films, now);
@@ -67,11 +74,13 @@ export function createApp({
             return c.body(null, 401);
           }
           c.set("userId", session.user.id);
+          c.set("sessionId", session.session.id);
           return next();
         }),
       )
       .route("/settings", createSettingsRoutes(db, now))
       .route("/watchlist", createWatchlistRoutes(db, cachedFilms, now))
+      .route("/devices", createDeviceRoutes(db, push, wait))
   );
 }
 
