@@ -178,6 +178,22 @@ describe("GET /api/films/upcoming", () => {
     expect(films.map(({ releaseDate }) => releaseDate)).toEqual(expected ? [expected] : []);
   });
 
+  it("tells which films many people look for", async () => {
+    const { readList } = createLists([
+      { id: 1, popularity: 41.9, releases: inGermany("2027-01-14") },
+      { id: 2, popularity: 5, releases: inGermany("2027-01-14") },
+      { id: 3, popularity: 4.9, releases: inGermany("2027-01-14") },
+    ]);
+
+    const { films } = await readList("upcoming");
+
+    expect(films.map(({ id, isPopular }) => [id, isPopular])).toEqual([
+      [1, true],
+      [2, true],
+      [3, false],
+    ]);
+  });
+
   it("follows the time zone of the user for what is today", async () => {
     const { readList } = createLists([{ id: 1, releases: inGermany("2027-01-11") }], {
       now: () => new Date("2027-01-10T23:30:00Z"),

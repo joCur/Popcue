@@ -12,9 +12,15 @@ appId: ${APP_ID}
 - assertNotVisible:
     id: watchlist-screen
 - tapOn:
+    id: tab-soon
+- assertVisible:
+    id: soon-screen
+- assertNotVisible:
+    id: discover-screen
+- tapOn:
     id: tab-watchlist
 - assertVisible:
     id: watchlist-screen
 - assertNotVisible:
-    id: discover-screen
+    id: soon-screen
 - takeScreenshot: watchlist

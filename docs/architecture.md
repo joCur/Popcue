@@ -6,7 +6,7 @@ This document describes the target of version 1. Parts that do not exist yet are
 
 ## Scope
 
-Version 1 covers discovering and searching films, trailers, a watchlist ordered by cinema release in the user's country, a list of the films somebody has seen, push reminders with an adjustable lead time, sharing a film by link, accounts through Apple or Google, and German and English.
+Version 1 covers discovering and searching films, a timeline of the films that come out next, trailers, a watchlist ordered by cinema release in the user's country, a list of the films somebody has seen, push reminders with an adjustable lead time, sharing a film by link, accounts through Apple or Google, and German and English.
 
 Not in version 1, and not to be prepared for: ticket sales, showtimes, presale alerts, friends, ratings, series, streaming releases, sharing from YouTube into the app, location by GPS, push in the browser, advertising, offline use.
 
@@ -90,18 +90,27 @@ People choose from all countries TMDB knows, among them former ones. TMDB also n
 
 Discover suggests films as long as nobody searches, also to people who are signed out. Each section shows the first films of a list as a row of posters that goes on sideways, and leads to the whole of it at `/films/<list>`, which goes on while somebody scrolls:
 
-| List          | Films                                                                                  | Order        |
-| ------------- | -------------------------------------------------------------------------------------- | ------------ |
-| `anticipated` | Start in the country after today; also for a single genre                              | Popularity   |
-| `recent`      | Started in the country within the last seven days, today included                      | Popularity   |
-| `upcoming`    | Start in the country after today                                                       | Release date |
-| `trending`    | What people all over the world look at this week, with the year where no date is known | Popularity   |
+| List          | Films                                                                                  | Order      |
+| ------------- | -------------------------------------------------------------------------------------- | ---------- |
+| `anticipated` | Start in the country after today; also for a single genre                              | Popularity |
+| `recent`      | Started in the country within the last seven days, today included                      | Popularity |
+| `trending`    | What people all over the world look at this week, with the year where no date is known | Popularity |
 
 A section without films is left out, and so is a genre with fewer than three films to come.
 
-Every list has a route of its own, `GET /api/films/<list>`, and the same answer: some films and `next`, which the app sends back as `cursor` to go on. More lists can follow without a change for old app versions.
+Every list has a route of its own, `GET /api/films/<list>`, and the same answer: some films and `next`, which the app sends back as `cursor` to go on. More lists can follow without a change for old app versions. `upcoming` is one more list of this kind, which only the timeline shows. App versions from before the timeline have it on Discover.
+
+## Timeline
+
+The tab "Coming soon" shows the films that start in the country after today by week and day, with or without an account. It goes on while somebody scrolls. The films come from `GET /api/films/upcoming`.
 
 TMDB offers no order by the date in a country. The server therefore asks for `upcoming` in whole days, for as many as fit on one page of TMDB, and sorts the films itself. An answer never ends in the middle of a day.
+
+Most films to come are small ones that few people look for, and on most days there is no other. So the timeline shows only popular films large, and those that the user has saved. All others of a day are folded into one line with their number and titles, which opens with a tap. `isPopular` in the answer says which films are popular: those with a popularity of at least 5 at TMDB. It counts people all over the world, not in the country. The server decides it, so that the limit can change without a new app version.
+
+Saved films come first on their day and have an outline in the accent. The app arranges the films when somebody comes to the tab. Whatever they save or remove there changes its mark at once and its place only the next time, so that nothing moves under a finger, and so that the card of a film stays while its page is open.
+
+A week starts on the day that the device names. Browsers name none, and there it is Monday.
 
 ## Watchlist
 
@@ -215,7 +224,7 @@ The posters bring the colour. Everything else is neutral, white or nearly black,
 
 **Cards.** Every list of films consists of `FilmCard`, a rounded card. All cards have the same plan: the whole poster on the left, title and date next to it, and one thing on the right. On the watchlist this is the number of days left, the word for today or, once the film is out, the button to mark it as seen. Among the seen films it is nothing, and everywhere else the button to save the film. No text lies on the poster, and a film without one gets a neutral tile of the same size, so that all texts have the same left edge. Without a number of days, as for a film that has started, the date includes the year. Cards are neutral, because colours next to each other would look as if they meant something. Only the large card, which the next film on the watchlist and the film on the sign-in have, is in the colour of its poster. Films that are out have a heading of their own. A tap opens the page of the film. The list leaves what it knows about the film in the query cache, so that the page has its colour and its poster at once. Cards grow with the text size of the device.
 
-**Rows.** Where people browse, `FilmTile` shows films next to each other with a large poster, without a card around it. The button to save the film lies in its upper right corner, because the title on a poster is mostly at the bottom.
+**Rows.** Where people browse, `FilmTile` shows films next to each other with a large poster, without a card around it. The button to save the film lies in its upper right corner, because the title on a poster is mostly at the bottom. In the timeline, the day stands on the left of its films, which therefore show no date of their own.
 
 **Screens with little content.** What is alone on a screen stands in its middle as one group, `CenteredGroup`: the sign-in, the empty watchlist and every `Message`, which says that something failed to load or that there is nothing to show. The keyboard counts as the edge of the screen. Lists, the settings and the page of a film start at the top. Whoever is signed out sees films to start with instead of an empty watchlist.
 
@@ -274,6 +283,6 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server and adds invented films whose dates move with the current day. Film cards are tested on a page of their own in `apps/mobile/test/film-cards`, which shows the films in its address and is not part of the app. On Android, Maestro switches between the tabs without a server. With one, it searches for a film and opens its page, chooses a country, takes it into an account, saves a film, declines notifications, changes the lead time of the film and removes it, signs in with the development sign-in and deletes the account.
+Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server and adds invented films whose dates move with the current day. Film cards are tested on a page of their own in `apps/mobile/test/film-cards`, which shows the films in its address and is not part of the app. On Android, Maestro switches between the tabs without a server. With one, it searches for a film and opens its page, unfolds a day of the timeline, chooses a country, takes it into an account, saves a film, declines notifications, changes the lead time of the film and removes it, signs in with the development sign-in and deletes the account.
 
 CI runs type check, Biome, unit and API tests, the build of the web version, the browser tests, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`. The Maestro flows run in an Android emulator. Because they take too long for every pull request, they run only on the pull request of a release and when somebody starts the workflow by hand. The same flows run in the iOS Simulator when somebody starts the workflow by hand, but not for a release, because GitHub often has no Mac free for hours.

@@ -20,20 +20,20 @@ function startIn(days: number) {
   return [[day, 3] satisfies [string, 3]];
 }
 
-function inventStart(id: number, days: number, genre = drama) {
+function inventStart(id: number, days: number, film: { genre?: number; popularity?: number } = {}) {
   // The other films have no release in Brazil, so a list for it holds the same films at any time.
-  return inventFilm({ id, genre, releases: { BR: startIn(days), US: startIn(days) } });
+  return inventFilm({ id, ...film, releases: { BR: startIn(days), US: startIn(days) } });
 }
 
 // The most popular film first. The films from the fixtures have fixed dates, and Discover needs some
 // that are always to come.
 export const filmsOnServer = [
   ...Array.from({ length: upcomingFilms }, (_, index) =>
-    inventStart(
-      firstUpcomingFilm + index,
-      2 + Math.floor(index / filmsPerDay),
-      index % 5 === 0 ? horror : drama,
-    ),
+    inventStart(firstUpcomingFilm + index, 2 + Math.floor(index / filmsPerDay), {
+      genre: index % 5 === 0 ? horror : drama,
+      // The third day is the first one with popular films, and two of its four films are.
+      popularity: index / 2,
+    }),
   ).reverse(),
   inventStart(recentFilm, -3),
   inventStart(olderFilm, -10),

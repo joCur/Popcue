@@ -36,12 +36,14 @@ export function inventFilm({
   title = `Film ${id}`,
   germanTitle,
   genre = 18,
+  popularity = withoutPoster.popularity,
   releases,
 }: {
   id: number;
   title?: string;
   germanTitle?: string | undefined;
   genre?: number;
+  popularity?: number;
   releases: Record<string, InventedRelease[]>;
 }): TmdbFilm {
   const [firstDay = ""] = Object.values(releases)
@@ -53,6 +55,7 @@ export function inventFilm({
     id,
     title,
     original_title: title,
+    popularity,
     release_date: firstDay,
     genres: tmdbGenres.filter((known) => known.id === genre),
     translations: {

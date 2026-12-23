@@ -33,12 +33,9 @@ test("Discover suggests films without a search and an account", async ({ page })
 
   await expect(page.getByTestId("genres")).toBeVisible();
   const last = lastUpcomingFilm;
-  const first = firstUpcomingFilm;
   const readFirstFilms = async (name: string) => (await readFilms(section(page, name))).slice(0, 3);
   expect(await readFirstFilms("anticipated")).toEqual([last, last - 1, last - 2]);
   expect(await readFilms(section(page, "recent"))).toEqual([recentFilm]);
-  // They start on the same day.
-  expect(await readFirstFilms("upcoming")).toEqual([first + 3, first + 2, first + 1]);
   expect(await readFirstFilms("trending")).toEqual([last, last - 1, last - 2]);
 
   await page.getByTestId("search-film").fill("lighthouse");
@@ -61,10 +58,11 @@ test("a section goes on sideways without moving the page", async ({ page }) => {
 
 test("a list goes on while somebody scrolls, up to its last film", async ({ page }) => {
   await page.goto("/discover");
-  await page.getByTestId("open-upcoming").click();
+  await page.getByTestId("open-anticipated").click();
   const cards = wholeList(page).getByTestId(/^film-\d+$/);
-  const last = wholeList(page).getByTestId(`film-${lastUpcomingFilm}`);
-  await expect(wholeList(page).getByTestId(`film-${firstUpcomingFilm + 10}`)).toBeVisible();
+  // The least popular one.
+  const last = wholeList(page).getByTestId(`film-${firstUpcomingFilm}`);
+  await expect(wholeList(page).getByTestId(`film-${lastUpcomingFilm}`)).toBeVisible();
   await expect(last).toHaveCount(0);
 
   await expect(async () => {
@@ -102,22 +100,25 @@ test("a film is saved with one tap in a section and marked in the others", async
 
 test("a list that could not go on says so and goes on after another try", async ({ page }) => {
   const isFollowing = (url: URL) =>
-    url.pathname === "/api/films/upcoming" && url.searchParams.has("cursor");
+    url.pathname === "/api/films/anticipated" && url.searchParams.has("cursor");
   let failed = 0;
   await page.route(isFollowing, (route) => {
     failed += 1;
     return route.abort();
   });
-  await page.goto("/films/upcoming");
+  await page.goto("/films/anticipated");
+  const cards = wholeList(page).getByTestId(/^film-\d+$/);
+  await expect(cards.first()).toBeVisible();
+  await cards.last().scrollIntoViewIfNeeded();
   await expect(page.getByTestId("film-list-failed")).toBeVisible();
-  await expect(wholeList(page).getByTestId(`film-${firstUpcomingFilm}`)).toBeVisible();
+  await expect(cards).toHaveCount(upcomingFilms / 2);
   expect(failed).toBe(1);
 
   await page.unroute(isFollowing);
   await page.getByTestId("retry-film-list").click();
 
   await expect(page.getByTestId("film-list-failed")).toHaveCount(0);
-  await expect(wholeList(page).getByTestId(`film-${firstUpcomingFilm + 10}`)).toBeVisible();
+  await expect(cards).toHaveCount(upcomingFilms);
 });
 
 test("suggestions that failed to load appear after another try", async ({ page }) => {
@@ -140,6 +141,6 @@ test.describe("on a device that names no country", () => {
 
     await expect(section(page, "trending")).toBeVisible();
     await expect(section(page, "anticipated")).toHaveCount(0);
-    await expect(section(page, "upcoming")).toHaveCount(0);
+    await expect(section(page, "recent")).toHaveCount(0);
   });
 });

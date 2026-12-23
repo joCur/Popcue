@@ -24,6 +24,7 @@ export function TabScreen({
   intro,
   testID,
   scrollRef,
+  onNearEnd,
   children,
 }: {
   title: string;
@@ -32,6 +33,8 @@ export function TabScreen({
   intro?: ReactNode;
   testID: string;
   scrollRef?: Ref<ScrollViewInstance>;
+  // Called again and again while the end of the content is near.
+  onNearEnd?: () => void;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -44,6 +47,7 @@ export function TabScreen({
     <Screen
       testID={testID}
       {...(scrollRef && { scrollRef })}
+      {...(onNearEnd && { onNearEnd })}
       isRefreshable
       // The bar of iOS floats above the screen, the others are below it.
       coveredHeight={Platform.OS === "ios" ? tabBarHeight : 0}

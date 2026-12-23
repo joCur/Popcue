@@ -21,6 +21,9 @@ const readWidth = "w92";
 
 const maxPosterColors = 5000;
 
+// About one in six of the films to come in a country reaches it.
+const minPopularity = 5;
+
 const releaseTypes: Record<1 | 2 | 3 | 4 | 5 | 6, ReleaseType> = {
   1: "premiere",
   2: "limited",
@@ -41,6 +44,8 @@ const filmSchema = z.object({
   original_language: z.string().min(1),
   overview: z.string(),
   poster_path: z.string().startsWith("/").nullable(),
+  // Without an upper limit. It changes every day.
+  popularity: z.number().nonnegative(),
   // In minutes, and 0 while it is not known.
   runtime: z.number().int().nonnegative().nullable(),
   // Named in the requested language.
@@ -291,6 +296,7 @@ export function createTmdbSource({
           genres: film.genres,
           trailers: toTrailers(film),
           poster: film.poster_path === null ? null : await toPoster(film.poster_path, signal),
+          isPopular: film.popularity >= minPopularity,
         }
       );
     },

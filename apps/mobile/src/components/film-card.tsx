@@ -19,6 +19,7 @@ export function FilmCard({
   year,
   daysLeft,
   isLarge = false,
+  hasDate = true,
   save,
   seen,
   testID,
@@ -34,6 +35,7 @@ export function FilmCard({
   // 0 for a film that starts today, and left out where there is nothing to wait for.
   daysLeft?: number;
   isLarge?: boolean;
+  hasDate?: boolean;
   // Puts a button in the place of the days, which then stand next to the date.
   save?: { isSaved: boolean; onToggle: () => void };
   // Puts the button for seen films there instead.
@@ -75,9 +77,11 @@ export function FilmCard({
       >
         {title}
       </Text>
-      <Text testID={`${testID}-date`} className="mt-0.5 text-note" style={{ color: quiet }}>
-        {hasButton && daysText ? `${dateText} · ${daysText}` : dateText}
-      </Text>
+      {hasDate && (
+        <Text testID={`${testID}-date`} className="mt-0.5 text-note" style={{ color: quiet }}>
+          {hasButton && daysText ? `${dateText} · ${daysText}` : dateText}
+        </Text>
+      )}
     </>
   );
 
