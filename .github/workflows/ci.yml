@@ -274,11 +274,6 @@ jobs:
             "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
-      # Otherwise iOS offers to save the password after signing in and covers the app with its dialog.
-      - name: Turn off filling in passwords
-        run: |
-          xcrun simctl bootstatus "$SIMULATOR"
-          xcrun simctl spawn "$SIMULATOR" defaults write com.apple.WebUI AutoFillPasswords -bool NO
       # The flows run in the same order as on Android. The limit is there because Maestro does not end when its
       # driver has failed.
       - name: Drive the app in the simulator
