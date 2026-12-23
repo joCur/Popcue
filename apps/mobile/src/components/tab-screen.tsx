@@ -8,6 +8,9 @@ import { palettes, tabBarHeight } from "../theme.ts";
 import { CountryNotice } from "./country-notice.tsx";
 import { Screen } from "./screen.tsx";
 
+// Browsers keep nothing free at the top.
+const minTopSpace = 12;
+
 export function TabScreen({
   title,
   intro,
@@ -30,27 +33,44 @@ export function TabScreen({
       testID={testID}
       // The bar of iOS floats above the screen, the others are below it.
       coveredHeight={Platform.OS === "ios" ? tabBarHeight : 0}
-      heading={
-        <View
-          className="mb-1 flex-row items-center justify-between gap-3"
-          style={{ paddingTop: top }}
-        >
-          <Text role="heading" className="shrink font-heading text-title text-foreground">
-            {title}
-          </Text>
-          <Link href="/settings" asChild>
-            <Pressable
-              testID="open-settings"
-              aria-label={t("settings.title")}
-              className="h-11 w-11 items-center justify-center rounded-full bg-tint active:opacity-60"
+      bar={
+        // The system looks for the scrolled content in the first view of a tab. The index puts the bar
+        // behind it in that order, and on top of it on the screen.
+        <View className="z-10 bg-background" style={{ paddingTop: Math.max(top, minTopSpace) }}>
+          <View className="w-full max-w-2xl flex-row items-center justify-between gap-3 self-center px-5 py-2">
+            <Text
+              role="heading"
+              testID={`${testID}-title`}
+              className="shrink font-heading text-foreground text-title"
+              numberOfLines={1}
+              // The bar takes its space from the content for good.
+              maxFontSizeMultiplier={1.4}
             >
-              <SymbolView
-                name={{ ios: "gearshape", android: "settings", web: "settings" }}
-                tintColor={palette.foreground}
-                size={22}
-              />
-            </Pressable>
-          </Link>
+              {title}
+            </Text>
+            <Link href="/settings" asChild>
+              <Pressable
+                testID="open-settings"
+                aria-label={t("settings.title")}
+                className="h-11 w-11 items-center justify-center rounded-full bg-tint active:opacity-60"
+              >
+                <SymbolView
+                  name={{ ios: "gearshape", android: "settings", web: "settings" }}
+                  tintColor={palette.foreground}
+                  size={22}
+                />
+              </Pressable>
+            </Link>
+          </View>
+          <View
+            className="absolute right-0 left-0 h-3"
+            style={{
+              top: "100%",
+              pointerEvents: "none",
+              // Not the word "transparent", which is a transparent black and would show as grey.
+              backgroundImage: `linear-gradient(${palette.background}, ${palette.background}00)`,
+            }}
+          />
         </View>
       }
     >

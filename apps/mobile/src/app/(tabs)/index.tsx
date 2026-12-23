@@ -103,11 +103,21 @@ export default function WatchlistScreen() {
 
   return (
     <TabScreen
-      title={t(isSignedOut ? "welcome.title" : "watchlist.title")}
+      title={t(isSignedOut ? "appName" : "watchlist.title")}
       {...(isSignedOut && {
         intro: (
           <>
-            <Text className="text-body text-muted">{t("welcome.intro")}</Text>
+            <View className="gap-1">
+              <Text
+                role="heading"
+                aria-level={2}
+                testID="welcome-title"
+                className="font-heading text-foreground text-section"
+              >
+                {t("welcome.title")}
+              </Text>
+              <Text className="text-body text-muted">{t("welcome.intro")}</Text>
+            </View>
             <PopcornScene bucketHeight={56} rhythm="seldom" />
           </>
         ),

@@ -5,13 +5,14 @@ import { ConnectionNotice } from "./connection-notice.tsx";
 
 export function Screen({
   testID,
-  heading,
+  bar,
   scrollRef,
   coveredHeight = 0,
   children,
 }: {
   testID: string;
-  heading?: ReactNode;
+  // Stays above the content while it is scrolled.
+  bar?: ReactNode;
   scrollRef?: Ref<ScrollViewInstance>;
   // Of a bar that lies on the lower end of the screen.
   coveredHeight?: number;
@@ -25,16 +26,16 @@ export function Screen({
       className="flex-1 bg-background"
       style={{ paddingLeft: left, paddingRight: right }}
     >
+      {bar}
       <ScrollView
         {...(scrollRef && { ref: scrollRef })}
-        contentContainerClassName="w-full max-w-2xl grow gap-4 self-center px-5 pt-6"
+        contentContainerClassName={`w-full max-w-2xl grow gap-4 self-center px-5 ${bar ? "pt-3" : "pt-6"}`}
         contentContainerStyle={{ paddingBottom: bottom + coveredHeight + 24 }}
         keyboardShouldPersistTaps="handled"
         // In a browser, a field would also lose the focus when the page scrolls to it.
         keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"}
         automaticallyAdjustKeyboardInsets
       >
-        {heading}
         <ConnectionNotice />
         {children}
       </ScrollView>
