@@ -55,6 +55,7 @@ Rules:
 - Everything except films belongs to exactly one user, and every query on it is limited to the signed-in user.
 - A release date is a calendar day without a time. "Today" follows the user's time zone.
 - The release date in a country is the next regular theatrical one from today, or the latest where all have passed. Limited theatrical dates count, by the same rule, only where there is no regular one. Premieres and digital, disc and TV releases never count.
+- A saved film is out from the day after its start. It stays out when it returns to cinemas later, until the user removes it. Someone who saves it when its return is already known waits for that date instead. After a change of country, every film counts as if it had just been saved.
 - A film without a text in the user's language shows the English one. The same goes for its trailer, and a film without either has none.
 - No country is hard-coded.
 - The release dates of other countries never stand in for a missing one. A search shows the year of the first release anywhere instead.
@@ -88,6 +89,10 @@ People choose from all countries TMDB knows, among them former ones. TMDB also n
 ## Watchlist
 
 Saving a film stores it with its titles in all languages, its poster and its release dates in all countries. The watchlist is read from the database alone, so it does not depend on TMDB. Every time somebody saves the film, the stored data is replaced by the current one.
+
+The server puts the list in order: the next release first, then the films without a date, then those that are out, the latest start first. `isOut` marks the last ones, and their release date is the one that has passed, even if there is a later one. Whether a film is out follows from its dates and from when it was saved. The dates alone do not tell that a later one was added only afterwards, so the film also keeps for each country since when its return is known. Whatever replaces the stored dates of a film has to update that as well.
+
+The app counts the days left itself, so that the number is right on a new day before the list is loaded again. That happens whenever somebody opens the watchlist or brings the app back to the front.
 
 `PUT /api/watchlist/<id>` saves a film and changes nothing when it is already there, so two devices can do it at the same time. `DELETE` on the same address removes it, and `POST /api/watchlist/<id>/restore` undoes that. A removed entry stays in the database, hidden, so that undoing brings back everything that belongs to it, also when an old app version does not know all of it. It is gone for good once the user saves the film again, which starts a new entry, or removes another one more than an hour later.
 
@@ -134,7 +139,7 @@ The two IDs differ on purpose: Android allows no hyphen and iOS no underscore.
 
 Only films bring colour. Everything else is neutral, white or nearly black, without rounded corners or shadows. Light and dark follow the device.
 
-**Bands.** Every list of films consists of `FilmBand`: a band over the full width in the colour of the poster, with the days left, the title and the date, and the poster at the right edge. No text lies on the poster. Without a number of days, as for a film that has started, the date includes the year. A tap opens the band in place, and the list keeps only one open. The open band leads to the page of the film. Every band has a button to save the film, which is filled in the colour of the text once it is saved. Bands grow with the text size of the device.
+**Bands.** Every list of films consists of `FilmBand`: a band over the full width in the colour of the poster, with the days left, or the word for today, the title and the date, and the poster at the right edge. No text lies on the poster. Without a number of days, as for a film that has started, the date includes the year. A tap opens the band in place, and only one is open at a time. The open band leads to the page of the film. Every band has a button to save the film, which is filled in the colour of the text once it is saved. Bands grow with the text size of the device. On the watchlist a band is higher the nearer the release is, and the next film is open at the start. Films without a number of days have the lowest bands there, and those that are out have a heading of their own.
 
 **Page of a film.** Its address is `/film/<id>` with the id from TMDB, and it stays the same, because links and notifications lead there. The page opens without an account. Its top has the colours of the film's band, with the poster at the right edge.
 

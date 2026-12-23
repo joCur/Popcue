@@ -36,6 +36,7 @@ export {
 export { type SignInMethods, signInMethodsSchema } from "./sign-in.ts";
 export {
   type WatchlistError,
+  type WatchlistFilm,
   type WatchlistResponse,
   watchlistErrorSchema,
   watchlistResponseSchema,

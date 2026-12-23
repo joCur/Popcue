@@ -1,7 +1,9 @@
 {
   "watchlist": {
     "title": "Watchlist",
-    "intro": "Here you see the films you saved.",
+    "empty": "Save films and see here when they open, the next one first.",
+    "findFilms": "Find films",
+    "out": "Out now",
     "signedOut": "Sign in to save films and find them here again.",
     "removed": "“{{title}}” is no longer on your watchlist.",
     "undo": "Undo",
@@ -25,6 +27,9 @@
     "daysLeft_other": "in {{count}} days",
     "daysUnit_one": "day",
     "daysUnit_other": "days",
+    "today": "Today",
+    "todayUnit": "in cinemas",
+    "startsToday": "starts today",
     "reminder": "Reminder on {{date}}",
     "dateOpen": "Date not known yet",
     "save": "Save",

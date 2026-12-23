@@ -1,8 +1,8 @@
 import "../global.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { StatusBar, useColorScheme } from "react-native";
+import { AppState, StatusBar, useColorScheme } from "react-native";
 import { WatchlistNotice } from "../components/watchlist-notice.tsx";
 import { useAppFonts } from "../fonts.ts";
 import { initI18n, useDeviceLanguage } from "../i18n.ts";
@@ -14,6 +14,15 @@ export const unstable_settings = { anchor: "(tabs)" };
 initI18n();
 
 const queryClient = new QueryClient();
+
+// A phone keeps the app in memory for days. What is on the screen is loaded again when the app comes
+// back to the front, which React Query notices by itself only in a browser.
+focusManager.setEventListener((setFocused) => {
+  const subscription = AppState.addEventListener("change", (state) =>
+    setFocused(state === "active"),
+  );
+  return () => subscription.remove();
+});
 
 const navigationFonts = {
   regular: { fontFamily: fontFamilies.medium, fontWeight: "normal" },
