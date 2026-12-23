@@ -75,7 +75,7 @@ Every route of the API needs a session unless it is registered before the check 
 
 ## External services
 
-- **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server. One request reads a film with its release dates in all countries and its texts in all languages, and the server keeps the answer in memory for an hour.
+- **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server. One request reads a film with its release dates in all countries and its texts in all languages, and the server keeps the answer in memory for an hour. It also reads each poster once to find its main colour and keeps the colour in memory until it restarts. A film whose poster cannot be read is served without a colour.
 - **Apple and Google** confirm who signs in. Only `apps/api` talks to them.
 - **Expo Push** passes notifications on to Apple and Google. Only `packages/push` talks to it.
 
@@ -109,7 +109,15 @@ The two IDs differ on purpose: Android allows no hyphen and iOS no underscore.
 
 ## Appearance
 
-The surfaces are neutral so that the posters carry the colour, with one warm accent colour, the system font and outline icons. Light and dark follow the device. The colours are defined once in `apps/mobile/src/theme.ts`; Tailwind and the navigation both read them from there, and components use only their names, such as `bg-surface`.
+Only films bring colour. Everything else is neutral, white or nearly black, without rounded corners or shadows. Light and dark follow the device.
+
+**Bands.** Every list of films consists of `FilmBand`: a band over the full width in the colour of the poster, with the days left, the title and the date, and the poster at the right edge. No text lies on the poster. A tap opens the band in place, and the list keeps only one open. Bands grow with the text size of the device.
+
+**Colours of a band.** The server reads the main colour of each poster once and delivers it with the film, so that all devices show the same one. It prefers vivid colours in the middle of the poster, because the largest area is often only the background. `apps/mobile/src/band-colors.ts` turns it into the colours of the band: the poster decides the hue and, within limits, the saturation, and fixed rules in OKLCH decide the lightness. In the light appearance a band is either light with nearly black text or dark with nearly white text, and in the dark appearance it is very dark with text in the colour itself. This keeps the contrast above 4.5:1 for every poster. A film without a poster or without a colour has a neutral band.
+
+**Names.** The neutral colours and the typeface are defined once in `apps/mobile/src/theme.ts`. Tailwind and the navigation both read them from there, and components use only their names, such as `bg-surface` or `font-bold`.
+
+**Typeface.** Bricolage Grotesque under the SIL Open Font License is bundled with the app in `apps/mobile/assets/fonts`, with one file per weight. The large numbers use its condensed width. A text without one of its families appears in the font of the system, which is right only for the buttons of Apple and Google.
 
 ## Internationalisation
 
@@ -140,6 +148,6 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. On Android, Maestro switches between the tabs without a server and signs in to one with the development sign-in.
+Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. On Android, Maestro switches between the tabs without a server and signs in to one with the development sign-in.
 
 CI runs type check, Biome, unit and API tests, the build of the web version, the end-to-end tests on both platforms, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`.

@@ -1,42 +1,63 @@
 import { Tabs } from "expo-router/js-tabs";
-import { SymbolView } from "expo-symbols";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import { useColorScheme } from "react-native";
+import { Text, useColorScheme } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { palettes } from "../../theme.ts";
+
+const barHeight = 60;
+
+type TabOptions = Extract<ComponentProps<typeof Tabs.Screen>["options"], object>;
+
+function tabOptions(title: string, testID: string, symbol: SymbolViewProps["name"]): TabOptions {
+  return {
+    title,
+    tabBarButtonTestID: testID,
+    tabBarIcon: ({ color }) => <SymbolView name={symbol} tintColor={color} size={24} />,
+    tabBarLabel: ({ focused, color, children }) => (
+      <Text
+        className={`ml-2 text-base ${focused ? "font-bold" : "font-medium"}`}
+        style={{ color }}
+        numberOfLines={1}
+        // The bar has a fixed height, and both labels have to fit next to each other.
+        maxFontSizeMultiplier={1.4}
+      >
+        {children}
+      </Text>
+    ),
+  };
+}
 
 export default function TabsLayout() {
   const { t } = useTranslation();
   const palette = palettes[useColorScheme() === "dark" ? "dark" : "light"];
+  const { bottom } = useSafeAreaInsets();
 
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarInactiveTintColor: palette.muted }}>
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarInactiveTintColor: palette.muted,
+        tabBarLabelPosition: "beside-icon",
+        tabBarStyle: { height: barHeight + bottom, borderTopWidth: 0, elevation: 0 },
+      }}
+    >
       <Tabs.Screen
         name="index"
-        options={{
-          title: t("watchlist.title"),
-          tabBarButtonTestID: "tab-watchlist",
-          tabBarIcon: ({ color, size }) => (
-            <SymbolView
-              name={{ ios: "bookmark", android: "bookmark", web: "bookmark" }}
-              tintColor={color}
-              size={size}
-            />
-          ),
-        }}
+        options={tabOptions(t("watchlist.title"), "tab-watchlist", {
+          ios: "bookmark",
+          android: "bookmark",
+          web: "bookmark",
+        })}
       />
       <Tabs.Screen
         name="discover"
-        options={{
-          title: t("discover.title"),
-          tabBarButtonTestID: "tab-discover",
-          tabBarIcon: ({ color, size }) => (
-            <SymbolView
-              name={{ ios: "film", android: "movie", web: "movie" }}
-              tintColor={color}
-              size={size}
-            />
-          ),
-        }}
+        options={tabOptions(t("discover.title"), "tab-discover", {
+          ios: "magnifyingglass",
+          android: "search",
+          web: "search",
+        })}
       />
     </Tabs>
   );

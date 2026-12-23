@@ -8,6 +8,13 @@
     "title": "Entdecken",
     "intro": "Hier findest du Filme, die bald ins Kino kommen."
   },
+  "film": {
+    "daysLeft_one": "in {{count}} Tag",
+    "daysLeft_other": "in {{count}} Tagen",
+    "daysUnit_one": "Tag",
+    "daysUnit_other": "Tage",
+    "reminder": "Erinnerung am {{date}}"
+  },
   "signIn": {
     "action": "Anmelden",
     "heading": "Behalte deine Merkliste",

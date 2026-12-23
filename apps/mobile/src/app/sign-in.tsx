@@ -59,22 +59,26 @@ export default function SignInScreen() {
   return (
     <Screen testID="sign-in-screen">
       <View className="w-full max-w-md gap-3">
-        <Text role="heading" className="font-bold text-4xl text-foreground">
+        <Text role="heading" className="font-heading text-5xl text-foreground tracking-[-1px]">
           {t("signIn.heading")}
         </Text>
-        <Text className="mb-6 text-lg text-muted">{t("signIn.intro")}</Text>
+        <Text className="mb-6 font-medium text-lg text-muted">{t("signIn.intro")}</Text>
         {!methods && <ActivityIndicator />}
         {methods?.apple && <AppleButton onPress={() => isPending || signIn(signInWithApple)} />}
         {methods?.google && (
           <GoogleButton disabled={isPending} onPress={() => signIn(signInWithGoogle)} />
         )}
         {methods && !Object.values(methods).includes(true) && (
-          <Text testID="sign-in-unavailable" className="text-base text-foreground">
+          <Text testID="sign-in-unavailable" className="font-medium text-base text-foreground">
             {t("signIn.unavailable")}
           </Text>
         )}
         {isError && (
-          <Text role="alert" testID="sign-in-failed" className="text-accent text-base">
+          <Text
+            role="alert"
+            testID="sign-in-failed"
+            className="font-bold text-base text-foreground"
+          >
             {t("signIn.failed")}
           </Text>
         )}

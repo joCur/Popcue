@@ -4,35 +4,41 @@ export type Palette = Record<
   | "border"
   | "foreground"
   | "muted"
-  | "accent"
   | "google-surface"
   | "google-border"
   | "google-foreground",
   string
 >;
 
-// Neutral surfaces, so that the posters carry the colour. Google prescribes those of its button.
+// Neutral, so that only the films bring colour. Google prescribes the colours of its button.
 export const palettes: Record<"light" | "dark", Palette> = {
   light: {
-    background: "#fafafa",
-    surface: "#ffffff",
-    border: "#e4e4e7",
-    foreground: "#18181b",
-    muted: "#52525b",
-    accent: "#c2410c",
+    background: "#ffffff",
+    surface: "#eff0f1",
+    border: "#c9cdd0",
+    foreground: "#111213",
+    muted: "#5b6065",
     "google-surface": "#ffffff",
     "google-border": "#747775",
     "google-foreground": "#1f1f1f",
   },
   dark: {
-    background: "#0f0f10",
-    surface: "#1b1b1d",
-    border: "#2e2e32",
-    foreground: "#fafafa",
-    muted: "#a1a1aa",
-    accent: "#fb923c",
+    background: "#0c0d0e",
+    surface: "#1c1e20",
+    border: "#3b4044",
+    foreground: "#f3f4f5",
+    muted: "#a2a8ad",
     "google-surface": "#131314",
     "google-border": "#8e918f",
     "google-foreground": "#e3e3e3",
   },
+};
+
+// One family per weight, because Android does not find the weights of a bundled typeface by number.
+// The names are those of the files in assets/fonts.
+export const fontFamilies = {
+  medium: "BricolageGrotesque-Medium",
+  bold: "BricolageGrotesque-Bold",
+  heading: "BricolageGrotesque96pt-ExtraBold",
+  number: "BricolageGrotesque96ptCondensed-ExtraBold",
 };

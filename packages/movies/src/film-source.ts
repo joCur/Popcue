@@ -1,4 +1,4 @@
-import type { Release } from "@popcue/contracts";
+import type { Poster, Release } from "@popcue/contracts";
 
 export interface FilmText {
   title: string;
@@ -11,6 +11,7 @@ export interface Film {
   texts: { en: FilmText; [language: string]: FilmText };
   // By ISO 3166-1 country, for every country with a release of any type.
   releases: Record<string, Release[]>;
+  poster: Poster | null;
 }
 
 // Raised when the source is slow, unreachable or answers with something other than a film.

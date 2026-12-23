@@ -5,7 +5,7 @@ import { authClient, throwOnError } from "../auth.ts";
 import { Button } from "./button.tsx";
 
 const inputClassName =
-  "min-h-[52px] border border-border bg-surface px-4 py-3 text-base text-foreground";
+  "min-h-[52px] border border-border bg-surface px-4 py-3 font-medium text-base text-foreground";
 
 // Offered only by a server for development or CI.
 export function DevelopmentSignIn({
@@ -23,7 +23,7 @@ export function DevelopmentSignIn({
 
   return (
     <View testID="development-sign-in" className="mt-6 gap-3 border-border border-t pt-6">
-      <Text role="heading" className="font-semibold text-base text-foreground">
+      <Text role="heading" className="font-bold text-base text-foreground">
         {t("signIn.development.title")}
       </Text>
       <TextInput
