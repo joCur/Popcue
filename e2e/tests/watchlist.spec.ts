@@ -56,10 +56,8 @@ test("a film is saved with one tap in the search and marked everywhere", async (
   await page.getByTestId("tab-watchlist").click();
   const saved = watchlist(page).getByTestId(`film-${french.id}`);
   await expect(saved).toHaveCount(1);
-  await expect(watchlist(page).getByTestId(`film-${french.id}-save`)).toBeChecked();
 
   await saved.click();
-  await watchlist(page).getByTestId(`film-${french.id}-link`).click();
   await expect(page.getByTestId("save-film")).toBeChecked();
 });
 
@@ -120,7 +118,10 @@ test("a removed film disappears from the watchlist and comes back when that is u
   await page.goto("/");
   const saved = watchlist(page).getByTestId(`film-${english.id}`);
 
-  await watchlist(page).getByTestId(`film-${english.id}-save`).click();
+  await saved.click();
+  await page.getByTestId("save-film").click();
+  await expect(page.getByTestId("save-film")).not.toBeChecked();
+  await page.goBack();
   await expect(saved).toHaveCount(0);
   await expect(page.getByTestId("film-removed")).toContainText(english.title);
 

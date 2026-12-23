@@ -1,7 +1,6 @@
 import type { FoundFilm } from "@popcue/contracts";
 import { Link, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, Text, useColorScheme, View } from "react-native";
 import { useFilmRequest } from "../film.ts";
@@ -13,17 +12,7 @@ import { FilmList } from "./film-list.tsx";
 const filmsPerSection = 3;
 
 // The first films of a list. Its heading leads to the others.
-function Section({
-  name,
-  films,
-  openFilm,
-  onOpenFilm,
-}: {
-  name: FilmListName;
-  films: FoundFilm[];
-  openFilm: number | null;
-  onOpenFilm: (id: number | null) => void;
-}) {
+function Section({ name, films }: { name: FilmListName; films: FoundFilm[] }) {
   const { t } = useTranslation();
   const palette = palettes[useColorScheme() === "dark" ? "dark" : "light"];
 
@@ -34,7 +23,7 @@ function Section({
           testID={`open-${name}`}
           className="min-h-[52px] flex-row items-center gap-1 self-start active:opacity-60"
         >
-          <Text className="shrink font-heading text-3xl text-foreground">
+          <Text className="shrink font-heading text-foreground text-section">
             {t(`discover.${name}`)}
           </Text>
           <SymbolView
@@ -44,7 +33,7 @@ function Section({
           />
         </Pressable>
       </Link>
-      <FilmList films={films} openFilm={openFilm} onOpenFilm={onOpenFilm} />
+      <FilmList films={films} />
     </View>
   );
 }
@@ -59,7 +48,7 @@ function Genres() {
   }
   return (
     <View testID="genres" className="gap-3">
-      <Text role="heading" className="font-heading text-3xl text-foreground">
+      <Text role="heading" className="font-heading text-foreground text-section">
         {t("discover.genres")}
       </Text>
       <View className="flex-row flex-wrap gap-2">
@@ -67,7 +56,7 @@ function Genres() {
           <Button
             key={id}
             testID={`genre-${id}`}
-            look="outlined"
+            look="tonal"
             label={t(`genres.${id}`, { defaultValue: name })}
             onPress={() =>
               router.push({
@@ -86,7 +75,6 @@ function Genres() {
 export function Suggestions() {
   const { t } = useTranslation();
   const { country } = useFilmRequest();
-  const [openBand, setOpenBand] = useState<{ list: FilmListName; film: number } | null>(null);
   const lists = {
     anticipated: useFilmList("anticipated"),
     recent: useFilmList("recent"),
@@ -104,7 +92,7 @@ export function Suggestions() {
     <View testID="suggestions" className="gap-6">
       {failed.length > 0 && (
         <View role="alert" testID="suggestions-failed" className="w-full max-w-md gap-4">
-          <Text className="font-bold text-foreground text-xl">{t("discover.loadFailed")}</Text>
+          <Text className="font-bold text-foreground text-name">{t("discover.loadFailed")}</Text>
           <Button
             testID="retry-suggestions"
             label={t("discover.retry")}
@@ -118,17 +106,7 @@ export function Suggestions() {
       )}
       {settled.map((name) => {
         const films = lists[name].pages?.flat().slice(0, filmsPerSection) ?? [];
-        return (
-          films.length > 0 && (
-            <Section
-              key={name}
-              name={name}
-              films={films}
-              openFilm={openBand?.list === name ? openBand.film : null}
-              onOpenFilm={(film) => setOpenBand(film === null ? null : { list: name, film })}
-            />
-          )
-        );
+        return films.length > 0 && <Section key={name} name={name} films={films} />;
       })}
       {isLoading ? <ActivityIndicator /> : <Genres />}
     </View>

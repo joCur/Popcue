@@ -1,9 +1,21 @@
 import type { Poster } from "@popcue/contracts";
 import { palettes } from "./theme.ts";
 
-export interface BandColors {
+export interface FilmColors {
   surface: string;
+  // Where the page of a film runs out at the bottom.
+  depth: string;
+  // For titles, numbers and symbols.
   text: string;
+  // For running text, which would tire the eyes in a strong colour.
+  body: string;
+  // For what stands below a title. Readable on the surface, but not on the tint.
+  quiet: string;
+  // Lies on the surface, below buttons and groups.
+  tint: string;
+  // The blue of the app in a shade that stands out from the surface, and the text on it.
+  accent: string;
+  onAccent: string;
 }
 
 // A colour in OKLCH, where the same lightness looks equally bright in every hue.
@@ -69,9 +81,24 @@ function toHex(color: Oklch): string {
 // In radians, like every hue here.
 const yellow = 1.75;
 
+// The usual blue is too close to the medium lightness of many films in the light appearance.
+const accents = {
+  usual: { accent: palettes.light.accent, onAccent: palettes.light["on-accent"] },
+  deep: { accent: "#163c8f", onAccent: "#ffffff" },
+  bright: { accent: "#8fb6ff", onAccent: "#0c0d0e" },
+};
+
+// The opacity follows the colour as two more digits.
+function withOverlays(
+  { text, ...colors }: Omit<FilmColors, "quiet" | "tint" | "accent" | "onAccent">,
+  accent: keyof typeof accents,
+): FilmColors {
+  return { ...colors, text, quiet: `${text}d9`, tint: `${text}14`, ...accents[accent] };
+}
+
 // The poster decides the hue and, within limits, the saturation. The lightness follows fixed rules,
 // so that the text is readable on the colour of any poster.
-export function bandColors(posterColor: string): Record<"light" | "dark", BandColors> {
+export function posterColors(posterColor: string): Record<"light" | "dark", FilmColors> {
   const { lightness, chroma, hue } = toOklch(posterColor);
   const shade = (shadeLightness: number, maxChroma: number) =>
     toHex({ lightness: shadeLightness, chroma: Math.min(chroma, maxChroma), hue });
@@ -79,21 +106,35 @@ export function bandColors(posterColor: string): Record<"light" | "dark", BandCo
   const lightest = 0.92;
   const darkestLight = 0.7 + 0.12 * Math.max(0, Math.cos(hue - yellow)) ** 2;
 
+  // Neither dark nor light text is readable on a medium lightness, so there is none.
+  const isDeep = lightness < 0.52;
+  const [lightSurface, lightText] = isDeep
+    ? [shade(Math.min(lightness, 0.4), 0.13), shade(0.95, 0.03)]
+    : [shade(Math.min(Math.max(lightness, darkestLight), lightest), 0.19), shade(0.22, 0.05)];
+
   return {
-    light:
-      // Neither dark nor light text is readable on a medium lightness, so there is none.
-      lightness < 0.52
-        ? { surface: shade(Math.min(lightness, 0.4), 0.13), text: shade(0.95, 0.03) }
-        : {
-            surface: shade(Math.min(Math.max(lightness, darkestLight), lightest), 0.19),
-            text: shade(0.22, 0.05),
-          },
-    dark: { surface: shade(0.27, 0.07), text: shade(0.86, 0.14) },
+    light: withOverlays(
+      { surface: lightSurface, depth: lightSurface, text: lightText, body: lightText },
+      isDeep ? "bright" : "deep",
+    ),
+    dark: withOverlays(
+      {
+        surface: shade(0.27, 0.07),
+        depth: shade(0.17, 0.04),
+        text: shade(0.86, 0.14),
+        body: palettes.dark.foreground,
+      },
+      "usual",
+    ),
   };
 }
 
+export function neutralColors(appearance: "light" | "dark"): FilmColors {
+  const { surface, background, foreground } = palettes[appearance];
+  return withOverlays({ surface, depth: background, text: foreground, body: foreground }, "usual");
+}
+
 // Neutral for a film without a poster or without a known colour.
-export function filmColors(poster: Poster | null, appearance: "light" | "dark"): BandColors {
-  const { surface, foreground } = palettes[appearance];
-  return poster?.color ? bandColors(poster.color)[appearance] : { surface, text: foreground };
+export function filmColors(poster: Poster | null, appearance: "light" | "dark"): FilmColors {
+  return poster?.color ? posterColors(poster.color)[appearance] : neutralColors(appearance);
 }

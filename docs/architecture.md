@@ -46,8 +46,8 @@ App and server are released separately, and old app versions stay installed. The
 
 - **Film**: identified by its TMDB id and shared by all users, together with its release dates per country. Only films that somebody saved are in the database.
 - **Watchlist entry**: connects one user with one film, at most once, and may carry a lead time of its own.
-- **Settings**: one set per user with country, time zone, language, default lead time (28 days) and the time the country last changed.
-- **Device**: a push token. It belongs to the user who signed in on it last.
+- **Settings**: one set per user with country, time zone, default lead time (28 days) and the time the country last changed.
+- **Device**: a push token and the language of the app on that phone. It belongs to the user who signed in on it last.
 - **Notification**: unique per watchlist entry, kind, country and release date. Its delivery is recorded per device.
 
 Rules:
@@ -72,7 +72,7 @@ Better Auth, part of `apps/api`, handles accounts and sessions under `/api/auth`
 
 A session lasts a year from the last day it was used. The phone app keeps it in the secure storage of the device and the web version in a cookie that scripts cannot read. Signing out removes it from the device and the server.
 
-People delete their account in the settings, after a confirmation. Every table with data of a user refers to `user` with `on delete cascade`, so the database removes it all together, the sessions on other devices included. Before that, the server revokes the app's access at Apple. If Apple cannot be reached or the settings for Apple are missing, nothing is deleted and the app says so, because the refresh token would be lost with the account.
+People delete their account in the settings, after a confirmation. Every table with data of a user refers to `user` with `on delete cascade`, directly or through `session`, so the database removes it all together, the sessions on other devices included. Before that, the server revokes the app's access at Apple. If Apple cannot be reached or the settings for Apple are missing, nothing is deleted and the app says so, because the refresh token would be lost with the account.
 
 Every route of the API needs a session unless it is registered before the check in `app.ts`.
 
@@ -123,6 +123,14 @@ Users choose how early they are reminded: 1, 2, 4, 6 or 8 weeks before the relea
 
 The app asks for permission to show notifications only after the first saved film, never at launch. The system shows its question once and gives no reason, so the app explains first what the notifications are for. As long as they are off, the watchlist says that reminders will not arrive. From there, people get to the question of the system, or to the settings of the phone once the system no longer asks. A browser gets no notifications, so none of this appears there.
 
+## Notifications
+
+`PUT /api/devices/current` registers the phone a request comes from, with its push token and the language of the app there. The registration belongs to the session, so it goes with it when somebody signs out or deletes the account, and the app does not have to ask for that. When another session registers the same token, the phone is theirs from then on, because someone else has signed in on it.
+
+`POST /api/devices/test-notification` sends a notification to all phones of the user, so that they can see whether reminders would arrive. The server answers at once and sends ten seconds later, which leaves time to close the app. What Expo Push refuses is only in the log of the server. A push token never is, because whoever has one can send to the phone.
+
+The server writes the texts of notifications in the language of each phone. They are in `apps/api/src/locales`.
+
 ## External services
 
 - **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server. One request reads a film with its release dates in all countries, its texts in all languages and its trailers in the languages of the app, and the server keeps the answer in memory for an hour. Genres come with TMDB's number and their English name, and the app translates them by the number. A search finds up to 20 films and is kept as long. The server then reads each of them by itself, because the dates in TMDB's search results are those of another country where the requested one has none. The lists on Discover work the same way, and a film whose own date does not belong in a list is left out of it. It also reads each poster once to find its main colour and keeps the colour in memory until it restarts. A film whose poster cannot be read is served without a colour. The list of countries comes from TMDB as well and is kept for an hour.
@@ -160,21 +168,25 @@ The two IDs differ on purpose: Android allows no hyphen and iOS no underscore.
 
 ## Appearance
 
-Only films bring colour. Everything else is neutral, white or nearly black, without rounded corners or shadows. Light and dark follow the device.
+The posters bring the colour. Everything else is neutral, white or nearly black, except for one accent, the blue of the app icon. It marks what somebody can do and what is chosen or saved, and nothing else. Light and dark follow the device.
 
-**Bands.** Every list of films consists of `FilmBand`: a band over the full width in the colour of the poster, with the days left, or the word for today, the title and the date, and the poster at the right edge. No text lies on the poster. Without a number of days, as for a film that has started, the date includes the year. A tap opens the band in place, and only one is open at a time. The open band leads to the page of the film. Every band has a button to save the film, which is filled in the colour of the text once it is saved. Bands grow with the text size of the device. On the watchlist a band is higher the nearer the release is, and the next film is open at the start. Films without a number of days have the lowest bands there, and those that are out have a heading of their own.
+**Cards.** Every list of films consists of `FilmCard`, a rounded card. All cards have the same plan: the whole poster on the left, title and date next to it, and one thing on the right. On the watchlist this is the number of days left, or the word for today, and everywhere else the button to save the film. No text lies on the poster, and a film without one gets a neutral tile of the same size, so that all texts have the same left edge. Without a number of days, as for a film that has started, the date includes the year. Cards are neutral, because colours next to each other would look as if they meant something. Only the large card, which the next film on the watchlist has, is in the colour of its poster. Films that are out have a heading of their own. A tap opens the page of the film. The list leaves what it knows about the film in the query cache, so that the page has its colour and its poster at once. Cards grow with the text size of the device.
 
-**Page of a film.** Its address is `/film/<id>` with the id from TMDB, and it stays the same, because links and notifications lead there. The page opens without an account. Its top has the colours of the film's band, with the poster at the right edge.
+**Page of a film.** Its address is `/film/<id>` with the id from TMDB, and it stays the same, because links and notifications lead there. The page opens without an account. It has the colour of the film from edge to edge and arranges poster, number and date like the large card. A film is removed from the watchlist here.
 
-**Colours of a band.** The server reads the main colour of each poster once and delivers it with the film, so that all devices show the same one. It prefers vivid colours in the middle of the poster, because the largest area is often only the background. `apps/mobile/src/band-colors.ts` turns it into the colours of the band: the poster decides the hue and, within limits, the saturation, and fixed rules in OKLCH decide the lightness. In the light appearance a band is either light with nearly black text or dark with nearly white text, and in the dark appearance it is very dark with text in the colour itself. This keeps the contrast above 4.5:1 for every poster. A film without a poster or without a colour has a neutral band.
+**Colours of a film.** The server reads the main colour of each poster once and delivers it with the film, so that all devices show the same one. It prefers vivid colours in the middle of the poster, because the largest area is often only the background. `apps/mobile/src/film-colors.ts` turns it into the colours of the large card and the page: the poster decides the hue and, within limits, the saturation, and fixed rules in OKLCH decide the lightness. In the light appearance the surface is either light with nearly black text or dark with nearly white text, and in the dark appearance it is very dark with text in the colour itself. This keeps the contrast of every text above 4.5:1 for every poster, also on buttons and in groups. The accent has a darker and a lighter shade for the light appearance, so that a button stands out from every surface by at least 3:1, also from a blue one. A film without a poster or without a colour is neutral.
 
-**Names.** The neutral colours and the typeface are defined once in `apps/mobile/src/theme.ts`. Tailwind and the navigation both read them from there, and components use only their names, such as `bg-surface` or `font-bold`.
+**Shapes and distances.** Screens keep 20 points free at their sides, and cards have 8 between them. Buttons and fields are pills with a height of at least 52. The most important button of a screen has the accent, the others have a tint of what is below them. Notices and groups have the corners of a card.
 
-**Typeface.** Bricolage Grotesque under the SIL Open Font License is bundled with the app in `apps/mobile/assets/fonts`, with one file per weight. The large numbers use its condensed width. A text without one of its families appears in the font of the system, which is right only for the buttons of Apple and Google.
+**System parts.** On iOS the tab bar and the back button are those of the system, and a card grows into the page of its film. `app/(tabs)/_layout.ios.tsx` holds this tab bar, and the other platforms use the one in `_layout.tsx`.
+
+**Names.** The neutral colours, the typeface, the text sizes and the corners are defined once in `apps/mobile/src/theme.ts`. Tailwind and the navigation both read them from there, and components use only their names, such as `bg-surface`, `font-bold`, `text-note` or `rounded-card`.
+
+**Typeface.** Bricolage Grotesque under the SIL Open Font License is bundled with the app in `apps/mobile/assets/fonts`, with one file per weight. Headings, titles of films and numbers use it, the large numbers in its condensed width. All other texts have no family and appear in the font of the system. iOS cuts off letters that are higher than their line, which no browser shows, so a browser test measures this for every text in the typeface.
 
 ## Internationalisation
 
-i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Every user-facing string is a translation key in `apps/mobile/src/locales`. `pnpm check:i18n` fails when a key is missing in any language.
+i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Every user-facing string is a translation key in `apps/mobile/src/locales`, or in `apps/api/src/locales` for the text of a notification, which the server writes. `pnpm check:i18n` fails when a key is missing in any language.
 
 ## Testing
 
@@ -193,7 +205,7 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 | Unit       | Vitest                         | Pure logic with real branching                                          |
 
 - Only TMDB, YouTube, Apple, Expo Push and the clock are replaced. No test touches the network.
-- The API is created by a function that receives its dependencies, the clock included. Server code never reads the time in any other way. Better Auth reads the clock itself, so tests about the age of a session set the system time.
+- The API is created by a function that receives its dependencies, the clock included. Server code never reads the time or waits in any other way. Better Auth reads the clock itself, so tests about the age of a session set the system time.
 - Each API test file works in a freshly migrated database of its own.
 - The TMDB fixtures have the format of real responses and invented films, because TMDB's terms allow keeping its data for six months at most and a repository keeps everything. They contain no token.
 - Tests create sessions directly and never sign in through Apple or Google.
@@ -201,6 +213,6 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server and adds invented films whose dates move with the current day. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. In an Android emulator and in the iOS Simulator, Maestro switches between the tabs without a server. With one, it searches for a film and opens its page, chooses a country, takes it into an account, saves a film, declines notifications, changes the lead time of the film and removes it, signs in with the development sign-in and deletes the account. Both platforms run the same flows.
+Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server and adds invented films whose dates move with the current day. Film cards are tested on a page of their own in `apps/mobile/test/film-cards`, which shows the films in its address and is not part of the app. On Android, Maestro switches between the tabs without a server. With one, it searches for a film and opens its page, chooses a country, takes it into an account, saves a film, declines notifications, changes the lead time of the film and removes it, signs in with the development sign-in and deletes the account.
 
-CI runs type check, Biome, unit and API tests, the build of the web version, the browser tests, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`. The Maestro flows take too long for every pull request. They run only on the pull request of a release and when somebody starts the workflow by hand.
+CI runs type check, Biome, unit and API tests, the build of the web version, the browser tests, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`. The Maestro flows run the same way in the iOS Simulator as on Android. Because they take too long for every pull request, they run only on the pull request of a release and when somebody starts the workflow by hand.

@@ -19,7 +19,6 @@ test("a film from the search opens on a page of its own with its details", async
   await page.goto("/discover");
   await page.getByTestId("search-film").fill("lighthouse");
   await page.getByTestId(`film-${english.id}`).click();
-  await page.getByTestId(`film-${english.id}-link`).click();
 
   await expect(page).toHaveURL(`/film/${english.id}`);
   await expect(page.getByTestId("film-title")).toHaveText(english.title);
@@ -27,6 +26,35 @@ test("a film from the search opens on a page of its own with its details", async
   await expect(page.getByTestId("film-release-date")).toContainText("2027");
   await expect(page.getByTestId("film-facts")).toContainText(String(english.runtime));
   await expect(page.getByTestId("film-description")).toHaveText(english.overview);
+});
+
+test("poster, number and release date share the same edges, all in the colour of the film", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Before the release, so that there is a number of days.
+  await page.clock.setFixedTime(new Date("2027-01-10T12:00:00"));
+  await page.goto(`/film/${english.id}`);
+  const measure = async (testID: string) => {
+    const box = await page.getByTestId(testID).boundingBox();
+    if (!box) {
+      throw new Error(`${testID} is not on the page`);
+    }
+    return { ...box, bottom: box.y + box.height };
+  };
+  await expect(page.getByTestId("film-days")).toHaveText("33");
+
+  const [poster, days, release, title] = await Promise.all(
+    ["film-poster", "film-days", "film-release-date", "film-title"].map(measure),
+  );
+  if (!poster || !days || !release || !title) {
+    throw new Error("Not everything could be measured");
+  }
+  // A fifth of the line above the digits is empty.
+  expect(Math.abs(days.y + days.height / 5 - poster.y)).toBeLessThan(2);
+  expect(Math.abs(release.bottom - poster.bottom)).toBeLessThan(2);
+  expect(release.x).toBe(days.x);
+  expect(title.x).toBe(poster.x);
 });
 
 test("a film without a date in the country says so", async ({ page }) => {

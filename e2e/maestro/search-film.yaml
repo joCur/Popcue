@@ -23,11 +23,9 @@ appId: ${APP_ID}
 - assertVisible:
     id: film-9000004
     text: The Paper Harbour.*1988.*
-- tapOn:
-    id: film-9000004
 - takeScreenshot: film-search
 - tapOn:
-    id: film-9000004-link
+    id: film-9000004
 - assertVisible:
     id: film-title
     text: The Paper Harbour

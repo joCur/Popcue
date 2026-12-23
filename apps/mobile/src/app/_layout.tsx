@@ -25,12 +25,7 @@ focusManager.setEventListener((setFocused) => {
   return () => subscription.remove();
 });
 
-const navigationFonts = {
-  regular: { fontFamily: fontFamilies.medium, fontWeight: "normal" },
-  medium: { fontFamily: fontFamilies.medium, fontWeight: "normal" },
-  bold: { fontFamily: fontFamilies.bold, fontWeight: "normal" },
-  heavy: { fontFamily: fontFamilies.bold, fontWeight: "normal" },
-} as const;
+const titleFont = { fontFamily: fontFamilies.bold, fontWeight: "normal" } as const;
 
 export default function RootLayout() {
   const { t } = useTranslation();
@@ -57,7 +52,7 @@ export default function RootLayout() {
             text: palette.foreground,
             border: palette.border,
           },
-          fonts: navigationFonts,
+          fonts: { ...base.fonts, bold: titleFont, heavy: titleFont },
         }}
       >
         <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />

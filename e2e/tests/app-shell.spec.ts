@@ -75,8 +75,8 @@ test("a notice shows while the API is unreachable and goes away once it answers"
   await expect(page.getByTestId("connection-notice")).toBeHidden({ timeout: 15_000 });
 });
 
-test("the app states the released version", async ({ page }) => {
-  await page.goto("/");
+test("the settings state the released version", async ({ page }) => {
+  await page.goto("/settings");
 
   await expect(page.getByTestId("app-version")).toContainText(rootManifest.version);
 });

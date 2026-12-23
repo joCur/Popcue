@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { createDatabase, film, settings, watchlistEntry } from "@popcue/db";
+import { createDatabase, settings, watchlistEntry } from "@popcue/db";
 import { tmdbFilms } from "@popcue/movies/fixtures";
 import { signInToNewAccount } from "../new-account.ts";
 import { databaseUrl } from "../playwright.config.ts";
@@ -18,25 +18,6 @@ async function chooseDefault(page: Page, days: number) {
   );
   await page.getByTestId(`default-lead-time-${days}`).click();
   await answer;
-}
-
-// Has a day in the United States only, and nobody else has saved the film.
-async function saveFilm(
-  userId: string,
-  { id, daysLeft, leadTimeDays }: { id: number; daysLeft: number; leadTimeDays: number | null },
-) {
-  const date = new Date(Date.now() + daysLeft * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const stored = {
-    titles: { en: `Film ${id}` },
-    releases: { US: [{ type: "theatrical" as const, date }] },
-    updatedAt: new Date(),
-  };
-  // An earlier run in the same database leaves the film with the day of back then.
-  await db
-    .insert(film)
-    .values({ id, ...stored })
-    .onConflictDoUpdate({ target: film.id, set: stored });
-  await db.insert(watchlistEntry).values({ userId, filmId: id, savedAt: new Date(), leadTimeDays });
 }
 
 test("a new account has a default of four weeks, which can be changed", async ({
@@ -97,26 +78,21 @@ test("another default moves the reminders of the films without a lead time of th
   baseURL,
 }) => {
   const userId = await signInToNewAccount(db, context, baseURL);
-  await saveFilm(userId, { id: 9100031, daysLeft: 40, leadTimeDays: null });
-  await saveFilm(userId, { id: 9100032, daysLeft: 45, leadTimeDays: 14 });
+  // Without a date there, the films never count as started, whenever this test runs.
+  await db.insert(settings).values({ userId, country: "BR", countryChangedAt: new Date() });
+  await db.insert(watchlistEntry).values([
+    { userId, filmId: french.id, savedAt: new Date() },
+    { userId, filmId: english.id, savedAt: new Date(), leadTimeDays: 7 },
+  ]);
   const readReminder = async (id: number) => {
-    const band = page.getByTestId(`film-${id}`);
-    if ((await band.getAttribute("aria-expanded")) === "false") {
-      await band.click();
-    }
-    await expect(page.getByTestId(`film-${id}-date`)).toBeVisible();
-    await expect(band).toHaveAttribute("aria-expanded", "true");
-    return page.getByTestId(`film-${id}-reminder`);
+    await page.goto(`/film/${id}`);
+    return page.getByTestId("film-reminder-time");
   };
+  await expect(await readReminder(french.id)).toContainText("4");
+  await expect(await readReminder(english.id)).toContainText("1");
 
-  await page.goto("/");
-  await expect(await readReminder(9100031)).toBeVisible();
-  const own = await (await readReminder(9100032)).textContent();
-
-  // Eight weeks before the release have passed for both.
   await chooseDefault(page, 56);
-  await page.goto("/");
 
-  await expect(await readReminder(9100032)).toHaveText(own ?? "");
-  await expect(await readReminder(9100031)).toHaveCount(0);
+  await expect(await readReminder(french.id)).toContainText("8");
+  await expect(await readReminder(english.id)).toContainText("1");
 });

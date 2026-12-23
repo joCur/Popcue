@@ -9,6 +9,8 @@ export const languageSchema = z.string().regex(/^[a-z]{2}$/);
 // The languages the app speaks.
 export const appLanguages = ["en", "de"] as const;
 
+export type AppLanguage = (typeof appLanguages)[number];
+
 export const countriesRequestSchema = z.object({ language: languageSchema });
 
 const countrySchema = z.object({
