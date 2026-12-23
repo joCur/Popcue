@@ -38,14 +38,15 @@ Then start `pnpm dev:mobile` and open the app. A phone does not reach `localhost
 
 ### TestFlight
 
-The build profile `production` in `apps/mobile/eas.json` contains the address of the server, and EAS counts the build numbers. Building needs access to the Expo project and to the Apple team. Deploy the server of the same version first. Then check out the release tag, run `pnpm install` and, in `apps/mobile`:
+Every release starts the workflow "TestFlight", which builds the iPhone app at Expo and uploads it. Deploy the server of the same version right after the release: the workflow waits for it for up to three hours before it builds. If the workflow fails, run its failed job again on GitHub.
+
+The build profile `production` in `apps/mobile/eas.json` contains the address of the server, and EAS counts the build numbers. The certificate, the provisioning profile and the key for the upload are stored at Expo. The workflow never changes them. When the app gets a new capability, or when the profile expires, the account holder of the Apple team renews it in `apps/mobile`:
 
 ```sh
-npx eas-cli build --platform ios --profile production
-npx eas-cli submit --platform ios --profile production --latest --no-auto-testflight-setup
+npx eas-cli credentials:configure-build --platform ios --profile production
 ```
 
-Without the last option, eas-cli creates a group of testers and invites every admin of the Apple team.
+Keep at least one group of testers in TestFlight. Without any, EAS CLI creates one and invites every admin of the Apple team.
 
 ### Signing in with Apple and Google
 

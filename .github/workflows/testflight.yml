@@ -1,0 +1,42 @@
+name: TestFlight
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+
+jobs:
+  build:
+    name: Build and upload
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # People get the app as soon as Apple has processed it, and it may need what the server learned
+      # in the same release.
+      - name: Wait until the server runs this version
+        timeout-minutes: 180
+        run: |
+          version=$(jq --raw-output .version package.json)
+          server=$(jq --raw-output .build.production.env.EXPO_PUBLIC_API_URL apps/mobile/eas.json)
+          until curl --fail --silent --show-error --max-time 10 "$server/api/health" | jq --exit-status --arg version "$version" '.version == $version'; do
+            echo "$server does not run $version yet."
+            sleep 30
+          done
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm dlx eas-cli@28.5.0 build --platform ios --profile production --non-interactive --freeze-credentials --auto-submit
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          # EAS CLI would switch off every capability at Apple that the app does not use yet, and
+          # that makes the provisioning profile invalid.
+          EXPO_NO_CAPABILITY_SYNC: 1
