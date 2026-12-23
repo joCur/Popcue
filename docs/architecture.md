@@ -118,7 +118,7 @@ Someone who is signed out and taps save comes to the sign-in, whose address name
 
 ## Releases
 
-Release Please keeps one version for the whole repository. As soon as `main` holds an unreleased feature or fix, a release pull request with the next version and its changelog is open. Merging it creates the tag and publishes the server image as `ghcr.io/jocur/popcue`, tagged with the version and `latest`. The release also starts the workflow that builds the iPhone app from the same tag and uploads it to TestFlight. It waits until the server runs the released version, because people get the app without further steps. `CONTRIBUTING.md` describes what to do.
+Release Please keeps one version for the whole repository. As soon as `main` holds an unreleased feature or fix, a release pull request with the next version and its changelog is open. It is merged once the app has passed its tests on Android, which other pull requests skip. Merging it creates the tag and publishes the server image as `ghcr.io/jocur/popcue`, tagged with the version and `latest`. The release also starts the workflow that builds the iPhone app from the same tag and uploads it to TestFlight. It waits until the server runs the released version, because people get the app without further steps. `CONTRIBUTING.md` describes what to do.
 
 The version is in the root `package.json`. Release Please writes it to those of `apps/api` and `apps/mobile` as well, where the server and Expo read it. The versions of the other packages have no meaning. Before 1.0.0, a breaking change raises the second number.
 
@@ -165,7 +165,7 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 
 | Level      | Tool                           | Covers                                                                  |
 | ---------- | ------------------------------ | ----------------------------------------------------------------------- |
-| End to end | Playwright, Maestro            | Core user flows on the web and short flows on Android and iOS           |
+| End to end | Playwright, Maestro            | Core user flows on the web and short flows on Android                   |
 | API        | Vitest against real PostgreSQL | Each acceptance criterion at the HTTP boundary; isolation between users |
 | Unit       | Vitest                         | Pure logic with real branching                                          |
 
@@ -178,6 +178,6 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. In an Android emulator and in the iOS Simulator, Maestro switches between the tabs without a server. With one, it searches for a film and opens its page, chooses a country, takes it into an account, saves and removes a film, signs in with the development sign-in and deletes the account. Both platforms run the same flows.
+Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. On Android, Maestro switches between the tabs without a server. With one, it searches for a film and opens its page, chooses a country, takes it into an account, saves and removes a film, signs in with the development sign-in and deletes the account.
 
-CI runs type check, Biome, unit and API tests, the build of the web version, the end-to-end tests on all three platforms, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`.
+CI runs type check, Biome, unit and API tests, the build of the web version, the browser tests, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`. The Maestro flows take too long for every pull request. They run only on the pull request of a release and when somebody starts the workflow by hand.
