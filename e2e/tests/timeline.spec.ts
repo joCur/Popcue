@@ -58,6 +58,37 @@ test("the films to come stand by week and day, up to the last one", async ({ pag
   expect(inWeeks).toEqual(shown);
 });
 
+test("the timeline goes on when the screen is measured only after the first films are there", async ({
+  page,
+}) => {
+  // React Native for the web handles a new size in a timer. Here, all of them wait for the test.
+  await page.addInitScript(() => {
+    const { ResizeObserver: Observer, setTimeout: startTimer } = window;
+    const waiting: TimerHandler[] = [];
+    window.ResizeObserver = class extends Observer {
+      constructor(onResize: ResizeObserverCallback) {
+        super((entries, observer) => {
+          window.setTimeout = ((handler: TimerHandler) =>
+            waiting.push(handler)) as typeof window.setTimeout;
+          onResize(entries, observer);
+          window.setTimeout = startTimer;
+        });
+      }
+    };
+    window.addEventListener("measure", () => {
+      for (const handler of waiting.splice(0)) {
+        startTimer(handler);
+      }
+    });
+  });
+  await page.goto("/soon");
+  await expect(days(page)).toHaveCount(1);
+
+  await page.evaluate(() => window.dispatchEvent(new Event("measure")));
+
+  await expect(days(page).nth(1)).toBeVisible();
+});
+
 test("popular films are large, and the others are behind a line that says how many there are", async ({
   page,
 }) => {
