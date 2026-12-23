@@ -37,8 +37,12 @@ export function TabScreen({
       bar={
         // The system looks for the scrolled content in the first view of a tab. The index puts the bar
         // behind it in that order, and on top of it on the screen.
-        <View className="z-10 bg-background" style={{ paddingTop: Math.max(top, minTopSpace) }}>
-          <View className="w-full max-w-2xl flex-row items-center justify-between gap-3 self-center px-5 py-2">
+        <View className="z-10 bg-background">
+          <View
+            className="w-full max-w-2xl flex-row items-center justify-between gap-3 self-center px-5 pb-2"
+            // Not on the view around it: phones take 100% there without the padding, browsers with it.
+            style={{ paddingTop: Math.max(top, minTopSpace) + 8 }}
+          >
             <Text
               role="heading"
               testID={`${testID}-title`}
