@@ -1,0 +1,52 @@
+name: Trailer probe
+
+on:
+  push:
+    branches: [claude/project-thread-29e5cn]
+    paths: [probe/**, .github/workflows/probe.yml]
+
+permissions:
+  contents: read
+
+env:
+  MAESTRO_CLI_NO_ANALYTICS: "1"
+  MAESTRO_VERSION: 2.14.0
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_API_URL: http://localhost:3000
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          simulator=$(xcrun simctl create Popcue "iPhone 17")
+          xcrun simctl boot "$simulator"
+          echo "SIMULATOR=$simulator" >> "$GITHUB_ENV"
+      - working-directory: apps/mobile
+        run: |
+          pnpm exec expo prebuild --platform ios --no-install
+          pod install --project-directory=ios
+      - working-directory: apps/mobile/ios
+        run: |
+          xcodebuild -quiet -workspace Popcue.xcworkspace -scheme Popcue -configuration Release \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64
+      - run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - run: |
+          xcrun simctl bootstatus "$SIMULATOR"
+          xcrun simctl install "$SIMULATOR" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/Popcue.app
+          nohup node probe/server.mjs > server.log 2>&1 &
+          maestro test --test-output-dir out -e APP_ID=it.lets-watch.popcue probe/open.yaml
+          maestro test --test-output-dir out -e APP_ID=it.lets-watch.popcue probe/link.yaml || true
+          maestro test --test-output-dir out -e APP_ID=it.lets-watch.popcue probe/landscape.yaml || true
+      - if: always()
+        run: bash probe/print.sh out; tail -20 server.log
