@@ -16,8 +16,12 @@ import { api, checkAnswer, readJson } from "./api.ts";
 import { authClient, personalRequest } from "./auth.ts";
 import { type FilmRequest, useFilmRequest } from "./film.ts";
 
+export type ScreenPoint = { x: number; y: number };
+
 export type WatchlistChange =
-  | { action: "save" | "restore"; id: number }
+  // Where on the screen somebody tapped to save the film.
+  | { action: "save"; id: number; from?: ScreenPoint | undefined }
+  | { action: "restore"; id: number }
   | { action: "remove"; id: number; title: string }
   // Null makes the film follow the default lead time.
   | { action: "setLeadTime"; id: number; leadTimeDays: LeadTime | null };
@@ -110,13 +114,13 @@ export function useSavedFilms() {
 
   return {
     isSaved: (id: number) => savedIds.has(id),
-    toggleSaved: ({ id, title }: Pick<ListedFilm, "id" | "title">) => {
+    toggleSaved: ({ id, title }: Pick<ListedFilm, "id" | "title">, from?: ScreenPoint) => {
       if (!session) {
         router.push({ pathname: "/sign-in", params: { save: id } });
       } else if (savedIds.has(id)) {
         changeWatchlist({ action: "remove", id, title });
       } else {
-        changeWatchlist({ action: "save", id });
+        changeWatchlist({ action: "save", id, from });
       }
     },
   };

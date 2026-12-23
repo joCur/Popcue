@@ -1,9 +1,13 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAskForNotifications, useNotificationPermission } from "../notifications.ts";
 import { useWatchlist, useWatchlistChanges } from "../watchlist.ts";
 import { Button } from "./button.tsx";
+
+// The popcorn for the saved film needs this long to land in its bucket.
+const celebrationMs = 1_500;
 
 // Explains after the first saved film what the notifications are for. The system asks for permission
 // only once, and its question does not say why.
@@ -14,10 +18,22 @@ export function NotificationRequest() {
   const { data: films } = useWatchlist();
   const { data: permission } = useNotificationPermission();
   const { mutate: askForNotifications, isIdle } = useAskForNotifications();
+  const [isCelebrated, setIsCelebrated] = useState(false);
 
   const isFirstFilmSaved =
     latest?.status === "success" && latest.variables?.action === "save" && films?.length === 1;
-  if (!isFirstFilmSaved || permission !== "askable" || !isIdle) {
+  useEffect(() => {
+    if (!isFirstFilmSaved) {
+      return;
+    }
+    const timer = setTimeout(() => setIsCelebrated(true), celebrationMs);
+    return () => {
+      clearTimeout(timer);
+      setIsCelebrated(false);
+    };
+  }, [isFirstFilmSaved]);
+
+  if (!isFirstFilmSaved || !isCelebrated || permission !== "askable" || !isIdle) {
     return null;
   }
   // Declining is left to the question of the system, so that there are not two of them.

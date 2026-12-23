@@ -101,7 +101,7 @@ export function FilmHero({
           title={title}
           isSaved={isSaved(id)}
           colors={colors}
-          onPress={() => toggleSaved({ id, title })}
+          onPress={(from) => toggleSaved({ id, title }, from)}
         />
         {trailer && (
           <FilmButton

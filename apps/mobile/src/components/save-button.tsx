@@ -1,7 +1,8 @@
 import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { type GestureResponderEvent, Pressable } from "react-native";
 import type { FilmColors } from "../film-colors.ts";
+import type { ScreenPoint } from "../watchlist.ts";
 import { FilmButton } from "./film-button.tsx";
 
 export const compactSaveButtonSize = 44;
@@ -21,7 +22,7 @@ export function SaveButton({
   isCompact?: boolean;
   colors: FilmColors;
   testID: string;
-  onPress: () => void;
+  onPress: (at?: ScreenPoint) => void;
 }) {
   const { t } = useTranslation();
   const label = t(isSaved ? "film.saved" : "film.save");
@@ -33,7 +34,9 @@ export function SaveButton({
     testID,
     "aria-checked": isSaved,
     "aria-label": `${label}, ${title}`,
-    onPress,
+    onPress: ({ nativeEvent: { pageX, pageY } }: GestureResponderEvent) =>
+      // A keyboard taps nowhere.
+      onPress(pageX || pageY ? { x: pageX, y: pageY } : undefined),
   } as const;
 
   if (!isCompact) {

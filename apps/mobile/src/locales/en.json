@@ -9,6 +9,7 @@
     "empty": "Save films and see here when they open, the next one first.",
     "findFilms": "Discover films",
     "out": "Out now",
+    "saved": "You'll find the film on your watchlist.",
     "removed": "“{{title}}” is no longer on your watchlist.",
     "undo": "Undo",
     "saveFailed": "The film couldn't be saved.",
