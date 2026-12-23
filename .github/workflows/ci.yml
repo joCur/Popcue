@@ -204,12 +204,13 @@ jobs:
 
   ios:
     name: iPhone app
-    runs-on: macos-26
+    # Macs with Apple chips are often all in use, and GitHub cancels a job that has waited 15 minutes for one.
+    runs-on: macos-26-intel
     env:
       # The simulator shares the network of this machine.
       EXPO_PUBLIC_API_URL: http://localhost:3000
       PUBLIC_URL: http://localhost:3000
-      DATABASE_URL: postgres://runner@localhost:5432/postgres
+      DATABASE_URL: postgres://postgres@localhost:5432/postgres
       # Makes the app offer Google. Nothing signs in with it here.
       GOOGLE_CLIENT_ID: only-for-ci
       GOOGLE_CLIENT_SECRET: only-for-ci
@@ -230,6 +231,15 @@ jobs:
         run: |
           echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           echo "DEVELOPMENT_SIGN_IN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      # Runners with macOS have no service containers, and Homebrew has no build of PostgreSQL for Intel.
+      - name: Start PostgreSQL
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/postgres.dmg" \
+            "https://github.com/PostgresApp/PostgresApp/releases/download/v2.9.7/Postgres-2.9.7-18.dmg"
+          hdiutil attach "$RUNNER_TEMP/postgres.dmg" -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/postgres"
+          bin="$RUNNER_TEMP/postgres/Postgres.app/Contents/Versions/18/bin"
+          "$bin/initdb" --pgdata "$RUNNER_TEMP/database" --username postgres --auth trust
+          "$bin/pg_ctl" start --wait --pgdata "$RUNNER_TEMP/database" --log "$RUNNER_TEMP/postgresql.log"
       # It finishes starting while the app is built.
       - name: Start a simulator
         run: |
@@ -245,19 +255,13 @@ jobs:
         working-directory: apps/mobile/ios
         run: |
           xcodebuild -quiet -workspace Popcue.xcworkspace -scheme Popcue -configuration Release \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS="$(uname -m)"
       - name: Install Maestro
         run: |
           curl --fail --silent --show-error --location --output "$RUNNER_TEMP/maestro.zip" \
             "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
-      # Runners with macOS have no service containers.
-      - name: Start PostgreSQL
-        run: |
-          brew install postgresql@18
-          "$(brew --prefix postgresql@18)/bin/pg_ctl" start --wait \
-            --pgdata "$(brew --prefix)/var/postgresql@18" --log "$RUNNER_TEMP/postgresql.log"
       # The flows run in the same order as on Android.
       - name: Drive the app in the simulator
         run: |
