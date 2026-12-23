@@ -4,7 +4,7 @@ import {
   type WatchlistResponse,
   watchlistUpdateSchema,
 } from "@popcue/contracts";
-import { calendarDay, findPastStart, findReleaseDate } from "@popcue/core";
+import { calendarDay, countsAsSavedSince, findReleaseDate, findStart } from "@popcue/core";
 import {
   and,
   type Database,
@@ -67,20 +67,6 @@ function updateReturns(
   };
 }
 
-// Returns the day a film started for a user, or null while they are waiting for it.
-function findStart(
-  { releases, returnKnownSince }: Pick<StoredFilm, "releases" | "returnKnownSince">,
-  { country, timeZone, since }: { country: string; timeZone: string; since: Date },
-  time: Date,
-): string | null {
-  const returnKnown = returnKnownSince[country];
-  return findPastStart(releases[country] ?? [], {
-    today: calendarDay(time, timeZone),
-    savedOn: calendarDay(since, timeZone),
-    hadStarted: returnKnown !== undefined && since < new Date(returnKnown),
-  });
-}
-
 // Orders calendar days, with a missing one last.
 function compareDays(a: string | null, b: string | null): number {
   if (a === b) {
@@ -123,8 +109,7 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
         {
           films: saved
             .map(({ film: { id, titles, poster, ...dates }, savedAt, leadTimeDays, movedAt }) => {
-              // After a change of country, every film counts as if it had just been saved.
-              const since = movedAt && movedAt > savedAt ? movedAt : savedAt;
+              const since = countsAsSavedSince(savedAt, movedAt);
               const startedOn = country
                 ? findStart(dates, { country, timeZone, since }, time)
                 : null;
