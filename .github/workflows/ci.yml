@@ -214,7 +214,12 @@ jobs:
     if: startsWith(github.head_ref, 'release-please--') || github.event_name == 'workflow_dispatch'
     # Has the newest iOS. GitHub cancels a job that has waited 15 minutes for a free machine.
     runs-on: xcode-27
+    permissions:
+      contents: read
+      # Reads the builds that other runs have stored.
+      actions: read
     env:
+      APP: apps/mobile/ios/build/Build/Products/Release-iphonesimulator/Popcue.app
       # The simulator shares the network of this machine.
       EXPO_PUBLIC_API_URL: http://localhost:3000
       PUBLIC_URL: http://localhost:3000
@@ -252,22 +257,68 @@ jobs:
           node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts &
           curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
           kill $!
-      # It finishes starting while the app is built.
+      # It goes on starting while the app is built.
       - name: Start a simulator
         run: |
           simulator=$(xcrun simctl create Popcue "iPhone 17")
           xcrun simctl boot "$simulator"
           echo "SIMULATOR=$simulator" >> "$GITHUB_ENV"
+      # Compiling takes most of the time, and its result stays the same until a native package, the configuration of
+      # the app or Xcode changes.
+      - name: Look for a build with the same native parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          native=$(cd apps/mobile && pnpm exec fingerprint fingerprint:generate --platform ios | jq --exit-status --raw-output .hash)
+          xcode=$(xcodebuild -version | awk '/Build version/ { print $3 }')
+          artifact="iphone-app-$native-$xcode"
+          # A fork can store something else under the same name.
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$artifact&per_page=100" --jq '
+            [.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | first | .workflow_run.id // empty')
+          echo "Build of run: ${run:-none}"
+          echo "APP_ARTIFACT=$artifact" >> "$GITHUB_ENV"
+          echo "APP_RUN=$run" >> "$GITHUB_ENV"
       - name: Generate the iOS project
+        if: env.APP_RUN == ''
         working-directory: apps/mobile
         run: |
           pnpm exec expo prebuild --platform ios --no-install
           pod install --project-directory=ios
       - name: Build the app
+        if: env.APP_RUN == ''
         working-directory: apps/mobile/ios
         run: |
           xcodebuild -quiet -workspace Popcue.xcworkspace -scheme Popcue -configuration Release \
             -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64
+      # Keeps the permission to execute the app, which an artifact loses otherwise.
+      - name: Pack the build
+        if: env.APP_RUN == ''
+        run: tar --create --gzip --file "$RUNNER_TEMP/Popcue.tar.gz" "$APP"
+      - uses: actions/upload-artifact@v7
+        if: env.APP_RUN == ''
+        with:
+          name: ${{ env.APP_ARTIFACT }}
+          path: ${{ runner.temp }}/Popcue.tar.gz
+      - uses: actions/download-artifact@v8
+        if: env.APP_RUN != ''
+        with:
+          name: ${{ env.APP_ARTIFACT }}
+          path: ${{ runner.temp }}
+          run-id: ${{ env.APP_RUN }}
+          github-token: ${{ github.token }}
+      - name: Put the current JavaScript into the build
+        if: env.APP_RUN != ''
+        env:
+          NODE_ENV: production
+        run: |
+          tar --extract --gzip --file "$RUNNER_TEMP/Popcue.tar.gz"
+          app="$PWD/$APP"
+          rm -r "$app/main.jsbundle" "$app/assets"
+          cd apps/mobile
+          pnpm exec expo export:embed --platform ios --dev false --bytecode \
+            --entry-file "$(node -p "require.resolve('expo-router/entry')")" \
+            --bundle-output "$app/main.jsbundle" --assets-dest "$app"
       - name: Install Maestro
         run: |
           curl --fail --silent --show-error --location --output "$RUNNER_TEMP/maestro.zip" \
@@ -280,7 +331,8 @@ jobs:
         timeout-minutes: 30
         run: |
           mkdir -p maestro-output
-          xcrun simctl install "$SIMULATOR" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/Popcue.app
+          xcrun simctl bootstatus "$SIMULATOR"
+          xcrun simctl install "$SIMULATOR" "$APP"
           maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue e2e/maestro/switch-tabs.yaml
           nohup node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts > maestro-output/server.log 2>&1 &
           curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
