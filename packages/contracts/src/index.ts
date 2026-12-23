@@ -9,20 +9,29 @@ export {
   countryCodeSchema,
 } from "./country.ts";
 export {
+  anticipatedFilmsRequestSchema,
   type FilmError,
+  type FilmListResponse,
   type FilmResponse,
   type FilmSearchResponse,
   type FoundFilm,
   filmErrorSchema,
+  filmListResponseSchema,
   filmRequestSchema,
   filmResponseSchema,
   filmSearchRequestSchema,
   filmSearchResponseSchema,
   type Genre,
+  type GenresResponse,
+  genresRequestSchema,
+  genresResponseSchema,
   type ListedFilm,
   minSearchLength,
   type Release,
   type ReleaseType,
+  recentFilmsRequestSchema,
+  trendingFilmsRequestSchema,
+  upcomingFilmsRequestSchema,
 } from "./film.ts";
 export { type HealthResponse, healthResponseSchema } from "./health.ts";
 export { initialLeadTime, type LeadTime, leadTimes } from "./lead-time.ts";

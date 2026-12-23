@@ -1,6 +1,12 @@
 import { appLanguages, countryCodeSchema, type ReleaseType } from "@popcue/contracts";
 import { z } from "zod";
-import { type Film, type FilmPoster, type FilmSource, FilmSourceError } from "./film-source.ts";
+import {
+  type Film,
+  type FilmPage,
+  type FilmPoster,
+  type FilmSource,
+  FilmSourceError,
+} from "./film-source.ts";
 import { findMainColor } from "./poster-color.ts";
 
 const apiUrl = "https://api.themoviedb.org";
@@ -24,6 +30,8 @@ const releaseTypes: Record<1 | 2 | 3 | 4 | 5 | 6, ReleaseType> = {
   6: "tv",
 };
 
+const genreSchema = z.object({ id: z.number().int(), name: z.string().min(1) });
+
 // Only the fields the mapping reads, so that additions on TMDB's side do not break it.
 const filmSchema = z.object({
   id: z.number().int(),
@@ -36,7 +44,7 @@ const filmSchema = z.object({
   // In minutes, and 0 while it is not known.
   runtime: z.number().int().nonnegative().nullable(),
   // Named in the requested language.
-  genres: z.array(z.object({ id: z.number().int(), name: z.string().min(1) })),
+  genres: z.array(genreSchema),
   // The first one in any country, and empty while none is known.
   release_date: z.union([z.iso.date(), z.literal("")]),
   release_dates: z.object({
@@ -80,6 +88,10 @@ type TmdbFilm = z.infer<typeof filmSchema>;
 // The release date next to each film is left out on purpose. Without a release in the requested
 // country, TMDB fills in the one of another country and does not say so.
 const searchSchema = z.object({ results: z.array(z.object({ id: z.number().int() })) });
+
+const filmPageSchema = searchSchema.extend({ total_pages: z.number().int().nonnegative() });
+
+const genresSchema = z.object({ genres: z.array(genreSchema) });
 
 const countriesSchema = z.array(
   z.object({
@@ -242,6 +254,19 @@ export function createTmdbSource({
     return data;
   }
 
+  async function readFilmPage(
+    path: string,
+    parameters: Record<string, string>,
+    page: number,
+  ): Promise<FilmPage> {
+    const { results, total_pages: pages } = await readExisting(
+      path,
+      { ...parameters, page: String(page) },
+      filmPageSchema,
+    );
+    return { ids: results.map(({ id }) => id), nextPage: page < pages ? page + 1 : null };
+  }
+
   return {
     async fetchFilm(id) {
       const signal = AbortSignal.timeout(timeoutMs);
@@ -277,6 +302,36 @@ export function createTmdbSource({
         searchSchema,
       );
       return results.map(({ id }) => id);
+    },
+
+    listCinemaStarts({ country, from, until, genre }, page) {
+      return readFilmPage(
+        "/3/discover/movie",
+        {
+          region: country,
+          // Limited and theatrical.
+          with_release_type: "2|3",
+          "release_date.gte": from,
+          ...(until !== null && { "release_date.lte": until }),
+          ...(genre !== null && { with_genres: String(genre) }),
+          sort_by: "popularity.desc",
+          include_adult: "false",
+        },
+        page,
+      );
+    },
+
+    listTrendingFilms(page) {
+      return readFilmPage("/3/trending/movie/week", {}, page);
+    },
+
+    async fetchGenres() {
+      const { genres } = await readExisting(
+        "/3/genre/movie/list",
+        { language: "en" },
+        genresSchema,
+      );
+      return genres;
     },
 
     async fetchCountries(language) {

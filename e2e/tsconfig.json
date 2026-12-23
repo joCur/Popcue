@@ -4,5 +4,5 @@
     "lib": ["es2024", "dom"],
     "types": ["node"]
   },
-  "include": ["tests", "playwright.config.ts", "tmdb-stand-in.ts"]
+  "include": ["tests", "playwright.config.ts", "invented-films.ts", "tmdb-stand-in.ts"]
 }
