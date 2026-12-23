@@ -68,6 +68,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           {/* The title of the film is part of the screen, so the bar above it stays empty. */}
           <Stack.Screen name="film/[id]" options={{ title: "" }} />
+          <Stack.Screen name="seen" options={{ title: t("seen.title") }} />
           <Stack.Screen name="settings" options={{ title: t("settings.title") }} />
           <Stack.Screen name="country" options={{ title: t("country.title") }} />
           <Stack.Screen name="sign-in" options={{ title: t("signIn.action") }} />

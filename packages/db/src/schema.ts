@@ -149,6 +149,8 @@ export const watchlistEntry = pgTable(
     savedAt: timestamp("saved_at", { withTimezone: true }).notNull(),
     // Null while the film follows the lead time in the settings.
     leadTimeDays: integer("lead_time_days"),
+    // Set for a film the user has seen, which is no longer on the watchlist.
+    seenAt: timestamp("seen_at", { withTimezone: true }),
     // Set while the entry is removed but can still be restored with everything that belongs to it.
     removedAt: timestamp("removed_at", { withTimezone: true }),
   },

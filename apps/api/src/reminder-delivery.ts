@@ -101,7 +101,12 @@ async function reserveReminders(
         ),
       )
       .where(
-        and(eq(notification.userId, userId), isWaiting(time), isNull(watchlistEntry.removedAt)),
+        and(
+          eq(notification.userId, userId),
+          isWaiting(time),
+          isNull(watchlistEntry.removedAt),
+          isNull(watchlistEntry.seenAt),
+        ),
       )
       .orderBy(notification.id)
       .for("update", { of: delivery, skipLocked: true });

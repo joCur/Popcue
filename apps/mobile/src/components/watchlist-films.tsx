@@ -12,13 +12,13 @@ export function WatchlistFilms({ films }: { films: WatchlistFilm[] }) {
 
   return (
     <>
-      {upcoming.length > 0 && <FilmList films={upcoming} isWatchlist largeFilm={next?.id} />}
+      {upcoming.length > 0 && <FilmList films={upcoming} button="none" largeFilm={next?.id} />}
       {out.length > 0 && (
         <View testID="films-out" className={upcoming.length > 0 ? "mt-3" : ""}>
           <Text role="heading" className="mb-3 font-heading text-foreground text-section">
             {t("watchlist.out")}
           </Text>
-          <FilmList films={out} isWatchlist />
+          <FilmList films={out} button="seen" />
         </View>
       )}
     </>

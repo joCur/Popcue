@@ -15,6 +15,7 @@ export {
   lte,
   ne,
   notExists,
+  or,
   sql,
 } from "drizzle-orm";
 export {

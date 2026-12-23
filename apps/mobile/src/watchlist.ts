@@ -2,6 +2,7 @@ import {
   type LeadTime,
   type ListedFilm,
   type WatchlistFilm,
+  type WatchlistResponse,
   watchlistResponseSchema,
 } from "@popcue/contracts";
 import {
@@ -17,24 +18,23 @@ import { authClient, personalRequest } from "./auth.ts";
 import { type FilmRequest, useFilmRequest } from "./film.ts";
 
 export type WatchlistChange =
-  | { action: "save" | "restore"; id: number }
-  | { action: "remove"; id: number; title: string }
+  | { action: "save" | "restore" | "unmarkSeen"; id: number }
+  | { action: "remove" | "markSeen"; id: number; title: string }
   // Null makes the film follow the default lead time.
   | { action: "setLeadTime"; id: number; leadTimeDays: LeadTime | null };
 
 // The key of the watchlist and of everything that changes it.
 export const watchlistKey = ["watchlist"];
 
-async function loadWatchlist({ country, ...request }: FilmRequest): Promise<WatchlistFilm[]> {
+async function loadWatchlist({ country, ...request }: FilmRequest): Promise<WatchlistResponse> {
   const response = await api.watchlist.$get(
     { query: country ? { ...request, country } : request },
     await personalRequest(),
   );
-  return watchlistResponseSchema.parse(await readJson(response)).films;
+  return watchlistResponseSchema.parse(await readJson(response));
 }
 
-// Has no films while nobody is signed in.
-export function useWatchlist() {
+function useLists<Films>(select: (lists: WatchlistResponse) => Films) {
   const { data: session } = authClient.useSession();
   const request = useFilmRequest();
   const userId = session?.user.id;
@@ -42,6 +42,7 @@ export function useWatchlist() {
   return useQuery({
     queryKey: [...watchlistKey, userId, request],
     queryFn: () => loadWatchlist(request),
+    select,
     enabled: userId !== undefined && request.country !== undefined,
     // Whoever opens the watchlist is waiting and can try again right away.
     retry: (_, error) => {
@@ -50,6 +51,19 @@ export function useWatchlist() {
     },
     networkMode: "always",
   });
+}
+
+const selectSaved = ({ films }: WatchlistResponse) => films;
+const selectSeen = ({ seen }: WatchlistResponse) => seen;
+
+// Has no films while nobody is signed in, like the next one.
+export function useWatchlist() {
+  return useLists(selectSaved);
+}
+
+// The films the user has seen, which are not on the watchlist any more.
+export function useSeenFilms() {
+  return useLists(selectSeen);
 }
 
 async function sendChange(change: WatchlistChange) {
@@ -63,6 +77,10 @@ async function sendChange(change: WatchlistChange) {
       return film.$delete({ param }, options);
     case "restore":
       return film.restore.$post({ param }, options);
+    case "markSeen":
+      return film.seen.$put({ param }, options);
+    case "unmarkSeen":
+      return film.seen.$delete({ param }, options);
     case "setLeadTime":
       return film.$patch({ param, json: { leadTimeDays: change.leadTimeDays } }, options);
   }
@@ -91,25 +109,35 @@ export function useWatchlistChanges() {
   });
 }
 
-// Tells which films are saved, and saves or removes one. Whoever is signed out signs in first.
+// Tells which films are saved or seen and changes that. A film is never both. Whoever is signed out
+// signs in before a film is saved.
 export function useSavedFilms() {
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const { data: films } = useWatchlist();
+  const { data: seen } = useSeenFilms();
   const changes = useWatchlistChanges();
   const { mutate: changeWatchlist } = useChangeWatchlist();
 
   const savedIds = new Set(films?.map(({ id }) => id));
+  const seenIds = new Set(seen?.map(({ id }) => id));
   for (const { status, variables } of changes) {
-    if (status === "pending" && variables?.action === "remove") {
-      savedIds.delete(variables.id);
-    } else if (status === "pending" && variables) {
-      savedIds.add(variables.id);
+    if (status !== "pending" || !variables) {
+      continue;
+    }
+    const { action, id } = variables;
+    savedIds.delete(id);
+    seenIds.delete(id);
+    if (action === "markSeen") {
+      seenIds.add(id);
+    } else if (action !== "remove") {
+      savedIds.add(id);
     }
   }
 
   return {
     isSaved: (id: number) => savedIds.has(id),
+    isSeen: (id: number) => seenIds.has(id),
     toggleSaved: ({ id, title }: Pick<ListedFilm, "id" | "title">) => {
       if (!session) {
         router.push({ pathname: "/sign-in", params: { save: id } });
@@ -117,6 +145,13 @@ export function useSavedFilms() {
         changeWatchlist({ action: "remove", id, title });
       } else {
         changeWatchlist({ action: "save", id });
+      }
+    },
+    toggleSeen: ({ id, title }: Pick<ListedFilm, "id" | "title">) => {
+      if (seenIds.has(id)) {
+        changeWatchlist({ action: "unmarkSeen", id });
+      } else {
+        changeWatchlist({ action: "markSeen", id, title });
       }
     },
   };

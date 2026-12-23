@@ -25,7 +25,7 @@
       },
       "films": {
         "title": "Deine Filme und Einstellungen",
-        "text": "Der Server speichert, welche Filme du dir wann gemerkt hast, dein Land, die Zeitzone deines Geräts, wie früh du erinnert werden möchtest und welche Erinnerungen du bekommen hast. Das Land schlägt die App nach den Einstellungen deines Geräts vor, deinen Standort fragt sie nie ab. Entfernst du einen Film, bleibt er zunächst verborgen gespeichert, damit du das rückgängig machen kannst. Er wird gelöscht, wenn du ihn dir erneut merkst, sonst spätestens nach etwa einem Tag."
+        "text": "Der Server speichert, welche Filme du dir wann gemerkt hast, welche du wann als gesehen markiert hast, dein Land, die Zeitzone deines Geräts, wie früh du erinnert werden möchtest und welche Erinnerungen du bekommen hast. Das Land schlägt die App nach den Einstellungen deines Geräts vor, deinen Standort fragt sie nie ab. Entfernst du einen Film, bleibt er zunächst verborgen gespeichert, damit du das rückgängig machen kannst. Er wird gelöscht, wenn du ihn dir erneut merkst, sonst spätestens nach etwa einem Tag."
       },
       "sessions": {
         "title": "Deine Anmeldungen",

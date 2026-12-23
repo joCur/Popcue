@@ -62,7 +62,13 @@ async function recordRemindersOf(userId: string, db: Database, now: () => Date):
       })
       .from(watchlistEntry)
       .innerJoin(film, eq(film.id, watchlistEntry.filmId))
-      .where(and(eq(watchlistEntry.userId, userId), isNull(watchlistEntry.removedAt)));
+      .where(
+        and(
+          eq(watchlistEntry.userId, userId),
+          isNull(watchlistEntry.removedAt),
+          isNull(watchlistEntry.seenAt),
+        ),
+      );
     const recorded = Map.groupBy(
       await transaction.select().from(notification).where(eq(notification.userId, userId)),
       ({ filmId }) => filmId,

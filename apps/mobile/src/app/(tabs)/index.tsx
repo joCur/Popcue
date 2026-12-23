@@ -1,7 +1,6 @@
-import type { WatchlistFilm } from "@popcue/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { useFocusEffect, useRouter, useSegments } from "expo-router";
-import { useCallback, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import { authClient } from "../../auth.ts";
@@ -17,29 +16,17 @@ import { SectionLink } from "../../components/section-link.tsx";
 import { TabScreen } from "../../components/tab-screen.tsx";
 import { WatchlistFilms } from "../../components/watchlist-films.tsx";
 import { useFilmList } from "../../film-lists.ts";
-import { useWatchlist, watchlistKey } from "../../watchlist.ts";
-
-// Returns the films as they were when the page of a film opened, until somebody is back at the tabs.
-// On iOS the page grows out of the card of the film, and the system holds on to the native view of
-// the card until the page is closed. React Native would give the view of a card that is removed
-// earlier to whatever appears next, which is then invisible or has no background.
-function useFilmsBehindPage(films: WatchlistFilm[] | undefined) {
-  const screen = useSegments()[0];
-  const [kept, setKept] = useState<{ films: WatchlistFilm[] | undefined }>();
-  if (screen === "film" && !kept) {
-    setKept({ films });
-  } else if (screen === "(tabs)" && kept) {
-    setKept(undefined);
-  }
-  return kept ? kept.films : films;
-}
+import { useFilmsBehindPage } from "../../films-behind-page.ts";
+import { useSeenFilms, useWatchlist, watchlistKey } from "../../watchlist.ts";
 
 function SavedFilms() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data, isError, refetch } = useWatchlist();
-  const films = useFilmsBehindPage(data);
+  const films = useFilmsBehindPage(data, "(tabs)");
+  const { data: seen } = useSeenFilms();
+  const hasSeenFilms = Boolean(seen?.length);
 
   // The screen stays mounted behind the other ones, and another device can have changed the list.
   useFocusEffect(
@@ -71,12 +58,20 @@ function SavedFilms() {
           {t("watchlist.emptyTitle")}
         </Text>
         <Text className="text-center text-body text-muted">{t("watchlist.empty")}</Text>
-        <View className="mt-3">
+        <View className="mt-3 gap-3">
           <Button
             testID="find-films"
             label={t("watchlist.findFilms")}
             onPress={() => router.navigate("/discover")}
           />
+          {hasSeenFilms && (
+            <Button
+              testID="open-seen"
+              look="tonal"
+              label={t("seen.open")}
+              onPress={() => router.push("/seen")}
+            />
+          )}
         </View>
       </CenteredGroup>
     );
@@ -85,6 +80,7 @@ function SavedFilms() {
     <>
       <NotificationNotice />
       <WatchlistFilms films={films} />
+      {hasSeenFilms && <SectionLink testID="open-seen" title={t("seen.title")} href="/seen" />}
     </>
   );
 }
@@ -100,7 +96,11 @@ function Welcome() {
     <View testID="watchlist-signed-out" className="gap-5">
       {films.length > 0 && (
         <View testID="welcome-films">
-          <SectionLink testID="open-coming-films" name="anticipated" />
+          <SectionLink
+            testID="open-coming-films"
+            title={t("discover.anticipated")}
+            href={{ pathname: "/films/[list]", params: { list: "anticipated" } }}
+          />
           <FilmRow films={films} posterWidth={164} />
         </View>
       )}

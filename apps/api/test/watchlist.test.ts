@@ -63,30 +63,36 @@ async function signIn(server = createServer(), userId?: string) {
       body: JSON.stringify(body),
     });
 
+  interface Place {
+    language?: string;
+    country?: string;
+    timeZone?: string;
+    app?: typeof server;
+  }
+  const readLists = async ({
+    language = "en",
+    country = "DE",
+    timeZone = "Europe/Berlin",
+    app = server,
+  }: Place = {}) => {
+    const query = new URLSearchParams({ language, country, timeZone });
+    const response = await send("GET", `?${query}`, app);
+    expect(response.status).toBe(200);
+    return watchlistResponseSchema.parse(await response.json());
+  };
+
   return {
     userId: id,
     save: (film: { id: number }) => send("PUT", `/${film.id}`),
     remove: (film: { id: number }) => send("DELETE", `/${film.id}`),
     restore: (film: { id: number }) => send("POST", `/${film.id}/restore`),
     chooseCountry: (country: string) => patch("/api/settings", { country }),
+    markSeen: (film: { id: number }) => send("PUT", `/${film.id}/seen`),
+    unmarkSeen: (film: { id: number }) => send("DELETE", `/${film.id}/seen`),
     setLeadTime: (film: { id: number }, leadTimeDays: number | null) =>
       patch(`/api/watchlist/${film.id}`, { leadTimeDays }),
-    readWatchlist: async ({
-      language = "en",
-      country = "DE",
-      timeZone = "Europe/Berlin",
-      app = server,
-    }: {
-      language?: string;
-      country?: string;
-      timeZone?: string;
-      app?: typeof server;
-    } = {}) => {
-      const query = new URLSearchParams({ language, country, timeZone });
-      const response = await send("GET", `?${query}`, app);
-      expect(response.status).toBe(200);
-      return watchlistResponseSchema.parse(await response.json()).films;
-    },
+    readWatchlist: async (place?: Place) => (await readLists(place)).films,
+    readSeen: async (place?: Place) => (await readLists(place)).seen,
   };
 }
 
@@ -200,6 +206,8 @@ describe("the watchlist", () => {
     { method: "PATCH", path: `/${english.id}` },
     { method: "DELETE", path: `/${english.id}` },
     { method: "POST", path: `/${english.id}/restore` },
+    { method: "PUT", path: `/${english.id}/seen` },
+    { method: "DELETE", path: `/${english.id}/seen` },
   ])("is out of reach without a session for $method $path", async ({ method, path }) => {
     const response = await createServer().request(`/api/watchlist${path}`, { method });
 
@@ -411,6 +419,102 @@ describe("removing a film", () => {
     expect(await readError(response)).toBe("nothing_to_restore");
     expect((await ada.restore(french)).status).toBe(204);
     expect(await readIds(ada)).toEqual([french.id]);
+  });
+});
+
+describe("a seen film", () => {
+  const readSeenIds = async (user: User) => (await user.readSeen()).map(({ id }) => id);
+
+  it("moves from the watchlist to the seen ones, of which the one marked last comes first", async () => {
+    const server = createServer();
+    const phone = await signIn(server);
+    const tablet = await signIn(server, phone.userId);
+    for (const film of [english, french, withoutPoster]) {
+      await phone.save(film);
+    }
+
+    expect((await phone.markSeen(french)).status).toBe(204);
+    expect((await phone.markSeen(english)).status).toBe(204);
+    expect((await tablet.markSeen(french)).status).toBe(204);
+
+    expect(await readIds(tablet)).toEqual([withoutPoster.id]);
+    expect(await readSeenIds(tablet)).toEqual([english.id, french.id]);
+    expect((await tablet.readSeen({ language: "de", country: "JP" }))[0]).toMatchObject({
+      title: "Der letzte Leuchtturm",
+      releaseDate: "2027-03-19",
+      poster: { url: expect.stringContaining(english.poster_path) },
+    });
+  });
+
+  it("comes back to its old place with its settings when that is undone", async () => {
+    const ada = await signIn();
+    await ada.save(english);
+    await ada.save(french);
+    await ada.setLeadTime(english, 7);
+    const before = await ada.readWatchlist(withoutDates);
+
+    await ada.markSeen(english);
+    expect((await ada.unmarkSeen(english)).status).toBe(204);
+
+    expect(before.map(({ id }) => id)).toEqual([french.id, english.id]);
+    expect(await ada.readWatchlist(withoutDates)).toEqual(before);
+    expect(await readSeenIds(ada)).toEqual([]);
+  });
+
+  it("keeps the day of its past start when it returns to cinemas", async () => {
+    const fetch = createFilmFetch({ 1: { DE: ["2026-12-17", "2027-03-10"] } });
+    const ada = await signIn(createServer({ fetch }));
+    await ada.save({ id: 1 });
+
+    await ada.markSeen({ id: 1 });
+
+    expect(await ada.readSeen()).toMatchObject([{ id: 1, releaseDate: "2026-12-17" }]);
+  });
+
+  it("has to be on the watchlist of the user before", async () => {
+    const server = createServer();
+    const [ada, grace] = [await signIn(server), await signIn(server)];
+    await grace.save(english);
+    await grace.save(french);
+    await grace.markSeen(french);
+    await ada.save(withoutPoster);
+    await ada.remove(withoutPoster);
+
+    const answers = [
+      await ada.markSeen(english),
+      await ada.unmarkSeen(french),
+      await ada.markSeen(withoutPoster),
+    ];
+
+    for (const response of answers) {
+      expect(response.status).toBe(404);
+      expect(await readError(response)).toBe("film_not_saved");
+    }
+    expect(await readSeenIds(ada)).toEqual([]);
+    expect(await readIds(grace)).toEqual([english.id]);
+    expect(await readSeenIds(grace)).toEqual([french.id]);
+  });
+
+  it("starts anew on the watchlist when an app version that does not know seen films saves it", async () => {
+    const ada = await signIn();
+    await ada.save(english);
+    await ada.setLeadTime(english, 7);
+    await ada.markSeen(english);
+
+    await ada.save(english);
+
+    expect(await ada.readWatchlist()).toMatchObject([{ id: english.id, leadTimeDays: null }]);
+    expect(await readSeenIds(ada)).toEqual([]);
+  });
+
+  it("stays seen when a device with an outdated watchlist removes it", async () => {
+    const ada = await signIn();
+    await ada.save(english);
+    await ada.markSeen(english);
+
+    expect((await ada.remove(english)).status).toBe(204);
+
+    expect(await readSeenIds(ada)).toEqual([english.id]);
   });
 });
 

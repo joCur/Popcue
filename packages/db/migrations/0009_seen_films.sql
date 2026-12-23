@@ -1,0 +1,1 @@
+ALTER TABLE "watchlist_entry" ADD COLUMN "seen_at" timestamp with time zone;

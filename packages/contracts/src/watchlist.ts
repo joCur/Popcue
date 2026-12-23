@@ -14,7 +14,12 @@ export type WatchlistFilm = z.infer<typeof watchlistFilmSchema>;
 
 // The next release comes first. Films without a release date follow, then those that are out, the
 // latest start first. Among films with the same date, the one saved last comes first.
-export const watchlistResponseSchema = z.object({ films: z.array(watchlistFilmSchema) });
+export const watchlistResponseSchema = z.object({
+  films: z.array(watchlistFilmSchema),
+  // The films the user has seen, which are no longer among the others. The one marked last comes first,
+  // and the release date is the last one that has passed, even if there is a later one.
+  seen: z.array(listedFilmSchema),
+});
 
 export type WatchlistResponse = z.infer<typeof watchlistResponseSchema>;
 

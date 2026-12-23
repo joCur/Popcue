@@ -10,7 +10,7 @@ export type FilmInList = ListedFilm & Partial<Pick<FoundFilm, "year">>;
 export function useFilmCards() {
   const today = useToday();
   const queryClient = useQueryClient();
-  const { isSaved, toggleSaved } = useSavedFilms();
+  const { isSaved, toggleSaved, isSeen, toggleSeen } = useSavedFilms();
 
   return (film: FilmInList) => {
     const { id, title, poster, releaseDate, year } = film;
@@ -23,7 +23,8 @@ export function useFilmCards() {
       poster,
       releaseDate,
       year: year ?? null,
-      ...(daysLeft >= 0 && { daysLeft }),
+      // Nobody waits for a film they have seen.
+      ...(daysLeft >= 0 && !isSeen(id) && { daysLeft }),
       href: `/film/${id}` as const,
       onPressIn: remember,
       save: {
@@ -34,6 +35,7 @@ export function useFilmCards() {
           toggleSaved({ id, title });
         },
       },
+      seen: { isSeen: isSeen(id), onToggle: () => toggleSeen({ id, title }) },
     };
   };
 }

@@ -17,6 +17,13 @@ export function findReleaseDate(releases: readonly Release[], today: string): st
   return dates.find((date) => date >= today) ?? dates.at(-1) ?? null;
 }
 
+// Returns the last day until today on which a film started in cinemas, given its releases in one country.
+// Where it has not started yet, this is the next day on which it does, or null when none is known.
+export function findLatestStart(releases: readonly Release[], today: string): string | null {
+  const dates = countingDates(releases);
+  return dates.findLast((date) => date <= today) ?? dates[0] ?? null;
+}
+
 // Returns the day a film on a watchlist started in cinemas, given its releases in one country, or
 // null while its user is still waiting for it. A film that has started stays so when it returns to
 // cinemas later. But whoever saved it when its return was already known is waiting for exactly that.

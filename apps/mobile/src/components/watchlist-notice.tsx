@@ -33,6 +33,15 @@ const bucketHeight = 50;
 const bucketLeft = 56;
 const minHeight = 56;
 
+// More would lie on top of each other.
+const handful = 5;
+
+function offersUndo(
+  change: WatchlistChange,
+): change is Extract<WatchlistChange, { action: "remove" | "markSeen" }> {
+  return change.action === "remove" || change.action === "markSeen";
+}
+
 // Holds a notice at the lower end of the screen until its time is over. A later change starts the
 // time again.
 function NoticePlace({
@@ -131,7 +140,7 @@ function outsideTheScreen(right: number, top: number): { start: Pose; rise: numb
 }
 
 // The popcorn bucket stands on the notice. A piece flies into it for a saved film, and it throws one
-// out for a removed film.
+// out for a removed film and a handful for a seen one.
 function WithPopcorn({
   change,
   changedAt,
@@ -159,24 +168,33 @@ function WithPopcorn({
     const wait = isUp.current ? 0 : riseMs;
     isUp.current = true;
 
-    if (change.action === "remove") {
-      const timer = setTimeout(() => {
+    if (offersUndo(change)) {
+      let left = change.action === "remove" ? 1 : handful;
+      let timer: ReturnType<typeof setTimeout>;
+      const throwNext = () => {
         place.current?.measureInWindow((_x, _y, width) => {
           throwPiece({
             target: 1.5,
-            spread: 0.3,
+            spread: change.action === "remove" ? 0.3 : 0.8,
             left: -bucketLeft / bucketHeight,
             right: (width - bucketLeft) / bucketHeight,
             depth: 0.6,
           });
         });
-      }, wait);
+        left--;
+        if (left > 0) {
+          timer = setTimeout(throwNext, between(60, 140));
+        }
+      };
+      timer = setTimeout(throwNext, wait);
       return () => clearTimeout(timer);
     }
 
-    const removed = current.current.filter(({ lying }) => lying).at(-1);
-    if (change.action === "restore" && removed) {
-      takeBack(removed.id);
+    const thrown = current.current.filter(({ lying }) => lying);
+    if (change.action !== "save" && thrown.length > 0) {
+      for (const { id } of thrown.slice(change.action === "restore" ? -1 : -handful)) {
+        takeBack(id);
+      }
       return;
     }
     place.current?.measureInWindow((x, y) => {
@@ -218,14 +236,14 @@ function WithPopcorn({
   );
 }
 
-// Offers to undo a removal, celebrates a saved film, and tells when a change of the watchlist failed,
+// Offers to undo that a film was removed or marked as seen, celebrates a saved film, and tells when a change of the watchlist failed,
 // on whatever screen the user is by then.
 export function WatchlistNotice() {
   const { t } = useTranslation();
   const { mutate: changeWatchlist } = useChangeWatchlist();
   const latest = useWatchlistChanges()
-    // Until a film is removed, the notice about the change before that stays.
-    .filter(({ status, variables }) => status !== "pending" || variables?.action !== "remove")
+    // Until there is something to undo, the notice about the change before that stays.
+    .filter(({ status, variables }) => status !== "pending" || !variables || !offersUndo(variables))
     .at(-1);
   const change = latest?.variables;
 
@@ -247,17 +265,19 @@ export function WatchlistNotice() {
   if (change.action === "setLeadTime") {
     return null;
   }
+  const canUndo = offersUndo(change);
   const isRemoved = change.action === "remove";
   return (
-    <NoticePlace key="changed" changedAt={changedAt} shownFor={isRemoved ? shownMs : savedShownMs}>
+    <NoticePlace key="changed" changedAt={changedAt} shownFor={canUndo ? shownMs : savedShownMs}>
       <WithPopcorn change={change} changedAt={changedAt}>
-        {isRemoved ? (
+        {canUndo ? (
           <Notice
-            testID="film-removed"
-            text={t("watchlist.removed", { title: change.title })}
+            testID={isRemoved ? "film-removed" : "film-seen"}
+            text={t(isRemoved ? "watchlist.removed" : "watchlist.seen", { title: change.title })}
             action={{
               label: t("watchlist.undo"),
-              onPress: () => changeWatchlist({ action: "restore", id: change.id }),
+              onPress: () =>
+                changeWatchlist({ action: isRemoved ? "restore" : "unmarkSeen", id: change.id }),
             }}
           />
         ) : (
