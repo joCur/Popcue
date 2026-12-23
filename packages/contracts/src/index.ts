@@ -11,6 +11,7 @@ export {
 } from "./country.ts";
 export { type DeviceError, deviceErrorSchema, deviceUpdateSchema } from "./device.ts";
 export {
+  type Actor,
   anticipatedFilmsRequestSchema,
   type BrowsableFilm,
   type FilmError,

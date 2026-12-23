@@ -151,6 +151,69 @@ describe("GET /api/films/:id", () => {
     expect(film.trailer).toEqual({ youtubeId: "inventedV04" });
   });
 
+  it("states the first twelve actors in the order of the credits, each of them once", async () => {
+    const request = createFilmApp();
+
+    const film = await readFilm(await request(english));
+
+    expect(film.cast.map(({ name }) => name)).toEqual([
+      "Imogen Farrow",
+      "Teodor Lindqvist",
+      "Marisol Quintero",
+      "Osric Bellweather",
+      "Nkechi Adeyemi-Harrow",
+      "Florian Achterberg",
+      "Saoirse Callaghan",
+      "Kenji Morisawa",
+      "Beatrix Oyelaran",
+      "Luca Ferrantelli",
+      "Ottoline Graves",
+      "Ravi Chandrasekar-Holt",
+    ]);
+  });
+
+  it.each([
+    {
+      name: "the role named first for someone with several",
+      actor: "Imogen Farrow",
+      role: { name: "Ada Penhale", isVoice: false },
+    },
+    { name: "no role where TMDB has none", actor: "Marisol Quintero", role: null },
+    {
+      name: "that somebody is only heard",
+      actor: "Osric Bellweather",
+      role: { name: "The Lighthouse", isVoice: true },
+    },
+    {
+      name: "the other notes about a voice",
+      actor: "Ravi Chandrasekar-Holt",
+      role: { name: "Radio Announcer (uncredited)", isVoice: true },
+    },
+  ])("states $name", async ({ actor, role }) => {
+    const request = createFilmApp();
+
+    const film = await readFilm(await request(english));
+
+    expect(film.cast.find(({ name }) => name === actor)?.role).toEqual(role);
+  });
+
+  it("states the photo of an actor, or none where TMDB has none", async () => {
+    const request = createFilmApp();
+
+    const { cast } = await readFilm(await request(english));
+
+    expect(cast[0]?.photoUrl).toContain(english.credits.cast[0]?.profile_path);
+    expect(cast[1]?.photoUrl).toBeNull();
+  });
+
+  it("states no actors for a film whose cast is not known", async () => {
+    const request = createFilmApp();
+
+    const film = await readFilm(await request(withoutPoster));
+
+    expect(film.cast).toEqual([]);
+  });
+
   it("asks TMDB once for the dates of all countries and the texts in all languages", async () => {
     const tmdb = createTmdbStandIn();
     const request = createFilmApp({ fetch: tmdb.fetch });

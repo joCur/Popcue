@@ -78,6 +78,8 @@
     "seen": "Gesehen",
     "runtime_one": "{{count}} Minute",
     "runtime_other": "{{count}} Minuten",
+    "cast": "Besetzung",
+    "voiceRole": "{{role}} (Stimme)",
     "playTrailer": "Trailer",
     "trailer": "Trailer zu {{title}}",
     "closeTrailer": "Trailer schließen",

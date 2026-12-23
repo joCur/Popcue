@@ -78,6 +78,8 @@
     "seen": "Seen",
     "runtime_one": "{{count}} minute",
     "runtime_other": "{{count}} minutes",
+    "cast": "Cast",
+    "voiceRole": "{{role}} (voice)",
     "playTrailer": "Trailer",
     "trailer": "Trailer of {{title}}",
     "closeTrailer": "Close the trailer",
