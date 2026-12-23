@@ -6,6 +6,7 @@ appId: ${APP_ID}
     # Otherwise Maestro allows notifications in advance, and nobody has to be asked.
     permissions:
       notifications: unset
+- runFlow: wait-for-app.yaml
 - tapOn:
     id: tab-discover
 - tapOn:
@@ -102,6 +103,7 @@ appId: ${APP_ID}
 - stopApp
 # Allows notifications on Android. On iOS the answer given above stays.
 - launchApp
+- runFlow: wait-for-app.yaml
 - assertVisible:
     id: film-9000004
 - runFlow:

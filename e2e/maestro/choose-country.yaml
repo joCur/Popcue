@@ -3,6 +3,7 @@ appId: ${APP_ID}
 - launchApp:
     clearState: true
     clearKeychain: true
+- runFlow: wait-for-app.yaml
 - assertVisible:
     id: confirm-country
 - takeScreenshot: country-suggestion
@@ -20,6 +21,7 @@ appId: ${APP_ID}
     text: .*Japan
 - stopApp
 - launchApp
+- runFlow: wait-for-app.yaml
 - tapOn:
     id: open-settings
 - assertVisible:
