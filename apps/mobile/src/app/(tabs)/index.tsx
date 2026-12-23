@@ -11,6 +11,7 @@ import { Loading } from "../../components/loading.tsx";
 import { Message } from "../../components/message.tsx";
 import { NotificationNotice } from "../../components/notification-notice.tsx";
 import { PopcornScene } from "../../components/popcorn-scene.tsx";
+import { ReleaseDay } from "../../components/release-day.tsx";
 import { SectionLink } from "../../components/section-link.tsx";
 import { TabScreen } from "../../components/tab-screen.tsx";
 import { WatchlistFilms } from "../../components/watchlist-films.tsx";
@@ -102,24 +103,27 @@ export default function WatchlistScreen() {
   const isSignedOut = !session && !isPending;
 
   return (
-    <TabScreen
-      title={t(isSignedOut ? "welcome.title" : "watchlist.title")}
-      {...(isSignedOut && {
-        intro: (
-          <>
-            <Text className="text-body text-muted">{t("welcome.intro")}</Text>
-            <PopcornScene bucketHeight={56} rhythm="seldom" />
-          </>
-        ),
-      })}
-      testID="watchlist-screen"
-    >
-      {session && (
-        <View testID="watchlist" className="grow gap-4">
-          <SavedFilms />
-        </View>
-      )}
-      {isSignedOut && <Welcome />}
-    </TabScreen>
+    <>
+      <TabScreen
+        title={t(isSignedOut ? "welcome.title" : "watchlist.title")}
+        {...(isSignedOut && {
+          intro: (
+            <>
+              <Text className="text-body text-muted">{t("welcome.intro")}</Text>
+              <PopcornScene bucketHeight={56} rhythm="seldom" />
+            </>
+          ),
+        })}
+        testID="watchlist-screen"
+      >
+        {session && (
+          <View testID="watchlist" className="grow gap-4">
+            <SavedFilms />
+          </View>
+        )}
+        {isSignedOut && <Welcome />}
+      </TabScreen>
+      {session && <ReleaseDay />}
+    </>
   );
 }

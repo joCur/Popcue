@@ -8,6 +8,8 @@ export const gravity = 9.81 / 0.17; // For a bucket 17 cm high.
 const terminalSpeed = 3 / 0.17; // Popcorn is so light that it falls no faster than about 3 m/s.
 const rim = 0.92;
 const heapTop = 1.44;
+// Lets a piece rise one to two heights of the bucket above its rim.
+const usualForce = [12.4, 17] as const;
 const bottomRadius = 0.5;
 const topRadius = 0.65;
 
@@ -21,6 +23,8 @@ const valuesPerFrame = 4;
 export type Landing = {
   target: number;
   spread: number;
+  // The speed upwards at which it leaves the bucket, from the least to the most.
+  force?: readonly [number, number];
   left: number;
   right: number;
   depth: number;
@@ -353,7 +357,7 @@ export function throwOut(
   landing: Landing,
   random: Random = Math.random,
 ): Flight | null {
-  const up = between(random, 12.4, 17);
+  const up = between(random, ...(landing.force ?? usualForce));
   const side = Math.sign(landing.target);
   const x = side * between(random, 0, 0.3);
   const seconds = 0.2 + 0.0105 * up;
