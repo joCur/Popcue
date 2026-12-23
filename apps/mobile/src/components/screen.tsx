@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConnectionNotice } from "./connection-notice.tsx";
 
@@ -24,6 +24,8 @@ export function Screen({
         contentContainerClassName="gap-4 px-5 pt-6"
         contentContainerStyle={{ paddingBottom: bottom + 24 }}
         keyboardShouldPersistTaps="handled"
+        // In a browser, a field would also lose the focus when the page scrolls to it.
+        keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"}
         automaticallyAdjustKeyboardInsets
       >
         {heading}
