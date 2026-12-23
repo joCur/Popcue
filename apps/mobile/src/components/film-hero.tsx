@@ -6,6 +6,8 @@ import { Image, Pressable, Text, useColorScheme, useWindowDimensions, View } fro
 import { filmColors } from "../band-colors.ts";
 import { daysUntil } from "../days-until.ts";
 import { formatDay } from "../format-day.ts";
+import { useSavedFilms } from "../watchlist.ts";
+import { SaveButton } from "./save-button.tsx";
 import { TrailerPlayer } from "./trailer-player.tsx";
 
 // From here on, the poster fits next to the title.
@@ -14,7 +16,7 @@ const maxPosterWidth = 300;
 
 // The top of a film's page, in the colour of its poster like its band in the lists.
 export function FilmHero({
-  film: { title, poster, releaseDate, trailer },
+  film: { id, title, poster, releaseDate, trailer },
   hasCountry,
 }: {
   film: FilmResponse;
@@ -24,7 +26,9 @@ export function FilmHero({
   const { t, i18n } = useTranslation();
   const { width } = useWindowDimensions();
   const [isPlaying, setIsPlaying] = useState(false);
-  const { surface, text } = filmColors(poster, useColorScheme() === "dark" ? "dark" : "light");
+  const { isSaved, toggleSaved } = useSavedFilms();
+  const colors = filmColors(poster, useColorScheme() === "dark" ? "dark" : "light");
+  const { surface, text } = colors;
   const color = { color: text };
   const isWide = width >= wideWindow;
   const posterWidth = Math.min(width * 0.56, maxPosterWidth);
@@ -45,24 +49,33 @@ export function FilmHero({
           {releaseDate ? formatDay(releaseDate, i18n.language, "full") : t("film.dateOpen")}
         </Text>
       )}
-      {trailer && (
-        <Pressable
-          role="button"
-          testID="play-trailer"
-          onPress={() => setIsPlaying(true)}
-          className="mt-5 min-h-[52px] flex-row items-center gap-2 py-3 pr-5 pl-4 active:opacity-70"
-          style={{ backgroundColor: text }}
-        >
-          <SymbolView
-            name={{ ios: "play.fill", android: "play_arrow", web: "play_arrow" }}
-            tintColor={surface}
-            size={24}
-          />
-          <Text className="shrink font-bold text-base" style={{ color: surface }}>
-            {t("film.playTrailer")}
-          </Text>
-        </Pressable>
-      )}
+      <View className="mt-5 flex-row flex-wrap gap-3">
+        {trailer && (
+          <Pressable
+            role="button"
+            testID="play-trailer"
+            onPress={() => setIsPlaying(true)}
+            className="min-h-[52px] flex-row items-center gap-2 py-3 pr-5 pl-4 active:opacity-70"
+            style={{ backgroundColor: text }}
+          >
+            <SymbolView
+              name={{ ios: "play.fill", android: "play_arrow", web: "play_arrow" }}
+              tintColor={surface}
+              size={24}
+            />
+            <Text className="shrink font-bold text-base" style={{ color: surface }}>
+              {t("film.playTrailer")}
+            </Text>
+          </Pressable>
+        )}
+        <SaveButton
+          testID="save-film"
+          title={title}
+          isSaved={isSaved(id)}
+          colors={colors}
+          onPress={() => toggleSaved({ id, title })}
+        />
+      </View>
     </View>
   );
 

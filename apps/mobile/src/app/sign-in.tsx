@@ -1,7 +1,7 @@
 import { type SignInMethods, signInMethodsSchema } from "@popcue/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Platform, Text, View } from "react-native";
 import { api, requestTimeoutMs } from "../api.ts";
@@ -12,6 +12,7 @@ import { DevelopmentSignIn } from "../components/development-sign-in.tsx";
 import { GoogleButton } from "../components/google-button.tsx";
 import { Screen } from "../components/screen.tsx";
 import { signInWithGoogle } from "../google-sign-in.ts";
+import { useChangeWatchlist } from "../watchlist.ts";
 
 const retryMs = 5_000;
 
@@ -31,6 +32,11 @@ export default function SignInScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { data: session } = authClient.useSession();
+  const { mutate: changeWatchlist } = useChangeWatchlist();
+  // The film somebody wanted to save while signed out. Kept from the first render, because the way
+  // back from Google opens this screen again without it. Leaving the screen forgets it.
+  const { save } = useLocalSearchParams<{ save?: string }>();
+  const [filmToSave] = useState(save);
   const { data: methods } = useQuery({
     queryKey: ["sign-in-methods"],
     queryFn: loadSignInMethods,
@@ -51,10 +57,16 @@ export default function SignInScreen() {
 
   const isSignedIn = Boolean(session);
   useEffect(() => {
-    if (isSignedIn) {
+    if (!isSignedIn) {
+      return;
+    }
+    if (filmToSave) {
+      changeWatchlist({ action: "save", id: Number(filmToSave) });
+      router.back();
+    } else {
       router.dismissTo("/");
     }
-  }, [isSignedIn, router]);
+  }, [isSignedIn, filmToSave, changeWatchlist, router]);
 
   return (
     <Screen testID="sign-in-screen">

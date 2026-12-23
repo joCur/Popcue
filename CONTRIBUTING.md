@@ -32,9 +32,20 @@ Expo Go cannot receive push notifications, so the app runs as a development buil
 
 - iOS Simulator, on a Mac with Xcode: `pnpm --filter @popcue/mobile exec expo run:ios`
 - Android emulator, with Android Studio: `pnpm --filter @popcue/mobile exec expo run:android`
-- iPhone, with an Expo account and a membership in the Apple Developer Program: run `npx eas-cli device:create` and then `npx eas-cli build --profile development --platform ios` in `apps/mobile`, and open the link on the phone.
+- iPhone, with an Expo account that has access to the project named in `app.json` and a membership in the Apple Developer Program: run `npx eas-cli device:create` and then `npx eas-cli build --profile development --platform ios` in `apps/mobile`, and open the link on the phone.
 
 Then start `pnpm dev:mobile` and open the app. A phone does not reach `localhost`, so set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` and `PUBLIC_URL` in `.env` to the address of your computer in the local network.
+
+### TestFlight
+
+The build profile `production` in `apps/mobile/eas.json` contains the address of the server, and EAS counts the build numbers. Building needs access to the Expo project and to the Apple team. Deploy the server of the same version first. Then check out the release tag, run `pnpm install` and, in `apps/mobile`:
+
+```sh
+npx eas-cli build --platform ios --profile production
+npx eas-cli submit --platform ios --profile production --latest --no-auto-testflight-setup
+```
+
+Without the last option, eas-cli creates a group of testers and invites every admin of the Apple team.
 
 ### Signing in with Apple and Google
 
@@ -56,7 +67,7 @@ Both are tested by hand. The settings are described in `.env.example`.
 
 CI runs the same commands on every pull request. It also builds and starts the server image, drives the app in an Android emulator and in the iOS Simulator and checks the pull request title.
 
-Install the browser for the end-to-end tests once with `pnpm --filter @popcue/e2e exec playwright install chromium`. The flows for the phone app are in `e2e/maestro`; [Maestro](https://docs.maestro.dev) runs them against an installed app, for example with `maestro test -e APP_ID=it.lets-watch.popcue e2e/maestro/switch-tabs.yaml` on iOS. The ID on Android is `it.lets_watch.popcue`. `sign-in.yaml`, `choose-country.yaml` and `delete-account.yaml` also need a server started like in the job "Android app" or "iPhone app" in `.github/workflows/ci.yml` and the password, as `-e PASSWORD=...`. `search-film.yaml` needs the server, but no password. `choose-country.yaml` needs a test user who has never signed in, and `delete-account.yaml` deletes the test user until the server starts again.
+Install the browser for the end-to-end tests once with `pnpm --filter @popcue/e2e exec playwright install chromium`. The flows for the phone app are in `e2e/maestro`; [Maestro](https://docs.maestro.dev) runs them against an installed app, for example with `maestro test -e APP_ID=it.lets-watch.popcue e2e/maestro/switch-tabs.yaml` on iOS. The ID on Android is `it.lets_watch.popcue`. `sign-in.yaml`, `choose-country.yaml`, `save-film.yaml` and `delete-account.yaml` also need a server started like in the job "Android app" or "iPhone app" in `.github/workflows/ci.yml` and the password, as `-e PASSWORD=...`. `search-film.yaml` needs the server, but no password. `choose-country.yaml` needs a test user who has never signed in, and `delete-account.yaml` deletes the test user until the server starts again.
 
 API tests run against a real PostgreSQL. They create databases of their own on the server that `DATABASE_URL` points to and drop them again:
 

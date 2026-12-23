@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { StatusBar, useColorScheme } from "react-native";
+import { WatchlistNotice } from "../components/watchlist-notice.tsx";
 import { useAppFonts } from "../fonts.ts";
 import { initI18n, useDeviceLanguage } from "../i18n.ts";
 import { fontFamilies, palettes } from "../theme.ts";
@@ -65,6 +66,7 @@ export default function RootLayout() {
           <Stack.Screen name="country" options={{ title: t("country.title") }} />
           <Stack.Screen name="sign-in" options={{ title: t("signIn.action") }} />
         </Stack>
+        <WatchlistNotice />
       </ThemeProvider>
     </QueryClientProvider>
   );

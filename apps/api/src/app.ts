@@ -9,6 +9,7 @@ import { createCountryRoutes } from "./countries.ts";
 import { createFilmRoutes } from "./films.ts";
 import type { SessionVariables } from "./session.ts";
 import { createSettingsRoutes } from "./settings.ts";
+import { createWatchlistRoutes } from "./watchlist.ts";
 
 const { version } = manifest;
 
@@ -67,6 +68,7 @@ export function createApp({
         }),
       )
       .route("/settings", createSettingsRoutes(db, now))
+      .route("/watchlist", createWatchlistRoutes(db, cachedFilms, now))
   );
 }
 

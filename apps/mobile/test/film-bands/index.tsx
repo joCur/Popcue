@@ -5,7 +5,10 @@ import { FilmBand } from "../../src/components/film-band.tsx";
 import { useAppFonts } from "../../src/fonts.ts";
 import { initI18n } from "../../src/i18n.ts";
 
-type Film = Omit<ComponentProps<typeof FilmBand>, "isOpen" | "href" | "onPress">;
+type Film = Omit<
+  ComponentProps<typeof FilmBand>,
+  "isOpen" | "isSaved" | "href" | "onPress" | "onToggleSaved"
+>;
 
 initI18n();
 
@@ -13,6 +16,7 @@ const films: Film[] = JSON.parse(new URLSearchParams(window.location.search).get
 
 export default function FilmBandsPage() {
   const [openBand, setOpenBand] = useState<string | null>(null);
+  const [savedFilms, setSavedFilms] = useState<string[]>([]);
 
   if (!useAppFonts()) {
     return null;
@@ -24,8 +28,10 @@ export default function FilmBandsPage() {
           key={film.testID}
           {...film}
           isOpen={film.testID === openBand}
+          isSaved={savedFilms.includes(film.testID)}
           href="/"
           onPress={() => setOpenBand(film.testID === openBand ? null : film.testID)}
+          onToggleSaved={() => setSavedFilms([...savedFilms, film.testID])}
         />
       ))}
     </ScrollView>

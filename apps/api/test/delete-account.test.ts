@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { account, eq, session, settings, user } from "@popcue/db";
+import { account, eq, session, settings, user, watchlistEntry } from "@popcue/db";
+import { tmdbFilms } from "@popcue/movies/fixtures";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AppleSettings } from "../src/auth.ts";
 import { createTestApp } from "./app.ts";
@@ -74,6 +75,7 @@ async function signIn({
       body: JSON.stringify(body),
     });
   await send(cookies[0], "PATCH", "/api/settings", { country: "AT" });
+  await send(cookies[0], "PUT", `/api/watchlist/${tmdbFilms.english.id}`, {});
 
   return {
     deleteAccount: () => send(cookies[0], "POST", "/api/auth/delete-user", {}),
@@ -89,6 +91,7 @@ async function signIn({
       accounts: await db.select().from(account).where(eq(account.userId, userId)),
       sessions: await db.select().from(session).where(eq(session.userId, userId)),
       settings: await db.select().from(settings).where(eq(settings.userId, userId)),
+      watchlist: await db.select().from(watchlistEntry).where(eq(watchlistEntry.userId, userId)),
     }),
   };
 }
@@ -99,7 +102,13 @@ describe("deleting an account", () => {
 
     expect((await ada.deleteAccount()).status).toBe(200);
 
-    expect(await ada.readData()).toEqual({ users: [], accounts: [], sessions: [], settings: [] });
+    expect(await ada.readData()).toEqual({
+      users: [],
+      accounts: [],
+      sessions: [],
+      settings: [],
+      watchlist: [],
+    });
     expect(await ada.isSignedIn()).toEqual([false, false]);
   });
 
@@ -110,6 +119,7 @@ describe("deleting an account", () => {
     await ada.deleteAccount();
 
     expect(before.settings).toHaveLength(1);
+    expect(before.watchlist).toHaveLength(1);
     expect(await grace.readData()).toEqual(before);
     expect(await grace.isSignedIn()).toEqual([true, true]);
   });

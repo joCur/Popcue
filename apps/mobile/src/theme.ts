@@ -42,3 +42,6 @@ export const fontFamilies = {
   heading: "BricolageGrotesque96pt-ExtraBold",
   number: "BricolageGrotesque96ptCondensed-ExtraBold",
 };
+
+// Without the space that the device keeps free below it.
+export const tabBarHeight = 60;
