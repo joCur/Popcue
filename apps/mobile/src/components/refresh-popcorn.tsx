@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { PopcornScene } from "./popcorn-scene.tsx";
+import { PopcornScene, sceneHeight } from "./popcorn-scene.tsx";
 
 // Fills the space of 60 that iOS keeps open above the content while it refreshes.
 const bucketHeight = 36;
@@ -21,7 +21,9 @@ export function RefreshPopcorn({ isRefreshing }: { isRefreshing: boolean }) {
   }, [isRefreshing]);
 
   return (
-    <View className="absolute right-0 left-0" style={{ bottom: "100%" }}>
+    // With `bottom: "100%"` it would stand behind the films on a phone, because React Native takes the
+    // height without the paddings for that.
+    <View className="absolute right-0 left-0" style={{ top: -sceneHeight(bucketHeight) }}>
       <PopcornScene
         key={round}
         bucketHeight={bucketHeight}

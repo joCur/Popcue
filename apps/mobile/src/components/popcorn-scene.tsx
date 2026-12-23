@@ -82,6 +82,11 @@ function between(from: number, to: number): number {
   return from + Math.random() * (to - from);
 }
 
+// How high a scene with a bucket of this height is.
+export function sceneHeight(bucketHeight: number): number {
+  return bucketHeight * (filledHeight + foreground);
+}
+
 // The popcorn bucket with free space on both sides. Every tap throws a handful. It is only there for
 // fun, so screen readers and the keyboard skip it.
 export function PopcornScene({
@@ -212,7 +217,7 @@ export function PopcornScene({
       pointerEvents="box-none"
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
       className="self-stretch"
-      style={{ height: height + bucketHeight * foreground }}
+      style={{ height: sceneHeight(bucketHeight) }}
     >
       <View
         pointerEvents="box-none"
