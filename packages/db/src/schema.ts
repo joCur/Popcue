@@ -99,6 +99,12 @@ export const film = pgTable("film", {
   // By ISO 3166-1 country, for every country with a release of any type.
   releases: jsonb("releases").$type<Record<string, Release[]>>().notNull(),
   poster: jsonb("poster").$type<Poster>(),
+  // By ISO 3166-1 country, when a film whose dates there had all passed got a later one, as an ISO
+  // 8601 instant. Watchlists that held the film before keep it among those that are out.
+  returnKnownSince: jsonb("return_known_since")
+    .$type<Record<string, string>>()
+    .notNull()
+    .default({}),
   // When the film was last read from TMDB, whose terms allow keeping its data for six months.
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
 });

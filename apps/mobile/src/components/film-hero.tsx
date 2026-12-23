@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Pressable, Text, useColorScheme, useWindowDimensions, View } from "react-native";
 import { filmColors } from "../band-colors.ts";
-import { daysUntil } from "../days-until.ts";
 import { formatDay } from "../format-day.ts";
+import { daysUntil, useToday } from "../today.ts";
 import { useSavedFilms } from "../watchlist.ts";
 import { SaveButton } from "./save-button.tsx";
 import { TrailerPlayer } from "./trailer-player.tsx";
@@ -32,7 +32,8 @@ export function FilmHero({
   const color = { color: text };
   const isWide = width >= wideWindow;
   const posterWidth = Math.min(width * 0.56, maxPosterWidth);
-  const daysLeft = releaseDate ? daysUntil(releaseDate) : 0;
+  const today = useToday();
+  const daysLeft = releaseDate ? daysUntil(releaseDate, today) : 0;
 
   const summary = (
     <View className="items-start px-5 pt-4 pb-6">

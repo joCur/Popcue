@@ -56,22 +56,31 @@ async function signIn(server = createServer(), userId?: string) {
   });
   const send = async (method: string, path: string, app = server) =>
     app.request(`/api/watchlist${path}`, { method, headers: { cookie } });
+  const chooseCountry = async (country: string) =>
+    server.request("/api/settings", {
+      method: "PATCH",
+      headers: { cookie, "content-type": "application/json" },
+      body: JSON.stringify({ country }),
+    });
 
   return {
     userId: id,
     save: (film: { id: number }) => send("PUT", `/${film.id}`),
     remove: (film: { id: number }) => send("DELETE", `/${film.id}`),
     restore: (film: { id: number }) => send("POST", `/${film.id}/restore`),
+    chooseCountry,
     readWatchlist: async ({
       language = "en",
       country = "DE",
+      timeZone = "Europe/Berlin",
       app = server,
     }: {
       language?: string;
       country?: string;
+      timeZone?: string;
       app?: typeof server;
     } = {}) => {
-      const query = new URLSearchParams({ language, country, timeZone: "Europe/Berlin" });
+      const query = new URLSearchParams({ language, country, timeZone });
       const response = await send("GET", `?${query}`, app);
       expect(response.status).toBe(200);
       return watchlistResponseSchema.parse(await response.json()).films;
@@ -81,9 +90,15 @@ async function signIn(server = createServer(), userId?: string) {
 
 type User = Awaited<ReturnType<typeof signIn>>;
 
-async function readIds(user: User): Promise<number[]> {
-  return (await user.readWatchlist()).map(({ id }) => id);
+async function readIds(
+  user: User,
+  place?: Parameters<User["readWatchlist"]>[0],
+): Promise<number[]> {
+  return (await user.readWatchlist(place)).map(({ id }) => id);
 }
+
+// None of the films has a date there, so the one saved last comes first.
+const withoutDates = { country: "BR" };
 
 async function readError(response: Response) {
   return watchlistErrorSchema.parse(await response.json()).error;
@@ -110,7 +125,13 @@ describe("the watchlist", () => {
     await ada.save(withoutPoster);
 
     expect(await ada.readWatchlist({ language: "sv", country: "JP" })).toEqual([
-      { id: withoutPoster.id, title: withoutPoster.title, releaseDate: null, poster: null },
+      {
+        id: withoutPoster.id,
+        title: withoutPoster.title,
+        releaseDate: null,
+        isOut: false,
+        poster: null,
+      },
     ]);
   });
 
@@ -208,6 +229,130 @@ describe("the watchlist", () => {
   });
 });
 
+type Dates = Record<string, string[]>;
+
+// Answers like TMDB for films with these regular release dates by country. Changing them changes the
+// answer.
+function createFilmFetch(films: Record<number, Dates>): typeof globalThis.fetch {
+  return async (input, init) => {
+    const { host, pathname } = new URL(input instanceof Request ? input.url : input);
+    if (host === "image.tmdb.org") {
+      return createTmdbStandIn().fetch(input, init);
+    }
+    const id = Number(pathname.split("/").at(-1));
+    const results = Object.entries(films[id] ?? {}).map(([country, dates]) => ({
+      iso_3166_1: country,
+      release_dates: dates.map((date) => ({ release_date: `${date}T00:00:00.000Z`, type: 3 })),
+    }));
+    return Response.json({ ...english, id, release_dates: { results } });
+  };
+}
+
+const readDates = async (user: User, place?: Parameters<User["readWatchlist"]>[0]) =>
+  (await user.readWatchlist(place)).map(({ id, releaseDate, isOut }) => ({
+    id,
+    releaseDate,
+    isOut,
+  }));
+
+describe("the order of the watchlist", () => {
+  it("is the next release, the films without a date and those that are out, by country", async () => {
+    const films = {
+      1: { DE: ["2026-12-17"], US: ["2027-05-01"] },
+      2: { DE: ["2027-03-04"], US: ["2027-01-20"] },
+      3: { US: ["2026-11-20"] },
+      4: { DE: ["2027-01-14"] },
+      5: { DE: ["2027-01-07", "1999-04-15"], US: ["2027-02-12"] },
+    };
+    const ada = await signIn(createServer({ fetch: createFilmFetch(films) }));
+    for (const id of Object.keys(films)) {
+      await ada.save({ id: Number(id) });
+    }
+
+    expect(await readDates(ada, { country: "DE" })).toEqual([
+      { id: 4, releaseDate: "2027-01-14", isOut: false },
+      { id: 2, releaseDate: "2027-03-04", isOut: false },
+      { id: 3, releaseDate: null, isOut: false },
+      { id: 5, releaseDate: "2027-01-07", isOut: true },
+      { id: 1, releaseDate: "2026-12-17", isOut: true },
+    ]);
+    expect(await readDates(ada, { country: "US" })).toEqual([
+      { id: 2, releaseDate: "2027-01-20", isOut: false },
+      { id: 5, releaseDate: "2027-02-12", isOut: false },
+      { id: 1, releaseDate: "2027-05-01", isOut: false },
+      { id: 4, releaseDate: null, isOut: false },
+      { id: 3, releaseDate: "2026-11-20", isOut: true },
+    ]);
+  });
+
+  it("counts a film as out from the day after its start, where the user is", async () => {
+    const fetch = createFilmFetch({ 1: { DE: ["2027-01-10"] } });
+    const { now } = createClock("2027-01-10T23:30:00Z");
+    const ada = await signIn(createServer({ fetch, now }));
+    await ada.save({ id: 1 });
+
+    const [inLisbon] = await ada.readWatchlist({ timeZone: "Europe/Lisbon" });
+    const [inBerlin] = await ada.readWatchlist({ timeZone: "Europe/Berlin" });
+
+    expect(inLisbon).toMatchObject({ releaseDate: "2027-01-10", isOut: false });
+    expect(inBerlin).toMatchObject({ releaseDate: "2027-01-10", isOut: true });
+  });
+});
+
+describe("a film that returns to cinemas", () => {
+  const film = { id: 1 };
+  const waiting = [{ id: 1, releaseDate: "2027-03-10", isOut: false }];
+  const out = [{ id: 1, releaseDate: "2026-12-17", isOut: true }];
+
+  // Ada has saved the film after its start, and its return becomes known when Grace saves it.
+  async function announceReturn() {
+    const clock = createClock();
+    const films = { 1: { DE: ["2026-12-17"], US: ["2027-05-01"] } };
+    const server = createServer({ now: clock.now, fetch: createFilmFetch(films) });
+    const [ada, grace] = [await signIn(server), await signIn(server)];
+    await ada.chooseCountry("DE");
+    await ada.save(film);
+    expect(await readDates(ada)).toEqual(out);
+
+    films[1].DE.push("2027-03-10");
+    clock.advance(2 * 60 * 60 * 1000);
+    await grace.save(film);
+    return { ada, grace, clock };
+  }
+
+  it("stays out for whoever had it among the films that are out, but not for others", async () => {
+    const { ada, grace, clock } = await announceReturn();
+
+    expect(await readDates(ada)).toEqual(out);
+    expect(await readDates(grace)).toEqual(waiting);
+
+    clock.advance(24 * 60 * 60 * 1000);
+    await grace.save(film);
+    expect(await readDates(ada)).toEqual(out);
+  });
+
+  it("is waited for by whoever removes it and saves it again", async () => {
+    const { ada } = await announceReturn();
+
+    await ada.remove(film);
+    await ada.save(film);
+
+    expect(await readDates(ada)).toEqual(waiting);
+  });
+
+  it("is waited for after a change of country, because only the dates count then", async () => {
+    const { ada } = await announceReturn();
+
+    await ada.chooseCountry("US");
+    expect(await readDates(ada, { country: "US" })).toEqual([
+      { id: 1, releaseDate: "2027-05-01", isOut: false },
+    ]);
+
+    await ada.chooseCountry("DE");
+    expect(await readDates(ada)).toEqual(waiting);
+  });
+});
+
 describe("removing a film", () => {
   it("takes it off the watchlist on all devices", async () => {
     const server = createServer();
@@ -226,13 +371,13 @@ describe("removing a film", () => {
     const ada = await signIn();
     await ada.save(english);
     await ada.save(french);
-    const before = await ada.readWatchlist();
+    const before = await ada.readWatchlist(withoutDates);
 
     await ada.remove(english);
     expect((await ada.restore(english)).status).toBe(204);
 
     expect(before.map(({ id }) => id)).toEqual([french.id, english.id]);
-    expect(await ada.readWatchlist()).toEqual(before);
+    expect(await ada.readWatchlist(withoutDates)).toEqual(before);
   });
 
   it("is final once the film is saved again, which puts it first", async () => {
@@ -244,7 +389,7 @@ describe("removing a film", () => {
     await ada.save(english);
     await ada.restore(english);
 
-    expect(await readIds(ada)).toEqual([english.id, french.id]);
+    expect(await readIds(ada, withoutDates)).toEqual([english.id, french.id]);
   });
 
   it("is final for a film removed long before another one", async () => {

@@ -5,13 +5,14 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Text, View } from "react-native";
 import { authClient } from "../../auth.ts";
 import { Button } from "../../components/button.tsx";
-import { FilmList } from "../../components/film-list.tsx";
 import { TabScreen } from "../../components/tab-screen.tsx";
+import { WatchlistFilms } from "../../components/watchlist-films.tsx";
 import { appVersion } from "../../version.ts";
 import { useWatchlist, watchlistKey } from "../../watchlist.ts";
 
 function SavedFilms() {
   const { t } = useTranslation();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { data: films, isError, refetch } = useWatchlist();
 
@@ -34,12 +35,17 @@ function SavedFilms() {
   }
   if (films.length === 0) {
     return (
-      <Text testID="watchlist-empty" className="font-medium text-lg text-muted">
-        {t("watchlist.intro")}
-      </Text>
+      <View testID="watchlist-empty" className="w-full max-w-md gap-4">
+        <Text className="font-medium text-lg text-muted">{t("watchlist.empty")}</Text>
+        <Button
+          testID="find-films"
+          label={t("watchlist.findFilms")}
+          onPress={() => router.navigate("/discover")}
+        />
+      </View>
     );
   }
-  return <FilmList films={films} />;
+  return <WatchlistFilms films={films} />;
 }
 
 export default function WatchlistScreen() {

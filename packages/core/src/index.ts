@@ -1,2 +1,2 @@
 export { calendarDay } from "./calendar-day.ts";
-export { findReleaseDate } from "./release-date.ts";
+export { findPastStart, findReleaseDate } from "./release-date.ts";

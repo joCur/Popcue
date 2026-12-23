@@ -43,6 +43,13 @@ const heightAnimation = {
   reduceMotion: ReduceMotion.System,
 };
 
+function closedNumberSize(daysLeft: number): string {
+  if (daysLeft === 0) {
+    return "text-3xl leading-9";
+  }
+  return daysLeft > 99 ? "text-[2.875rem] leading-[3rem]" : "text-6xl leading-[3.375rem]";
+}
+
 export function FilmBand({
   title,
   poster,
@@ -50,6 +57,7 @@ export function FilmBand({
   year,
   daysLeft,
   reminderDate,
+  minHeight = 88,
   isOpen,
   isSaved,
   testID,
@@ -64,7 +72,9 @@ export function FilmBand({
   // Shown where the release date is not known.
   year?: number | null;
   reminderDate?: string;
+  // 0 for a film that starts today, and left out where there is nothing to wait for.
   daysLeft?: number;
+  minHeight?: number;
   isOpen: boolean;
   isSaved: boolean;
   testID: string;
@@ -90,7 +100,10 @@ export function FilmBand({
     height.set(height.get() === undefined ? measured : withTiming(measured, heightAnimation));
   };
 
-  const daysText = daysLeft === undefined ? null : t("film.daysLeft", { count: daysLeft });
+  const startsToday = daysLeft === 0;
+  const daysText = startsToday
+    ? t("film.startsToday")
+    : daysLeft !== undefined && t("film.daysLeft", { count: daysLeft });
   const closedFormat = daysLeft === undefined ? "withYear" : "short";
   const dateText = releaseDate
     ? formatDay(releaseDate, i18n.language, isOpen ? "full" : closedFormat)
@@ -118,9 +131,9 @@ export function FilmBand({
           aria-expanded={isOpen}
           aria-label={[title, dateText, daysText, reminderText].filter(Boolean).join(", ")}
           onPress={onPress}
-          className="min-h-[88px] flex-row flex-wrap content-center items-center pl-5"
+          className="flex-row flex-wrap content-center items-center pl-5"
           // The neighbouring bands would cover an outline around the band.
-          style={{ outlineOffset: -4 }}
+          style={{ minHeight, outlineOffset: -4 }}
         >
           {isOpen ? (
             <View
@@ -129,11 +142,15 @@ export function FilmBand({
             >
               {daysLeft !== undefined && (
                 <>
-                  <Text className="font-number text-[5.75rem] leading-[5.2rem]" style={color}>
-                    {daysLeft}
+                  <Text
+                    testID={`${testID}-days`}
+                    className={`font-number ${startsToday ? "text-7xl leading-[4.4rem]" : "text-[5.75rem] leading-[5.2rem]"}`}
+                    style={color}
+                  >
+                    {startsToday ? t("film.today") : daysLeft}
                   </Text>
                   <Text className="mb-2.5 font-heading text-[1.625rem] leading-6" style={color}>
-                    {t("film.daysUnit", { count: daysLeft })}
+                    {startsToday ? t("film.todayUnit") : t("film.daysUnit", { count: daysLeft })}
                   </Text>
                 </>
               )}
@@ -160,10 +177,11 @@ export function FilmBand({
             >
               {daysLeft !== undefined && (
                 <Text
-                  className={`min-w-[4.5rem] pr-3 font-number ${daysLeft > 99 ? "text-[2.875rem] leading-[3rem]" : "text-6xl leading-[3.75rem]"}`}
+                  testID={`${testID}-days`}
+                  className={`min-w-[4.5rem] pr-3 font-number ${closedNumberSize(daysLeft)}`}
                   style={color}
                 >
-                  {daysLeft}
+                  {startsToday ? t("film.today") : daysLeft}
                 </Text>
               )}
               <View className="shrink grow gap-0.5" style={{ flexBasis: textBasis }}>

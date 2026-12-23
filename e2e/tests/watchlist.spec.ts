@@ -45,8 +45,8 @@ test("a film is saved with one tap in the search and marked everywhere", async (
   baseURL,
 }) => {
   await signInToNewAccount(db, context, baseURL);
-  await search(page, "lighthouse");
-  const saveButton = discover(page).getByTestId(`film-${english.id}-save`);
+  await search(page, "lantern");
+  const saveButton = discover(page).getByTestId(`film-${french.id}-save`);
   await expect(saveButton).not.toBeChecked();
 
   await saveButton.click();
@@ -54,12 +54,12 @@ test("a film is saved with one tap in the search and marked everywhere", async (
   await expect(page).toHaveURL("/discover");
 
   await page.getByTestId("tab-watchlist").click();
-  const saved = watchlist(page).getByTestId(`film-${english.id}`);
+  const saved = watchlist(page).getByTestId(`film-${french.id}`);
   await expect(saved).toHaveCount(1);
-  await expect(watchlist(page).getByTestId(`film-${english.id}-save`)).toBeChecked();
+  await expect(watchlist(page).getByTestId(`film-${french.id}-save`)).toBeChecked();
 
   await saved.click();
-  await watchlist(page).getByTestId(`film-${english.id}-link`).click();
+  await watchlist(page).getByTestId(`film-${french.id}-link`).click();
   await expect(page.getByTestId("save-film")).toBeChecked();
 });
 
