@@ -14,13 +14,13 @@ export default function WatchlistScreen() {
   return (
     <TabScreen title={t("watchlist.title")} testID="watchlist-screen">
       {session && (
-        <Text testID="watchlist" className="text-base text-muted">
+        <Text testID="watchlist" className="font-medium text-lg text-muted">
           {t("watchlist.intro")}
         </Text>
       )}
       {!session && !isPending && (
         <View testID="watchlist-signed-out" className="w-full max-w-md gap-4">
-          <Text className="text-base text-muted">{t("watchlist.signedOut")}</Text>
+          <Text className="font-medium text-lg text-muted">{t("watchlist.signedOut")}</Text>
           <Button
             testID="watchlist-sign-in"
             label={t("signIn.action")}
@@ -28,7 +28,7 @@ export default function WatchlistScreen() {
           />
         </View>
       )}
-      <Text testID="app-version" className="text-muted text-sm">
+      <Text testID="app-version" className="font-medium text-muted text-sm">
         {t("about.version", { version: appVersion })}
       </Text>
     </TabScreen>

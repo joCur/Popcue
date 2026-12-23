@@ -31,6 +31,7 @@ export function createFilmRoutes(films: FilmSource, now: () => Date) {
           id: film.id,
           ...filmText(film, language),
           releaseDate: findReleaseDate(film.releases[country] ?? [], calendarDay(now(), timeZone)),
+          poster: film.poster,
         } satisfies FilmResponse,
         200,
       );

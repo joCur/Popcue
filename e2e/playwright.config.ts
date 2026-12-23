@@ -8,7 +8,10 @@ if (!databaseUrl) {
 
 export const testUser = { email: "test@example.com", password: "correct horse battery" };
 export const publishedServerUrl = "http://localhost:3101";
+export const filmBandsUrl = "http://localhost:3102";
 const developmentServerUrl = "http://localhost:3100";
+
+const filmBandsDir = "e2e/dist/film-bands";
 
 const sharedEnv = {
   DATABASE_URL: databaseUrl,
@@ -32,6 +35,12 @@ function server(url: string, env: Record<string, string>) {
   };
 }
 
+// A page with film bands only, which shows the films in its address.
+const filmBandsServer = server(filmBandsUrl, {
+  ROUTER_ROOT: "test/film-bands",
+  WEB_DIST_DIR: filmBandsDir,
+});
+
 export default defineConfig({
   testDir: "./tests",
   forbidOnly: Boolean(process.env.CI),
@@ -47,5 +56,10 @@ export default defineConfig({
     server(developmentServerUrl, { DEVELOPMENT_SIGN_IN_PASSWORD: testUser.password }),
     // Set up like the published server image.
     server(publishedServerUrl, { NODE_ENV: "production" }),
+    {
+      ...filmBandsServer,
+      command: `pnpm --filter @popcue/mobile exec expo export --platform web --output-dir ../../${filmBandsDir} && ${filmBandsServer.command}`,
+      timeout: 180_000,
+    },
   ],
 });

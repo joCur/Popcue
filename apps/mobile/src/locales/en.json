@@ -8,6 +8,13 @@
     "title": "Discover",
     "intro": "Here you find films that are coming to the cinema."
   },
+  "film": {
+    "daysLeft_one": "in {{count}} day",
+    "daysLeft_other": "in {{count}} days",
+    "daysUnit_one": "day",
+    "daysUnit_other": "days",
+    "reminder": "Reminder on {{date}}"
+  },
   "signIn": {
     "action": "Sign in",
     "heading": "Keep your watchlist",

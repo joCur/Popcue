@@ -27,4 +27,5 @@ config.server.enhanceMiddleware = (metroMiddleware) => (req, res, next) => {
   req.pipe(apiRequest);
 };
 
-module.exports = withNativeWind(config, { input: "./src/global.css" });
+// NativeWind makes everything smaller on phones than on the web unless both use the same base size.
+module.exports = withNativeWind(config, { input: "./src/global.css", inlineRem: 16 });

@@ -95,6 +95,49 @@ describe("GET /api/films/:id", () => {
     expect(tmdb.requests).toHaveLength(2);
   });
 
+  it("states the poster with its colour, which is read once per poster", async () => {
+    const tmdb = createTmdbStandIn();
+    let now = new Date("2027-01-10T12:00:00Z");
+    const request = createFilmApp({ now: () => now, fetch: tmdb.fetch });
+
+    const first = await readFilm(await request(english));
+    now = new Date("2027-01-10T14:00:00Z");
+    const later = await readFilm(await request(english));
+
+    expect(first.poster?.url).toContain(english.poster_path);
+    expect(first.poster?.color).not.toBeNull();
+    expect(later.poster).toEqual(first.poster);
+    expect(tmdb.posterRequests).toHaveLength(1);
+  });
+
+  it("states no poster for a film without one", async () => {
+    const request = createFilmApp({
+      fetch: async () => Response.json({ ...english, poster_path: null }),
+    });
+
+    const film = await readFilm(await request(english));
+
+    expect(film.poster).toBeNull();
+  });
+
+  it.each<{ problem: string; fetchPoster: typeof globalThis.fetch }>([
+    { problem: "is unreachable", fetchPoster: () => Promise.reject(new TypeError("fetch failed")) },
+    { problem: "is missing", fetchPoster: async () => new Response("", { status: 404 }) },
+    { problem: "is not a picture", fetchPoster: async () => new Response("<!doctype html>") },
+  ])("states a film without a colour when its poster $problem", async ({ fetchPoster }) => {
+    const request = createFilmApp({
+      fetch: (input, init) =>
+        String(input).includes(english.poster_path)
+          ? fetchPoster(input, init)
+          : createTmdbStandIn().fetch(input, init),
+    });
+
+    const film = await readFilm(await request(english));
+
+    expect(film.title).toBe(english.title);
+    expect(film.poster?.color).toBeNull();
+  });
+
   it("says so when TMDB has no such film", async () => {
     const request = createFilmApp();
 

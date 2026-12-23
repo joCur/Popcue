@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { posterSchema } from "./poster.ts";
 
 export type ReleaseType = "premiere" | "limited" | "theatrical" | "digital" | "physical" | "tv";
 
@@ -35,6 +36,7 @@ export const filmResponseSchema = z.object({
   description: z.string().nullable(),
   // Null while no cinema release is known in the requested country.
   releaseDate: z.iso.date().nullable(),
+  poster: posterSchema.nullable(),
 });
 
 export type FilmResponse = z.infer<typeof filmResponseSchema>;

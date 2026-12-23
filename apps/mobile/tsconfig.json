@@ -8,5 +8,5 @@
     "jsx": "react-jsx",
     "types": ["expo/types", "nativewind/types"]
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

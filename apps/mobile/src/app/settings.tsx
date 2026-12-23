@@ -25,8 +25,8 @@ function SignedInAccount({ name, email }: { name: string; email: string }) {
     <>
       <View testID="signed-in-account">
         {/* Apple tells the name only once, so an account can be without one. */}
-        {name !== "" && <Text className="font-semibold text-foreground text-lg">{name}</Text>}
-        <Text className="text-base text-muted">{email}</Text>
+        {name !== "" && <Text className="font-bold text-foreground text-xl">{name}</Text>}
+        <Text className="font-medium text-base text-muted">{email}</Text>
       </View>
       <Button
         testID="sign-out"
@@ -36,7 +36,7 @@ function SignedInAccount({ name, email }: { name: string; email: string }) {
         onPress={() => signOut()}
       />
       {isError && (
-        <Text role="alert" testID="sign-out-failed" className="text-accent text-base">
+        <Text role="alert" testID="sign-out-failed" className="font-bold text-base text-foreground">
           {t("settings.signOutFailed")}
         </Text>
       )}
@@ -52,7 +52,7 @@ export default function SettingsScreen() {
   return (
     <Screen testID="settings-screen">
       <View className="w-full max-w-md gap-4">
-        <Text role="heading" className="font-bold text-foreground text-xl">
+        <Text role="heading" className="font-heading text-3xl text-foreground tracking-[-0.5px]">
           {t("settings.account")}
         </Text>
         {session ? (
@@ -60,7 +60,7 @@ export default function SettingsScreen() {
         ) : (
           !isPending && (
             <>
-              <Text className="text-base text-muted">{t("settings.signedOut")}</Text>
+              <Text className="font-medium text-base text-muted">{t("settings.signedOut")}</Text>
               <Button
                 testID="open-sign-in"
                 label={t("signIn.action")}

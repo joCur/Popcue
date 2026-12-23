@@ -27,7 +27,10 @@ export function TabScreen({
       testID={testID}
       heading={
         <View className="flex-row items-center justify-between" style={{ paddingTop: top }}>
-          <Text role="heading" className="shrink font-bold text-3xl text-foreground">
+          <Text
+            role="heading"
+            className="shrink font-heading text-5xl text-foreground tracking-[-1px]"
+          >
             {title}
           </Text>
           <Link href="/settings" asChild>
