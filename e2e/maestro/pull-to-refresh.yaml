@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- tapOn:
+    id: confirm-country
+- assertNotVisible:
+    id: confirm-country
+- scrollUntilVisible:
+    element:
+      id: watchlist-sign-in
+- tapOn:
+    id: watchlist-sign-in
+- tapOn:
+    id: development-email
+- inputText: test@example.com
+- pressKey: Enter
+- inputText: ${PASSWORD}
+- pressKey: Enter
+# Saved by save-film.yaml.
+- assertVisible:
+    id: film-9000004
+- runScript:
+    file: save-elsewhere.js
+    env:
+      PASSWORD: ${PASSWORD}
+      FILM: "9000001"
+- assertNotVisible:
+    id: film-9000001
+# A screenshot would come too late for what shows while it loads.
+- startRecording: pull-to-refresh
+- swipe:
+    start: 50%, 40%
+    end: 50%, 85%
+- scrollUntilVisible:
+    element:
+      id: film-9000001
+- stopRecording
+- assertVisible:
+    id: watchlist-screen-title

@@ -31,6 +31,7 @@ export function TabScreen({
   return (
     <Screen
       testID={testID}
+      isRefreshable
       // The bar of iOS floats above the screen, the others are below it.
       coveredHeight={Platform.OS === "ios" ? tabBarHeight : 0}
       bar={
