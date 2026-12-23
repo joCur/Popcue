@@ -1,5 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { createDatabase } from "@popcue/db";
+import { fixChance } from "../fixed-chance.ts";
 import { lastUpcomingFilm } from "../invented-films.ts";
 import { signInToNewAccount } from "../new-account.ts";
 import { databaseUrl } from "../playwright.config.ts";
@@ -128,26 +129,29 @@ test("the popcorn piles up during a long wait, is swept away and piles up again"
   context,
   baseURL,
 }) => {
+  await fixChance(page);
   await waitForever(page, context, baseURL);
-  const readBoxes = () =>
+  const readPlaces = () =>
     pieces(page).evaluateAll((all) =>
       all.map((piece) => {
-        const { left, right, bottom } = piece.getBoundingClientRect();
-        return { left, right, bottom };
+        const { left, right, top, bottom } = piece.getBoundingClientRect();
+        return { x: (left + right) / 2, y: (top + bottom) / 2 };
       }),
     );
 
-  let heap: Awaited<ReturnType<typeof readBoxes>> = [];
+  let heap: Awaited<ReturnType<typeof readPlaces>> = [];
   while (!(await usher(page).count())) {
-    heap = await readBoxes();
+    heap = await readPlaces();
     await page.clock.runFor(1_000);
   }
   expect(heap.length).toBeGreaterThan(40);
-  const floor = Math.max(...heap.map(({ bottom }) => bottom));
-  expect(heap.filter(({ bottom }) => bottom < floor - 30).length).toBeGreaterThan(5);
-  for (const { left, right } of heap) {
-    expect(left).toBeGreaterThan(0);
-    expect(right).toBeLessThan(390);
+  // On the floor, a piece is at most 24 higher than another one, because it lies further back.
+  const lowest = Math.max(...heap.map(({ y }) => y));
+  expect(heap.filter(({ y }) => y < lowest - 24).length).toBeGreaterThan(5);
+  for (const { x } of heap) {
+    // Up to 15 from its middle there is popcorn, and around that the picture is transparent.
+    expect(x).toBeGreaterThan(15);
+    expect(x).toBeLessThan(375);
   }
 
   await expect(async () => {
