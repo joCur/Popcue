@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+---
+- tapOn:
+    point: 50%,52%
+- takeScreenshot: 04-tapped
+- tapOn:
+    point: 40%,44%
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 05-title-tapped
+- launchApp:
+    stopApp: false
+- takeScreenshot: 06-back-in-app
