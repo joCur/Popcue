@@ -15,6 +15,9 @@ appId: ${APP_ID}
     id: watchlist
 - tapOn:
     id: open-settings
+- scrollUntilVisible:
+    element:
+      id: delete-account
 - tapOn:
     id: delete-account
 - assertVisible:
