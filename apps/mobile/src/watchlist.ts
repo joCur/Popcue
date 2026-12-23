@@ -1,4 +1,4 @@
-import { type ListedFilm, watchlistResponseSchema } from "@popcue/contracts";
+import { type ListedFilm, type WatchlistFilm, watchlistResponseSchema } from "@popcue/contracts";
 import {
   type MutationState,
   useMutation,
@@ -17,7 +17,7 @@ export type WatchlistChange =
 // The key of the watchlist and of everything that changes it.
 export const watchlistKey = ["watchlist"];
 
-async function loadWatchlist({ country, ...request }: FilmRequest): Promise<ListedFilm[]> {
+async function loadWatchlist({ country, ...request }: FilmRequest): Promise<WatchlistFilm[]> {
   const response = await api.watchlist.$get(
     { query: country ? { ...request, country } : request },
     await personalRequest(),

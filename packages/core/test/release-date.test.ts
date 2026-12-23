@@ -1,6 +1,6 @@
 import type { Release } from "@popcue/contracts";
 import { describe, expect, it } from "vitest";
-import { findReleaseDate } from "../src/index.ts";
+import { findPastStart, findReleaseDate } from "../src/index.ts";
 
 const today = "2026-12-22";
 
@@ -78,5 +78,84 @@ describe("release date in one country", () => {
     },
   ])("$name", ({ releases, expected }) => {
     expect(findReleaseDate(releases, today)).toBe(expected);
+  });
+});
+
+describe("start of a film on a watchlist", () => {
+  const savedOn = "2026-11-10";
+
+  it.each<{ name: string; releases: Release[]; hadStarted?: boolean; expected: string | null }>([
+    {
+      name: "is the day that passed after it was saved",
+      releases: [{ type: "theatrical", date: "2026-12-17" }],
+      expected: "2026-12-17",
+    },
+    {
+      name: "is a day before it was saved when no other one follows",
+      releases: [
+        { type: "theatrical", date: "1999-04-15" },
+        { type: "theatrical", date: "2026-10-01" },
+      ],
+      expected: "2026-10-01",
+    },
+    {
+      name: "is still to come on its first day",
+      releases: [{ type: "theatrical", date: today }],
+      expected: null,
+    },
+    {
+      name: "stays the day that passed when the return of the film was known from the beginning",
+      releases: [
+        { type: "theatrical", date: "2026-12-17" },
+        { type: "theatrical", date: "2027-03-10" },
+      ],
+      expected: "2026-12-17",
+    },
+    {
+      name: "stays the day it was saved on when the film returns",
+      releases: [
+        { type: "theatrical", date: savedOn },
+        { type: "theatrical", date: "2027-03-10" },
+      ],
+      expected: savedOn,
+    },
+    {
+      name: "is still to come when the film was saved for its return",
+      releases: [
+        { type: "theatrical", date: "2026-10-15" },
+        { type: "theatrical", date: "2027-03-10" },
+      ],
+      expected: null,
+    },
+    {
+      name: "stays a day before it was saved when its return became known afterwards",
+      releases: [
+        { type: "theatrical", date: "2026-10-15" },
+        { type: "theatrical", date: "2027-03-10" },
+      ],
+      hadStarted: true,
+      expected: "2026-10-15",
+    },
+    {
+      name: "is still to come when the day that passed turned out to be wrong",
+      releases: [{ type: "theatrical", date: "2027-03-10" }],
+      hadStarted: true,
+      expected: null,
+    },
+    {
+      name: "is still to come when only a limited date before the regular one has passed",
+      releases: [
+        { type: "limited", date: "2026-12-17" },
+        { type: "theatrical", date: "2027-01-14" },
+      ],
+      expected: null,
+    },
+    {
+      name: "is missing for a film that was never in cinemas",
+      releases: [{ type: "digital", date: "2026-12-17" }],
+      expected: null,
+    },
+  ])("$name", ({ releases, hadStarted = false, expected }) => {
+    expect(findPastStart(releases, { today, savedOn, hadStarted })).toBe(expected);
   });
 });

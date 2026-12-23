@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Text, View } from "react-native";
 import { useFilmSearch } from "../film-search.ts";
@@ -6,6 +7,7 @@ import { FilmList } from "./film-list.tsx";
 
 export function FilmSearchResults({ query }: { query: string }) {
   const { t } = useTranslation();
+  const [openFilm, setOpenFilm] = useState<number | null>(null);
   const { data: films, isError, isPlaceholderData, refetch } = useFilmSearch(query);
 
   if (!films) {
@@ -29,7 +31,7 @@ export function FilmSearchResults({ query }: { query: string }) {
   return (
     // Pale while it still shows the films of the previous search.
     <View className={isPlaceholderData ? "opacity-50" : ""}>
-      <FilmList films={films} />
+      <FilmList films={films} openFilm={openFilm} onOpenFilm={setOpenFilm} />
     </View>
   );
 }

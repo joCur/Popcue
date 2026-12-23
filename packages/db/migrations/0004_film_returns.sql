@@ -1,0 +1,1 @@
+ALTER TABLE "film" ADD COLUMN "return_known_since" jsonb DEFAULT '{}'::jsonb NOT NULL;
