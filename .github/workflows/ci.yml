@@ -211,8 +211,7 @@ jobs:
   ios:
     name: iPhone app
     if: startsWith(github.head_ref, 'release-please--') || github.event_name == 'workflow_dispatch'
-    # Has the newest iOS, and a free machine more often than macos-26: GitHub cancels a job that has waited
-    # 15 minutes for one.
+    # Has the newest iOS. GitHub cancels a job that has waited 15 minutes for a free machine.
     runs-on: xcode-27
     env:
       # The simulator shares the network of this machine.
