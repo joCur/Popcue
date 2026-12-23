@@ -1,7 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
-import { createDatabase, film, watchlistEntry } from "@popcue/db";
+import { createDatabase } from "@popcue/db";
 import { signInToNewAccount } from "../new-account.ts";
 import { databaseUrl } from "../playwright.config.ts";
+import { type DaysByFilm, saveFilmsFor } from "../saved-films.ts";
 
 const { db, close } = createDatabase(databaseUrl);
 
@@ -13,34 +14,7 @@ const dayMs = 24 * 60 * 60 * 1000;
 
 test.use({ timezoneId: timeZone });
 
-// Returns a calendar day where the user is.
-function dayFromToday(days: number): string {
-  const instant = new Date(Date.now() + days * dayMs);
-  return new Intl.DateTimeFormat("sv-SE", { timeZone }).format(instant);
-}
-
-// Saves films that nobody else has, given the days until their release by country.
-async function saveFilms(userId: string, films: Record<number, Record<string, number>>) {
-  for (const [id, daysByCountry] of Object.entries(films)) {
-    const filmId = Number(id);
-    const stored = {
-      titles: { en: `Film ${id}` },
-      releases: Object.fromEntries(
-        Object.entries(daysByCountry).map(([country, days]) => [
-          country,
-          [{ type: "theatrical" as const, date: dayFromToday(days) }],
-        ]),
-      ),
-      updatedAt: new Date(),
-    };
-    // An earlier run in the same database leaves the film with the days of back then.
-    await db
-      .insert(film)
-      .values({ id: filmId, ...stored })
-      .onConflictDoUpdate({ target: film.id, set: stored });
-    await db.insert(watchlistEntry).values({ userId, filmId, savedAt: new Date() });
-  }
-}
+const saveFilms = (userId: string, films: DaysByFilm) => saveFilmsFor(db, userId, films, timeZone);
 
 const cards = (page: Page) => page.getByTestId("watchlist").getByTestId(/^film-\d+$/);
 

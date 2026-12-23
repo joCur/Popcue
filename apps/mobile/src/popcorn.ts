@@ -230,9 +230,10 @@ export function usePopcorn() {
 
   // Lets an usher sweep everything away once all pieces lie still.
   const sweep = useCallback(
-    (way: Way) => {
+    (way: Way, onEnd?: () => void) => {
       if (isMotionReduced) {
         change(() => []);
+        onEnd?.();
         return;
       }
       squeeze(1.5, 0, duckMs);
@@ -262,6 +263,7 @@ export function usePopcorn() {
         later(duration, () => {
           setUsher(null);
           change(() => []);
+          onEnd?.();
         });
       });
     },
