@@ -118,11 +118,11 @@ Someone who is signed out and taps save comes to the sign-in, whose address name
 
 ## Releases
 
-Release Please keeps one version for the whole repository. As soon as `main` holds an unreleased feature or fix, a release pull request with the next version and its changelog is open. Merging it creates the tag and publishes the server image as `ghcr.io/jocur/popcue`, tagged with the version and `latest`. App builds are started by hand from the same tag, as described in `CONTRIBUTING.md`.
+Release Please keeps one version for the whole repository. As soon as `main` holds an unreleased feature or fix, a release pull request with the next version and its changelog is open. Merging it creates the tag and publishes the server image as `ghcr.io/jocur/popcue`, tagged with the version and `latest`. The release also starts the workflow that builds the iPhone app from the same tag and uploads it to TestFlight. It waits until the server runs the released version, because people get the app without further steps. `CONTRIBUTING.md` describes what to do.
 
 The version is in the root `package.json`. Release Please writes it to those of `apps/api` and `apps/mobile` as well, where the server and Expo read it. The versions of the other packages have no meaning. Before 1.0.0, a breaking change raises the second number.
 
-Release Please runs with a token of its own, `RELEASE_PLEASE_TOKEN`, because pull requests opened with the default workflow token do not start the required checks.
+Release Please runs with a token of its own, `RELEASE_PLEASE_TOKEN`, because pull requests opened with the default workflow token do not start the required checks, and a release created with it does not start the workflow for the iPhone app. That workflow uses `EXPO_TOKEN`, the access token of a robot user in the Expo organisation that owns the project.
 
 ## App identity
 

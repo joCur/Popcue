@@ -3,6 +3,7 @@
     "name": "Popcue",
     "slug": "popcue",
     "scheme": "popcue",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "it.lets-watch.popcue",
@@ -12,7 +13,11 @@
       }
     },
     "android": {
-      "package": "it.lets_watch.popcue"
+      "package": "it.lets_watch.popcue",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#111213"
+      }
     },
     "web": {
       "output": "single"
