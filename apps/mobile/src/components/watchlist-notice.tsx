@@ -36,15 +36,14 @@ function Notice({
     <View
       role="alert"
       testID={testID}
-      className="absolute right-0 left-0 flex-row items-center justify-between gap-2 bg-foreground"
+      className="absolute flex-row items-center justify-between gap-2 rounded-card bg-foreground"
       style={{
-        bottom: isAboveTabs ? tabBarHeight + bottom : 0,
-        paddingBottom: isAboveTabs ? 0 : bottom,
-        paddingLeft: left,
-        paddingRight: right,
+        bottom: bottom + (isAboveTabs ? tabBarHeight : 0) + 8,
+        left: left + 20,
+        right: right + 20,
       }}
     >
-      <Text className="shrink py-4 pl-5 font-medium text-background text-base">{text}</Text>
+      <Text className="shrink py-4 pl-5 text-background text-body">{text}</Text>
       <Pressable
         role="button"
         testID={`${testID}-action`}
@@ -52,7 +51,7 @@ function Notice({
         className="min-h-[56px] justify-center px-5 active:opacity-60"
         style={{ outlineOffset: -4 }}
       >
-        <Text className="font-bold text-background text-base underline">{action}</Text>
+        <Text className="font-semibold text-background text-body underline">{action}</Text>
       </Pressable>
     </View>
   );

@@ -33,9 +33,9 @@ export function ConnectionNotice() {
     return null;
   }
   return (
-    <View role="alert" testID="connection-notice" className="-mx-5 gap-1 bg-surface px-5 py-4">
-      <Text className="font-bold text-base text-foreground">{t("connection.title")}</Text>
-      <Text className="font-medium text-base text-muted">{t("connection.hint")}</Text>
+    <View role="alert" testID="connection-notice" className="gap-1 rounded-card bg-surface p-4">
+      <Text className="font-semibold text-body text-foreground">{t("connection.title")}</Text>
+      <Text className="text-body text-muted">{t("connection.hint")}</Text>
     </View>
   );
 }

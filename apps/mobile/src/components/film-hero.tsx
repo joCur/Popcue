@@ -1,74 +1,101 @@
 import type { FilmResponse } from "@popcue/contracts";
-import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Pressable, Text, useColorScheme, useWindowDimensions, View } from "react-native";
-import { filmColors } from "../band-colors.ts";
+import { Platform, Text, useWindowDimensions, View } from "react-native";
+import type { FilmColors } from "../film-colors.ts";
 import { formatDay } from "../format-day.ts";
 import { daysUntil, useToday } from "../today.ts";
 import { useSavedFilms } from "../watchlist.ts";
+import { FilmButton } from "./film-button.tsx";
+import { FilmDays } from "./film-days.tsx";
+import { FilmPoster } from "./film-poster.tsx";
 import { SaveButton } from "./save-button.tsx";
 import { TrailerPlayer } from "./trailer-player.tsx";
 
-// From here on, the poster fits next to the title.
-const wideWindow = 700;
-const maxPosterWidth = 300;
+const maxPosterWidth = 240;
+// Below this, the largest number no longer fits next to the poster.
+const narrowWindow = 360;
 
-// The top of a film's page, in the colour of its poster like its band in the lists.
+// The top of a film's page: poster, days and release date like on its large card, then its title and
+// what somebody can do with it.
 export function FilmHero({
-  film: { id, title, poster, releaseDate, trailer },
+  film: { id, title, poster, releaseDate, runtime, genres, trailer },
+  colors,
+  isComplete,
   hasCountry,
 }: {
   film: FilmResponse;
+  colors: FilmColors;
+  // False while only what a list knew about the film is there.
+  isComplete: boolean;
   // Without one, the release date says nothing.
   hasCountry: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [isPlaying, setIsPlaying] = useState(false);
   const { isSaved, toggleSaved } = useSavedFilms();
-  const colors = filmColors(poster, useColorScheme() === "dark" ? "dark" : "light");
-  const { surface, text } = colors;
-  const color = { color: text };
-  const isWide = width >= wideWindow;
-  const posterWidth = Math.min(width * 0.56, maxPosterWidth);
   const today = useToday();
-  const daysLeft = releaseDate ? daysUntil(releaseDate, today) : 0;
+  const daysLeft = releaseDate ? daysUntil(releaseDate, today) : -1;
+  const { text, quiet } = colors;
+  const facts = [
+    genres.map(({ id: genre, name }) => t(`genres.${genre}`, { defaultValue: name })).join(", "),
+    runtime && t("film.runtime", { count: runtime }),
+  ].filter(Boolean);
 
-  const summary = (
-    <View className="items-start px-5 pt-4 pb-6">
-      <Text
-        role="heading"
-        testID="film-title"
-        className="font-heading text-4xl leading-[2.5rem] tracking-[-0.5px]"
-        style={color}
-      >
-        {title}
-      </Text>
-      {hasCountry && (
-        <Text testID="film-release-date" className="mt-1.5 font-medium text-lg" style={color}>
-          {releaseDate ? formatDay(releaseDate, i18n.language, "full") : t("film.dateOpen")}
-        </Text>
-      )}
-      <View className="mt-5 flex-row flex-wrap gap-3">
-        {trailer && (
-          <Pressable
-            role="button"
-            testID="play-trailer"
-            onPress={() => setIsPlaying(true)}
-            className="min-h-[52px] flex-row items-center gap-2 py-3 pr-5 pl-4 active:opacity-70"
-            style={{ backgroundColor: text }}
-          >
-            <SymbolView
-              name={{ ios: "play.fill", android: "play_arrow", web: "play_arrow" }}
-              tintColor={surface}
-              size={24}
+  return (
+    <View className="gap-5">
+      <View className="flex-row flex-wrap gap-4">
+        <FilmPoster
+          testID="film-poster"
+          poster={poster}
+          colors={colors}
+          width={Math.min(Math.round(width * 0.42), maxPosterWidth)}
+        />
+        <View
+          className="shrink grow justify-between gap-4"
+          style={{ flexBasis: Platform.OS === "web" ? "7rem" : 112 * fontScale }}
+        >
+          {daysLeft >= 0 && (
+            <FilmDays
+              testID="film-days"
+              daysLeft={daysLeft}
+              size={width < narrowWindow ? "large" : "page"}
+              color={text}
             />
-            <Text className="shrink font-bold text-base" style={{ color: surface }}>
-              {t("film.playTrailer")}
-            </Text>
-          </Pressable>
+          )}
+          {hasCountry && (
+            <View className="mt-auto">
+              <Text className="text-note" style={{ color: quiet }}>
+                {t("film.release")}
+              </Text>
+              <Text
+                testID="film-release-date"
+                className="font-bold text-name"
+                style={{ color: text }}
+              >
+                {releaseDate ? formatDay(releaseDate, i18n.language, "full") : t("film.dateOpen")}
+              </Text>
+            </View>
+          )}
+        </View>
+      </View>
+      <View className="gap-1.5">
+        <Text
+          role="heading"
+          testID="film-title"
+          className="font-heading text-film"
+          style={{ color: text }}
+        >
+          {title}
+        </Text>
+        {facts.length > 0 && (
+          <Text testID="film-facts" className="text-note" style={{ color: quiet }}>
+            {facts.join(" · ")}
+          </Text>
         )}
+      </View>
+      <View className="flex-row flex-wrap gap-2.5">
         <SaveButton
           testID="save-film"
           title={title}
@@ -76,37 +103,19 @@ export function FilmHero({
           colors={colors}
           onPress={() => toggleSaved({ id, title })}
         />
-      </View>
-    </View>
-  );
-
-  return (
-    <View style={{ backgroundColor: surface }}>
-      <View className="flex-row flex-wrap justify-end">
-        <View className="shrink grow self-end">
-          {daysLeft > 0 && (
-            <View className="px-5 pt-4">
-              <Text className="font-number text-[7rem] leading-[6.5rem]" style={color}>
-                {daysLeft}
-              </Text>
-              <Text className="font-heading text-3xl leading-8" style={color}>
-                {t("film.daysUnit", { count: daysLeft })}
-              </Text>
-            </View>
-          )}
-          {isWide && summary}
-        </View>
-        {poster && (
-          <Image
-            testID="film-poster"
-            aria-hidden
-            source={{ uri: poster.url }}
-            resizeMode="cover"
-            style={{ width: posterWidth, height: posterWidth * 1.5 }}
+        {trailer && (
+          <FilmButton
+            testID="play-trailer"
+            label={t("film.playTrailer")}
+            aria-label={t("film.trailer", { title })}
+            symbol={{ ios: "play.fill", android: "play_arrow", web: "play_arrow" }}
+            colors={colors}
+            onPress={() => setIsPlaying(true)}
           />
         )}
+        {/* Keeps the place of the trailer, so that the button next to it does not change its size. */}
+        {!isComplete && <View className="grow basis-36" />}
       </View>
-      {!isWide && summary}
       {trailer && isPlaying && (
         <TrailerPlayer
           youtubeId={trailer.youtubeId}

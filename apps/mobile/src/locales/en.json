@@ -29,6 +29,9 @@
     "searchFailed": "The search didn't work.",
     "retry": "Try again"
   },
+  "searchField": {
+    "clear": "Clear the search"
+  },
   "film": {
     "daysLeft_one": "in {{count}} day",
     "daysLeft_other": "in {{count}} days",
@@ -37,14 +40,13 @@
     "today": "Today",
     "todayUnit": "in cinemas",
     "startsToday": "starts today",
-    "reminder": "Reminder on {{date}}",
+    "release": "In cinemas",
     "dateOpen": "Date not known yet",
     "save": "Save",
     "saved": "Saved",
-    "more": "More about the film",
     "runtime_one": "{{count}} minute",
     "runtime_other": "{{count}} minutes",
-    "playTrailer": "Watch the trailer",
+    "playTrailer": "Trailer",
     "trailer": "Trailer of {{title}}",
     "closeTrailer": "Close the trailer",
     "loadFailed": "The film can't be loaded at the moment.",

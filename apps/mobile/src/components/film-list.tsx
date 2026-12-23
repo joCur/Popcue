@@ -1,54 +1,47 @@
 import type { FoundFilm, ListedFilm } from "@popcue/contracts";
+import { useQueryClient } from "@tanstack/react-query";
 import { View } from "react-native";
+import { listedFilmKey } from "../film.ts";
 import { daysUntil, useToday } from "../today.ts";
 import { useSavedFilms } from "../watchlist.ts";
-import { FilmBand } from "./film-band.tsx";
+import { FilmCard } from "./film-card.tsx";
 
-const lowestBand = 64;
-
-// The nearer the release, the higher the band. Most of the difference is in the next two months.
-function heightForRelease(daysLeft: number | undefined): number {
-  return daysLeft === undefined ? lowestBand : Math.round(72 + 40 * Math.exp(-daysLeft / 30));
-}
-
-// Shows films as bands over the full width of the screen, and at most one of them open.
+// Shows films below each other, each with a button to save it or, on the watchlist, with the days
+// until it starts.
 export function FilmList({
   films,
-  openFilm,
-  isOrderedByRelease = false,
-  onOpenFilm,
+  isWatchlist = false,
+  largeFilm,
 }: {
-  films: (ListedFilm & Partial<Pick<FoundFilm, "year">> & { reminderDate?: string | null })[];
-  openFilm: number | null;
-  // Gives the bands the height that suits their release.
-  isOrderedByRelease?: boolean;
-  // Gets null when the open band closes.
-  onOpenFilm: (id: number | null) => void;
+  films: (ListedFilm & Partial<Pick<FoundFilm, "year">>)[];
+  isWatchlist?: boolean;
+  // The id of the film that stands out.
+  largeFilm?: number | undefined;
 }) {
   const today = useToday();
+  const queryClient = useQueryClient();
   const { isSaved, toggleSaved } = useSavedFilms();
 
   return (
-    <View className="-mx-5">
-      {films.map(({ id, title, poster, releaseDate, year, reminderDate }) => {
-        const days = releaseDate ? daysUntil(releaseDate, today) : -1;
-        const daysLeft = days < 0 ? undefined : days;
+    <View className="gap-2">
+      {films.map((film) => {
+        const { id, title, poster, releaseDate, year } = film;
+        const daysLeft = releaseDate ? daysUntil(releaseDate, today) : -1;
         return (
-          <FilmBand
+          <FilmCard
             key={id}
             testID={`film-${id}`}
             title={title}
             poster={poster}
             releaseDate={releaseDate}
             year={year ?? null}
-            {...(reminderDate && { reminderDate })}
-            {...(daysLeft !== undefined && { daysLeft })}
-            {...(isOrderedByRelease && { minHeight: heightForRelease(daysLeft) })}
-            isOpen={id === openFilm}
-            isSaved={isSaved(id)}
+            {...(daysLeft >= 0 && { daysLeft })}
+            isLarge={id === largeFilm}
+            {...(!isWatchlist && {
+              save: { isSaved: isSaved(id), onToggle: () => toggleSaved({ id, title }) },
+            })}
             href={`/film/${id}`}
-            onPress={() => onOpenFilm(id === openFilm ? null : id)}
-            onToggleSaved={() => toggleSaved({ id, title })}
+            onPressIn={() => queryClient.setQueryData<ListedFilm>(listedFilmKey(String(id)), film)}
           />
         );
       })}

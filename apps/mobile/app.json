@@ -16,7 +16,7 @@
       "package": "it.lets_watch.popcue",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#111213"
+        "backgroundColor": "#2f6fe0"
       }
     },
     "web": {

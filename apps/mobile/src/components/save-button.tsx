@@ -1,16 +1,17 @@
 import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text } from "react-native";
-import type { BandColors } from "../band-colors.ts";
+import { Pressable } from "react-native";
+import type { FilmColors } from "../film-colors.ts";
+import { FilmButton } from "./film-button.tsx";
 
 export const compactSaveButtonSize = 44;
 
-// Saves a film or removes it, in the colours of the film. Filled means saved.
+// Saves a film or removes it.
 export function SaveButton({
   title,
   isSaved,
   isCompact = false,
-  colors: { surface, text },
+  colors,
   testID,
   onPress,
 }: {
@@ -18,41 +19,40 @@ export function SaveButton({
   isSaved: boolean;
   // Shows only the symbol.
   isCompact?: boolean;
-  colors: BandColors;
+  colors: FilmColors;
   testID: string;
   onPress: () => void;
 }) {
   const { t } = useTranslation();
   const label = t(isSaved ? "film.saved" : "film.save");
-  const color = isSaved ? surface : text;
+  const symbol = isSaved
+    ? ({ ios: "bookmark.fill", android: "bookmark_added", web: "bookmark_added" } as const)
+    : ({ ios: "bookmark", android: "bookmark_add", web: "bookmark_add" } as const);
+  const checkbox = {
+    role: "checkbox",
+    testID,
+    "aria-checked": isSaved,
+    "aria-label": `${label}, ${title}`,
+    onPress,
+  } as const;
 
+  if (!isCompact) {
+    // Saving is what the page is for. Once that is done, the button steps back.
+    return (
+      <FilmButton {...checkbox} label={label} symbol={symbol} isFilled={!isSaved} colors={colors} />
+    );
+  }
   return (
     <Pressable
-      role="checkbox"
-      testID={testID}
-      aria-checked={isSaved}
-      aria-label={`${label}, ${title}`}
-      onPress={onPress}
-      className={`items-center justify-center active:opacity-60 ${isCompact ? "" : "min-h-[52px] flex-row gap-2 border-2 py-2.5 pr-4 pl-3"}`}
-      style={[
-        { borderColor: text, backgroundColor: isSaved ? text : "transparent" },
-        isCompact && { width: compactSaveButtonSize, height: compactSaveButtonSize },
-      ]}
+      {...checkbox}
+      className="items-center justify-center rounded-full active:opacity-60"
+      style={{
+        width: compactSaveButtonSize,
+        height: compactSaveButtonSize,
+        backgroundColor: isSaved ? colors.accent : colors.tint,
+      }}
     >
-      <SymbolView
-        name={
-          isSaved
-            ? { ios: "bookmark.fill", android: "bookmark_added", web: "bookmark_added" }
-            : { ios: "bookmark", android: "bookmark_add", web: "bookmark_add" }
-        }
-        tintColor={color}
-        size={24}
-      />
-      {!isCompact && (
-        <Text className="shrink font-bold text-base" style={{ color }}>
-          {label}
-        </Text>
-      )}
+      <SymbolView name={symbol} tintColor={isSaved ? colors.onAccent : colors.text} size={22} />
     </Pressable>
   );
 }

@@ -41,7 +41,7 @@ function CountryRow({
       className="min-h-[52px] w-full max-w-md flex-row items-center justify-between gap-3 px-5 py-3 active:opacity-60"
       style={{ outlineOffset: -4 }}
     >
-      <Text className={`shrink text-foreground text-lg ${isChosen ? "font-bold" : "font-medium"}`}>
+      <Text className={`shrink text-foreground text-body ${isChosen ? "font-semibold" : ""}`}>
         {name}
       </Text>
       {isChosen && (
@@ -86,12 +86,20 @@ export default function CountryScreen() {
           onChangeText={setSearch}
         />
         {isError && (
-          <Text role="alert" testID="save-failed" className="font-bold text-base text-foreground">
+          <Text
+            role="alert"
+            testID="save-failed"
+            className="font-semibold text-body text-foreground"
+          >
             {t("country.saveFailed")}
           </Text>
         )}
         {!countries && failureCount > 0 && (
-          <Text role="alert" testID="load-failed" className="font-bold text-base text-foreground">
+          <Text
+            role="alert"
+            testID="load-failed"
+            className="font-semibold text-body text-foreground"
+          >
             {t("country.loadFailed")}
           </Text>
         )}
@@ -111,7 +119,7 @@ export default function CountryScreen() {
             />
           )}
           ListEmptyComponent={
-            <Text testID="no-country" className="px-5 py-3 font-medium text-base text-muted">
+            <Text testID="no-country" className="px-5 py-3 text-body text-muted">
               {t("country.notFound")}
             </Text>
           }

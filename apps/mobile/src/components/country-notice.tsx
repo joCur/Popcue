@@ -20,12 +20,12 @@ export function CountryNotice() {
     return null;
   }
   return (
-    <View testID="country-notice" className="-mx-5 bg-surface px-5 py-4">
+    <View testID="country-notice" className="rounded-card bg-surface p-4">
       <View className="w-full max-w-md gap-1">
-        <Text testID="suggested-country" className="font-bold text-foreground text-xl">
+        <Text testID="suggested-country" className="font-bold text-foreground text-name">
           {country ? t("country.suggestion", { country: country.name }) : t("country.missing")}
         </Text>
-        <Text className="font-medium text-base text-muted">
+        <Text className="text-body text-muted">
           {country ? t("country.suggestionHint") : t("country.hint")}
         </Text>
         <View className="mt-3 flex-row flex-wrap gap-3">
@@ -38,7 +38,7 @@ export function CountryNotice() {
           )}
           <Button
             testID="change-country"
-            look={country ? "outlined" : "filled"}
+            look={country ? "tonal" : "filled"}
             label={country ? t("country.change") : t("country.choose")}
             onPress={() => router.push("/country")}
           />

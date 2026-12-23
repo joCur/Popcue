@@ -23,8 +23,8 @@ const wholeList = (page: Page) => page.getByTestId("film-list-screen");
 async function readFilms(list: Locator): Promise<number[]> {
   return list
     .getByTestId(/^film-\d+$/)
-    .evaluateAll((bands) =>
-      bands.map((band) => Number(band.getAttribute("data-testid")?.replace("film-", ""))),
+    .evaluateAll((cards) =>
+      cards.map((card) => Number(card.getAttribute("data-testid")?.replace("film-", ""))),
     );
 }
 
@@ -47,13 +47,13 @@ test("Discover suggests films without a search and an account", async ({ page })
 test("a list goes on while somebody scrolls, up to its last film", async ({ page }) => {
   await page.goto("/discover");
   await page.getByTestId("open-upcoming").click();
-  const bands = wholeList(page).getByTestId(/^film-\d+$/);
+  const cards = wholeList(page).getByTestId(/^film-\d+$/);
   const last = wholeList(page).getByTestId(`film-${lastUpcomingFilm}`);
   await expect(wholeList(page).getByTestId(`film-${firstUpcomingFilm + 10}`)).toBeVisible();
   await expect(last).toHaveCount(0);
 
   await expect(async () => {
-    await bands.last().scrollIntoViewIfNeeded();
+    await cards.last().scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ timeout: 200 });
   }).toPass();
 });

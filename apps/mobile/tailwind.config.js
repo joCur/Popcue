@@ -1,5 +1,5 @@
 const plugin = require("tailwindcss/plugin");
-const { fontFamilies, palettes } = require("./src/theme.ts");
+const { cornerRadii, fontFamilies, palettes, textSizes } = require("./src/theme.ts");
 
 function toVariables(palette) {
   return Object.fromEntries(
@@ -15,8 +15,11 @@ module.exports = {
       Object.keys(palettes.light).map((name) => [name, `var(--color-${name})`]),
     ),
     fontFamily: fontFamilies,
-    // A weight next to a family that already has one makes Android fall back to the system font.
-    fontWeight: {},
+    // Only for texts in the font of the system. Next to a family that already has a weight, it makes
+    // Android fall back to the system font.
+    fontWeight: { semibold: "600" },
+    fontSize: textSizes,
+    borderRadius: cornerRadii,
   },
   plugins: [
     plugin(({ addBase }) => {

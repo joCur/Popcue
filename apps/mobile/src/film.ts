@@ -1,5 +1,5 @@
-import { type FilmResponse, filmResponseSchema } from "@popcue/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { type FilmResponse, filmResponseSchema, type ListedFilm } from "@popcue/contracts";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, readJson, requestTimeoutMs } from "./api.ts";
 import { useCountry } from "./country.ts";
@@ -30,12 +30,22 @@ async function loadFilm(id: string, { country, ...request }: FilmRequest): Promi
   return filmResponseSchema.parse(await readJson(response));
 }
 
+// Where a list leaves what it knows about a film, so that its page opens in its colours.
+export function listedFilmKey(id: string) {
+  return ["listed-film", id];
+}
+
 export function useFilm(id: string) {
   const request = useFilmRequest();
+  const queryClient = useQueryClient();
 
   return useQuery({
     queryKey: ["film", id, request],
     queryFn: () => loadFilm(id, request),
+    placeholderData: () => {
+      const film = queryClient.getQueryData<ListedFilm>(listedFilmKey(id));
+      return film && { ...film, runtime: null, genres: [], description: null, trailer: null };
+    },
     enabled: request.country !== undefined,
     // Whoever opens a film is waiting and can try again right away.
     retry: (_, error) => {

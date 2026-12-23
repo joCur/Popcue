@@ -2,8 +2,8 @@ const dateFormats = {
   // Without the year, for a day next to the number of days left, which leaves no doubt.
   short: { weekday: "short", day: "numeric", month: "long" },
   withYear: { day: "numeric", month: "long", year: "numeric" },
-  full: { weekday: "long", day: "numeric", month: "long", year: "numeric" },
-  reminder: { day: "numeric", month: "long" },
+  full: { weekday: "short", day: "numeric", month: "long", year: "numeric" },
+  dayAndMonth: { day: "numeric", month: "long" },
 } as const;
 
 // Writes out a calendar day given as YYYY-MM-DD.

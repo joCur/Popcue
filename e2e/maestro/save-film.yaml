@@ -47,8 +47,9 @@ appId: ${APP_ID}
 # upcoming and has a reminder.
 - tapOn:
     id: film-9000004
-- tapOn:
-    id: film-9000004-link
+- scrollUntilVisible:
+    element:
+      id: film-lead-time-14
 - assertVisible:
     id: film-reminder-time
     text: 4 weeks.*
@@ -58,6 +59,16 @@ appId: ${APP_ID}
     id: film-reminder-time
     text: 2 weeks.*
 - takeScreenshot: film-lead-time
+- tapOn:
+    id: save-film
+- assertVisible:
+    id: film-removed
+- takeScreenshot: film-removed
+- tapOn:
+    id: film-removed-action
+- assertVisible:
+    id: save-film
+    text: Saved.*
 - runFlow:
     when:
       platform: Android
@@ -69,15 +80,6 @@ appId: ${APP_ID}
     commands:
       - tapOn:
           id: BackButton
-- tapOn:
-    id: film-9000004-save
-- assertVisible:
-    id: film-removed
-- assertNotVisible:
-    id: film-9000004
-- takeScreenshot: film-removed
-- tapOn:
-    id: film-removed-action
 - assertVisible:
     id: film-9000004
 - stopApp

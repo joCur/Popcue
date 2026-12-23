@@ -15,7 +15,7 @@ function tabOptions(title: string, testID: string, symbol: SymbolViewProps["name
     tabBarIcon: ({ color }) => <SymbolView name={symbol} tintColor={color} size={24} />,
     tabBarLabel: ({ focused, color, children }) => (
       <Text
-        className={`ml-2 text-base ${focused ? "font-bold" : "font-medium"}`}
+        className={`ml-2 text-body ${focused ? "font-semibold" : ""}`}
         style={{ color }}
         numberOfLines={1}
         // The bar has a fixed height, and both labels have to fit next to each other.

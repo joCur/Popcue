@@ -17,8 +17,10 @@ import { DeleteAccount } from "../components/delete-account.tsx";
 import { LeadTimeChoices } from "../components/lead-time-choices.tsx";
 import { Screen } from "../components/screen.tsx";
 import { useCountries, useCountry } from "../country.ts";
+import { neutralColors } from "../film-colors.ts";
 import { useChooseDefaultLeadTime, useDefaultLeadTime } from "../lead-time.ts";
 import { palettes } from "../theme.ts";
+import { appVersion } from "../version.ts";
 
 function CountrySetting() {
   const { t } = useTranslation();
@@ -33,10 +35,10 @@ function CountrySetting() {
       <Pressable
         testID="open-countries"
         aria-label={[t("country.title"), label].filter(Boolean).join(", ")}
-        className="min-h-[52px] flex-row items-center justify-between gap-3 bg-surface px-4 py-3 active:opacity-60"
+        className="min-h-[52px] flex-row items-center justify-between gap-3 rounded-full bg-surface px-5 py-3 active:opacity-60"
       >
         {label ? (
-          <Text className="shrink font-bold text-base text-foreground">{label}</Text>
+          <Text className="shrink font-semibold text-body text-foreground">{label}</Text>
         ) : (
           <ActivityIndicator />
         )}
@@ -55,23 +57,25 @@ function ReminderSetting() {
   const { data: saved } = useDefaultLeadTime();
   const { mutate: chooseLeadTime, variables, isPending, isError } = useChooseDefaultLeadTime();
   const leadTimeDays = isPending ? variables : saved;
+  const neutral = neutralColors(useColorScheme() === "dark" ? "dark" : "light");
 
   return (
     <View className="mb-6 w-full max-w-md gap-4">
-      <Text role="heading" className="font-heading text-3xl text-foreground tracking-[-0.5px]">
+      <Text role="heading" className="font-heading text-section text-foreground">
         {t("leadTime.reminders")}
       </Text>
-      <Text className="font-medium text-base text-muted">{t("leadTime.hint")}</Text>
+      <Text className="text-body text-muted">{t("leadTime.hint")}</Text>
       {leadTimeDays === undefined ? (
         <ActivityIndicator />
       ) : (
         <View role="radiogroup" aria-label={t("leadTime.reminders")} className="gap-3">
-          <Text testID="default-lead-time" className="font-bold text-base text-foreground">
+          <Text testID="default-lead-time" className="font-semibold text-body text-foreground">
             {t("leadTime.beforeRelease", { count: leadTimeDays / 7 })}
           </Text>
           <LeadTimeChoices
             testID="default-lead-time"
             chosen={leadTimeDays}
+            colors={neutral}
             onChoose={(chosen) => chooseLeadTime(chosen)}
           />
         </View>
@@ -80,7 +84,7 @@ function ReminderSetting() {
         <Text
           role="alert"
           testID="save-lead-time-failed"
-          className="font-bold text-base text-foreground"
+          className="font-semibold text-body text-foreground"
         >
           {t("leadTime.saveFailed")}
         </Text>
@@ -108,18 +112,22 @@ function SignedInAccount({ name, email }: { name: string; email: string }) {
     <>
       <View testID="signed-in-account">
         {/* Apple tells the name only once, so an account can be without one. */}
-        {name !== "" && <Text className="font-bold text-foreground text-xl">{name}</Text>}
-        <Text className="font-medium text-base text-muted">{email}</Text>
+        {name !== "" && <Text className="font-bold text-foreground text-name">{name}</Text>}
+        <Text className="text-body text-muted">{email}</Text>
       </View>
       <Button
         testID="sign-out"
-        look="outlined"
+        look="tonal"
         label={t("settings.signOut")}
         disabled={isPending}
         onPress={() => signOut()}
       />
       {isError && (
-        <Text role="alert" testID="sign-out-failed" className="font-bold text-base text-foreground">
+        <Text
+          role="alert"
+          testID="sign-out-failed"
+          className="font-semibold text-body text-foreground"
+        >
           {t("settings.signOutFailed")}
         </Text>
       )}
@@ -137,22 +145,22 @@ export default function SettingsScreen() {
   return (
     <Screen testID="settings-screen" scrollRef={scrollView}>
       <View className="mb-6 w-full max-w-md gap-4">
-        <Text role="heading" className="font-heading text-3xl text-foreground tracking-[-0.5px]">
+        <Text role="heading" className="font-heading text-section text-foreground">
           {t("country.title")}
         </Text>
-        <Text className="font-medium text-base text-muted">{t("country.hint")}</Text>
+        <Text className="text-body text-muted">{t("country.hint")}</Text>
         <CountrySetting />
       </View>
       {session && <ReminderSetting />}
       <View className="w-full max-w-md gap-4">
-        <Text role="heading" className="font-heading text-3xl text-foreground tracking-[-0.5px]">
+        <Text role="heading" className="font-heading text-section text-foreground">
           {t("settings.account")}
         </Text>
         {session ? (
           <>
             <SignedInAccount name={session.user.name} email={session.user.email} />
             <DeleteAccount
-              // It is the last thing on the screen.
+              // It is at the end of the screen.
               onResize={() => scrollView.current?.scrollToEnd()}
               onDeleted={() => setIsAccountDeleted(true)}
             />
@@ -162,7 +170,7 @@ export default function SettingsScreen() {
             <>
               <Text
                 testID={isAccountDeleted ? "account-deleted" : undefined}
-                className="font-medium text-base text-muted"
+                className="text-body text-muted"
               >
                 {t(isAccountDeleted ? "deleteAccount.deleted" : "settings.signedOut")}
               </Text>
@@ -175,6 +183,9 @@ export default function SettingsScreen() {
           )
         )}
       </View>
+      <Text testID="app-version" className="mt-2 text-muted text-note">
+        {t("about.version", { version: appVersion })}
+      </Text>
     </Screen>
   );
 }
