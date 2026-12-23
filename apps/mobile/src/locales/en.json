@@ -2,7 +2,14 @@
   "watchlist": {
     "title": "Watchlist",
     "intro": "Here you see the films you saved.",
-    "signedOut": "Sign in to save films and find them here again."
+    "signedOut": "Sign in to save films and find them here again.",
+    "removed": "“{{title}}” is no longer on your watchlist.",
+    "undo": "Undo",
+    "saveFailed": "The film couldn't be saved.",
+    "removeFailed": "The film couldn't be removed.",
+    "restoreFailed": "The film couldn't be brought back.",
+    "loadFailed": "Your watchlist can't be loaded at the moment.",
+    "retry": "Try again"
   },
   "discover": {
     "title": "Discover",
@@ -20,6 +27,8 @@
     "daysUnit_other": "days",
     "reminder": "Reminder on {{date}}",
     "dateOpen": "Date not known yet",
+    "save": "Save",
+    "saved": "Saved",
     "more": "More about the film",
     "runtime_one": "{{count}} minute",
     "runtime_other": "{{count}} minutes",

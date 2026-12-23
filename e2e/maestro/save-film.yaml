@@ -1,0 +1,46 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- tapOn:
+    id: tab-discover
+- tapOn:
+    id: confirm-country
+# The search field moves up when the notice disappears, so a tap before that would miss it.
+- assertNotVisible:
+    id: confirm-country
+- tapOn:
+    id: search-film
+- inputText: paper harbour
+# Closes the keyboard, which would cover the films.
+- pressKey: Enter
+- tapOn:
+    id: film-9000004-save
+- tapOn:
+    id: development-email
+- inputText: test@example.com
+- pressKey: Enter
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- assertVisible:
+    id: film-9000004-save
+    text: Saved.*
+- takeScreenshot: film-saved
+- tapOn:
+    id: tab-watchlist
+- tapOn:
+    id: film-9000004-save
+- assertVisible:
+    id: film-removed
+- assertNotVisible:
+    id: film-9000004
+- takeScreenshot: film-removed
+- tapOn:
+    id: film-removed-action
+- assertVisible:
+    id: film-9000004
+- stopApp
+- launchApp
+- assertVisible:
+    id: film-9000004

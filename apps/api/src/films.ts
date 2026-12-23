@@ -7,18 +7,18 @@ import {
 } from "@popcue/contracts";
 import { calendarDay, findReleaseDate } from "@popcue/core";
 import { type Film, type FilmSource, FilmSourceError, filmText, filmTrailer } from "@popcue/movies";
-import { Hono } from "hono";
+import { type ErrorHandler, Hono } from "hono";
 import { validator } from "hono/validator";
 import { z } from "zod";
 
-const filmId = z.object({ id: z.coerce.number().pipe(z.int().positive()) });
+const filmId = z.object({ id: z.coerce.number().pipe(z.int32().positive()) });
 
-const filmParam = validator("param", (value, c) => {
+export const filmParam = validator("param", (value, c) => {
   const { data } = filmId.safeParse(value);
   return data ?? c.json({ error: "invalid_request" } satisfies FilmError, 400);
 });
 
-const filmQuery = validator("query", (value, c) => {
+export const filmQuery = validator("query", (value, c) => {
   const { data } = filmRequestSchema.safeParse(value);
   return data ?? c.json({ error: "invalid_request" } satisfies FilmError, 400);
 });
@@ -28,20 +28,28 @@ const searchQuery = validator("query", (value, c) => {
   return data ?? c.json({ error: "invalid_request" } satisfies FilmError, 400);
 });
 
-export function createFilmRoutes(films: FilmSource, now: () => Date) {
-  const releaseDateIn = (film: Film, country: string | undefined, timeZone: string) =>
-    country ? findReleaseDate(film.releases[country] ?? [], calendarDay(now(), timeZone)) : null;
+export const reportFilmSourceError: ErrorHandler = (error, c) => {
+  if (error instanceof FilmSourceError) {
+    console.error(error);
+    return c.json({ error: "film_source_failed" } satisfies FilmError, 502);
+  }
+  throw error;
+};
 
+// Returns the release date that counts for a person, or null while their country is not known.
+export function releaseDateFor(
+  { country, timeZone }: { country?: string | undefined; timeZone: string },
+  { releases }: Pick<Film, "releases">,
+  now: Date,
+): string | null {
+  return country ? findReleaseDate(releases[country] ?? [], calendarDay(now, timeZone)) : null;
+}
+
+export function createFilmRoutes(films: FilmSource, now: () => Date) {
   return new Hono()
-    .onError((error, c) => {
-      if (error instanceof FilmSourceError) {
-        console.error(error);
-        return c.json({ error: "film_source_failed" } satisfies FilmError, 502);
-      }
-      throw error;
-    })
+    .onError(reportFilmSourceError)
     .get("/", searchQuery, async (c) => {
-      const { query, language, country, timeZone } = c.req.valid("query");
+      const { query, language, ...place } = c.req.valid("query");
       const ids = await films.searchFilms(query, language);
       // The dates in TMDB's search results are unreliable, so each film is read by itself.
       const found = await Promise.all(ids.map((id) => films.fetchFilm(id)));
@@ -53,7 +61,7 @@ export function createFilmRoutes(films: FilmSource, now: () => Date) {
             .map((film) => ({
               id: film.id,
               title: filmText(film, language).title,
-              releaseDate: releaseDateIn(film, country, timeZone),
+              releaseDate: releaseDateFor(place, film, now()),
               year: film.year,
               poster: film.poster && { url: film.poster.url, color: film.poster.color },
             })),
@@ -63,7 +71,7 @@ export function createFilmRoutes(films: FilmSource, now: () => Date) {
     })
     .get("/:id", filmParam, filmQuery, async (c) => {
       const { id } = c.req.valid("param");
-      const { language, country, timeZone } = c.req.valid("query");
+      const { language, ...place } = c.req.valid("query");
       const film = await films.fetchFilm(id);
       if (!film) {
         return c.json({ error: "film_not_found" } satisfies FilmError, 404);
@@ -74,7 +82,7 @@ export function createFilmRoutes(films: FilmSource, now: () => Date) {
         {
           id,
           ...filmText(film, language),
-          releaseDate: releaseDateIn(film, country, timeZone),
+          releaseDate: releaseDateFor(place, film, now()),
           poster: poster && { url: poster.largeUrl, color: poster.color },
           runtime,
           genres,
