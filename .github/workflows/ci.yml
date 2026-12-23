@@ -167,25 +167,21 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # The image comes without Google's apps. On the image with them, clearing the app's data makes them
+      # so busy that the connection to the emulator can break off in the middle of a flow.
       # The launcher can hang while the emulator starts, and Android then covers the app with a dialog.
       # The setting prevents such dialogs, and stopping the launcher closes one that is already open.
-      # Without the autofill service, no dialog offers to save the password.
       # The server starts only for the second flow, because the tabs have to work without one.
       - name: Drive the app in an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_7
-          # With less, Android runs out of memory while it starts: the launcher hangs and the connection
-          # to the emulator breaks off.
-          cores: 4
-          ram-size: 4096M
           script: |
             adb shell settings put global hide_error_dialogs 1
-            adb shell am force-stop com.google.android.apps.nexuslauncher
-            adb shell settings put secure autofill_service null
+            adb shell am force-stop com.android.launcher3
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue e2e/maestro/switch-tabs.yaml
             nohup node apps/api/src/main.ts > maestro-output/server.log 2>&1 &
