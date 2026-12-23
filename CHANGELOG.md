@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.0](https://github.com/joCur/Popcue/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* decide which reminders are due ([#82](https://github.com/joCur/Popcue/issues/82)) ([e8ba085](https://github.com/joCur/Popcue/commit/e8ba08500feee9d29bc0ed175b2674a16748c2daa879d600fb301b00a47cfb21))
+* mark films as seen ([#95](https://github.com/joCur/Popcue/issues/95)) ([1683364](https://github.com/joCur/Popcue/commit/16833649f30b6e66f0a00053daa51bbe3fe0680f888dffbaa327092f5061d940))
+* send reminders to all phones of the user ([#93](https://github.com/joCur/Popcue/issues/93)) ([b9c72f9](https://github.com/joCur/Popcue/commit/b9c72f9772e02ce457415d7e4e3e748763c3b6c9fbd059306bb705c67a0b3a0c))
+* show the actors on the page of a film ([#99](https://github.com/joCur/Popcue/issues/99)) ([a8f834f](https://github.com/joCur/Popcue/commit/a8f834f35e2dd059f7883482341f9365402fe2b4011a290219b20a61f21965d4))
+* show the films that come out next in a timeline ([#97](https://github.com/joCur/Popcue/issues/97)) ([66ce785](https://github.com/joCur/Popcue/commit/66ce785d670aefeccedc914b17567d39e97f38d160bb6e5bc9e2ff28aea343f0))
+* update release dates and record due reminders every day ([#92](https://github.com/joCur/Popcue/issues/92)) ([d6c3b5b](https://github.com/joCur/Popcue/commit/d6c3b5b75672b0b60158bccf6c6c5402640e80caace3efe74bd85a2ca9dd6541))
+
+
+### Bug Fixes
+
+* keep loading the timeline in the browser ([#101](https://github.com/joCur/Popcue/issues/101)) ([1ecfc86](https://github.com/joCur/Popcue/commit/1ecfc867832cee75b61789d68718d9ef77989e650b9b713cc81909fad7f95e13))
+
 ## [0.3.0](https://github.com/joCur/Popcue/compare/v0.2.0...v0.3.0) (2026-12-23)
 
 
