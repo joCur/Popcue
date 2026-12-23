@@ -27,7 +27,7 @@
   ],
   "release_date": "1987-09-18",
   "revenue": 0,
-  "runtime": 88,
+  "runtime": 0,
   "softcore": false,
   "spoken_languages": [],
   "status": "Released",
@@ -82,5 +82,8 @@
         }
       }
     ]
+  },
+  "videos": {
+    "results": []
   }
 }

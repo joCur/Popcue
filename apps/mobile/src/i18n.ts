@@ -1,3 +1,4 @@
+import { appLanguages } from "@popcue/contracts";
 import { getLocales, useLocales } from "expo-localization";
 import i18next from "i18next";
 import { useEffect } from "react";
@@ -20,7 +21,7 @@ export function initI18n(): void {
       de: { translation: de },
     },
     lng: getLocales()[0].languageCode ?? "en",
-    supportedLngs: ["en", "de"],
+    supportedLngs: appLanguages,
     fallbackLng: "en",
     // The strings are bundled, so they are ready before the first screen renders.
     initAsync: false,

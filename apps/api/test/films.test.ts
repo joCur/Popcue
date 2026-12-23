@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp } from "./app.ts";
 import { createTestDatabase } from "./database.ts";
 
-const { english, french } = tmdbFilms;
+const { english, french, withoutPoster } = tmdbFilms;
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 
@@ -28,8 +28,19 @@ function createFilmApp({
   const app = createTestApp({ db: database.db, now, films });
   return async (
     film: { id: number },
-    { language = "en", country = "DE", timeZone = "Europe/Berlin" } = {},
-  ) => app.request(`/api/films/${film.id}?${new URLSearchParams({ language, country, timeZone })}`);
+    {
+      language = "en",
+      country = "DE",
+      timeZone = "Europe/Berlin",
+    }: { language?: string; country?: string | null; timeZone?: string } = {},
+  ) =>
+    app.request(
+      `/api/films/${film.id}?${new URLSearchParams({
+        language,
+        ...(country && { country }),
+        timeZone,
+      })}`,
+    );
 }
 
 async function readFilm(response: Response) {
@@ -58,6 +69,59 @@ describe("GET /api/films/:id", () => {
     const film = await readFilm(await request(english, { country }));
 
     expect(film.releaseDate).toBeNull();
+  });
+
+  it("states no release date while the country is not known", async () => {
+    const request = createFilmApp();
+
+    const film = await readFilm(await request(english, { country: null }));
+
+    expect(film.releaseDate).toBeNull();
+  });
+
+  it("states the description, the runtime and the genres", async () => {
+    const request = createFilmApp();
+
+    const film = await readFilm(await request(english));
+
+    expect(film).toMatchObject({
+      description: english.overview,
+      runtime: 104,
+      genres: [
+        { id: 18, name: "Drama" },
+        { id: 10749, name: "Romance" },
+      ],
+    });
+  });
+
+  it("states no runtime for a film where TMDB has none", async () => {
+    const request = createFilmApp();
+
+    const film = await readFilm(await request(withoutPoster));
+
+    expect(film.runtime).toBeNull();
+  });
+
+  it.each([
+    {
+      name: "the latest official one on YouTube in the language of the app",
+      film: english,
+      language: "de",
+      expected: { youtubeId: "inventedV04" },
+    },
+    {
+      name: "the English one for a film without one in the language of the app",
+      film: french,
+      language: "de",
+      expected: { youtubeId: "inventedV08" },
+    },
+    { name: "none for a film without any", film: withoutPoster, language: "de", expected: null },
+  ])("states $name as the trailer", async ({ film: { id }, language, expected }) => {
+    const request = createFilmApp();
+
+    const film = await readFilm(await request({ id }, { language }));
+
+    expect(film.trailer).toEqual(expected);
   });
 
   it("asks TMDB once for the dates of all countries and the texts in all languages", async () => {

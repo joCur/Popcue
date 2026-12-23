@@ -1,4 +1,6 @@
 import type { Poster } from "@popcue/contracts";
+import { type Href, Link } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
 import {
   Image,
@@ -18,8 +20,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { bandColors } from "../band-colors.ts";
-import { palettes } from "../theme.ts";
+import { filmColors } from "../band-colors.ts";
+import { formatDay } from "../format-day.ts";
 
 // Posters are two units wide and three high.
 const openPoster: ImageStyle = { width: 152, height: 228, marginLeft: "auto" };
@@ -40,20 +42,6 @@ const heightAnimation = {
   reduceMotion: ReduceMotion.System,
 };
 
-const dateFormats = {
-  // Without the year, because the number of days next to it leaves no doubt.
-  closed: { weekday: "short", day: "numeric", month: "long" },
-  closedWithoutDays: { day: "numeric", month: "long", year: "numeric" },
-  open: { weekday: "long", day: "numeric", month: "long", year: "numeric" },
-  reminder: { day: "numeric", month: "long" },
-} as const;
-
-function formatDay(day: string, language: string, format: keyof typeof dateFormats): string {
-  // A calendar day must not move with the time zone of the device.
-  const options = { ...dateFormats[format], timeZone: "UTC" };
-  return new Intl.DateTimeFormat(language, options).format(new Date(day));
-}
-
 export function FilmBand({
   title,
   poster,
@@ -63,6 +51,7 @@ export function FilmBand({
   reminderDate,
   isOpen,
   testID,
+  href,
   onPress,
 }: {
   title: string;
@@ -75,6 +64,8 @@ export function FilmBand({
   daysLeft?: number;
   isOpen: boolean;
   testID: string;
+  // The page of the film, which the open band leads to.
+  href: Href;
   onPress: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -83,9 +74,7 @@ export function FilmBand({
   const { fontScale } = useWindowDimensions();
   const textBasis = Platform.OS === "web" ? "8.5rem" : 136 * fontScale;
   const appearance = useColorScheme() === "dark" ? "dark" : "light";
-  const { surface, text } = poster?.color
-    ? bandColors(poster.color)[appearance]
-    : { surface: palettes[appearance].surface, text: palettes[appearance].foreground };
+  const { surface, text } = filmColors(poster, appearance);
 
   // Undefined until the band is measured, so that it appears at its full height.
   const height = useSharedValue<number | undefined>(undefined);
@@ -96,9 +85,9 @@ export function FilmBand({
   };
 
   const daysText = daysLeft === undefined ? null : t("film.daysLeft", { count: daysLeft });
-  const closedFormat = daysLeft === undefined ? "closedWithoutDays" : "closed";
+  const closedFormat = daysLeft === undefined ? "withYear" : "short";
   const dateText = releaseDate
-    ? formatDay(releaseDate, i18n.language, isOpen ? "open" : closedFormat)
+    ? formatDay(releaseDate, i18n.language, isOpen ? "full" : closedFormat)
     : (year?.toString() ?? t("film.dateOpen"));
   const reminderText =
     isOpen && reminderDate
@@ -108,82 +97,104 @@ export function FilmBand({
 
   return (
     <Animated.View style={[{ backgroundColor: surface, overflow: "hidden" }, heightStyle]}>
-      <Pressable
-        role="button"
-        testID={testID}
-        aria-expanded={isOpen}
-        aria-label={[title, dateText, daysText, reminderText].filter(Boolean).join(", ")}
-        onPress={onPress}
-        onLayout={followContent}
-        className="min-h-[88px] flex-row flex-wrap content-center items-center pl-5"
-        // The neighbouring bands would cover an outline around the band.
-        style={{ outlineOffset: -4 }}
-      >
-        {isOpen ? (
-          <View className="shrink grow self-end pt-1 pr-3 pb-3.5" style={{ flexBasis: textBasis }}>
-            {daysLeft !== undefined && (
-              <>
-                <Text className="font-number text-[5.75rem] leading-[5.2rem]" style={color}>
-                  {daysLeft}
-                </Text>
-                <Text className="mb-2.5 font-heading text-[1.625rem] leading-6" style={color}>
-                  {t("film.daysUnit", { count: daysLeft })}
-                </Text>
-              </>
-            )}
-            <Text className="font-bold text-xl leading-6" style={color}>
-              {title}
-            </Text>
-            <Text
-              testID={`${testID}-date`}
-              className="mt-1 font-medium text-[0.9375rem] leading-5"
-              style={color}
+      <View onLayout={followContent}>
+        <Pressable
+          role="button"
+          testID={testID}
+          aria-expanded={isOpen}
+          aria-label={[title, dateText, daysText, reminderText].filter(Boolean).join(", ")}
+          onPress={onPress}
+          className="min-h-[88px] flex-row flex-wrap content-center items-center pl-5"
+          // The neighbouring bands would cover an outline around the band.
+          style={{ outlineOffset: -4 }}
+        >
+          {isOpen ? (
+            <View
+              className="shrink grow self-end pt-1 pr-3 pb-3.5"
+              style={{ flexBasis: textBasis }}
             >
-              {dateText}
-            </Text>
-            {reminderText && (
-              <Text className="font-medium text-[0.9375rem] leading-5" style={color}>
-                {reminderText}
-              </Text>
-            )}
-          </View>
-        ) : (
-          <View
-            className="shrink grow flex-row flex-wrap items-center py-2.5"
-            style={{ paddingRight: poster ? closedPoster.width + 12 : 20 }}
-          >
-            {daysLeft !== undefined && (
-              <Text
-                className={`min-w-[5.375rem] font-number ${daysLeft > 99 ? "text-[2.875rem] leading-[3rem]" : "text-6xl leading-[3.75rem]"}`}
-                style={color}
-              >
-                {daysLeft}
-              </Text>
-            )}
-            <View className="shrink grow gap-0.5" style={{ flexBasis: textBasis }}>
-              <Text className="font-bold text-[1.0625rem] leading-[1.2rem]" style={color}>
+              {daysLeft !== undefined && (
+                <>
+                  <Text className="font-number text-[5.75rem] leading-[5.2rem]" style={color}>
+                    {daysLeft}
+                  </Text>
+                  <Text className="mb-2.5 font-heading text-[1.625rem] leading-6" style={color}>
+                    {t("film.daysUnit", { count: daysLeft })}
+                  </Text>
+                </>
+              )}
+              <Text className="font-bold text-xl leading-6" style={color}>
                 {title}
               </Text>
               <Text
                 testID={`${testID}-date`}
-                className="font-medium text-sm leading-[1.1rem]"
+                className="mt-1 font-medium text-[0.9375rem] leading-5"
                 style={color}
               >
                 {dateText}
               </Text>
+              {reminderText && (
+                <Text className="font-medium text-[0.9375rem] leading-5" style={color}>
+                  {reminderText}
+                </Text>
+              )}
             </View>
-          </View>
+          ) : (
+            <View
+              className="shrink grow flex-row flex-wrap items-center py-2.5"
+              style={{ paddingRight: poster ? closedPoster.width + 12 : 20 }}
+            >
+              {daysLeft !== undefined && (
+                <Text
+                  className={`min-w-[5.375rem] font-number ${daysLeft > 99 ? "text-[2.875rem] leading-[3rem]" : "text-6xl leading-[3.75rem]"}`}
+                  style={color}
+                >
+                  {daysLeft}
+                </Text>
+              )}
+              <View className="shrink grow gap-0.5" style={{ flexBasis: textBasis }}>
+                <Text className="font-bold text-[1.0625rem] leading-[1.2rem]" style={color}>
+                  {title}
+                </Text>
+                <Text
+                  testID={`${testID}-date`}
+                  className="font-medium text-sm leading-[1.1rem]"
+                  style={color}
+                >
+                  {dateText}
+                </Text>
+              </View>
+            </View>
+          )}
+          {poster && (
+            <Image
+              testID={`${testID}-poster`}
+              aria-hidden
+              source={{ uri: poster.url }}
+              resizeMode="cover"
+              style={isOpen ? openPoster : closedPoster}
+            />
+          )}
+        </Pressable>
+        {isOpen && (
+          <Link href={href} asChild>
+            <Pressable
+              testID={`${testID}-link`}
+              className="min-h-[52px] flex-row items-center justify-between gap-3 px-5 py-3 active:opacity-60"
+              style={{ outlineOffset: -4 }}
+            >
+              <Text className="shrink font-bold text-base" style={color}>
+                {t("film.more")}
+              </Text>
+              <SymbolView
+                name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+                tintColor={text}
+                size={20}
+              />
+            </Pressable>
+          </Link>
         )}
-        {poster && (
-          <Image
-            testID={`${testID}-poster`}
-            aria-hidden
-            source={{ uri: poster.url }}
-            resizeMode="cover"
-            style={isOpen ? openPoster : closedPoster}
-          />
-        )}
-      </Pressable>
+      </View>
     </Animated.View>
   );
 }
