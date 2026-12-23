@@ -1,0 +1,8 @@
+appId: ${APP_ID}
+---
+# Every flow runs this after it has started the app. On a busy machine, the simulator needs up to half a minute
+# for that, which is longer than the other commands wait.
+- extendedWaitUntil:
+    visible:
+      id: watchlist-screen
+    timeout: 90000
