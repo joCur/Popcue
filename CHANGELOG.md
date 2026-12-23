@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0](https://github.com/joCur/Popcue/compare/v0.1.0...v0.2.0) (2026-12-23)
+
+
+### Features
+
+* give the app its icon ([#42](https://github.com/joCur/Popcue/issues/42)) ([f3a84a8](https://github.com/joCur/Popcue/commit/f3a84a8d3141af880b238b9bc1619238fc3bfc9964ac5a484170834e92bd393a))
+* save films on the watchlist ([#43](https://github.com/joCur/Popcue/issues/43)) ([41e1d08](https://github.com/joCur/Popcue/commit/41e1d08d4e5e0b7084dba7f50c100585615a71b77c99d27d495d64a4e8fea89a)), refs [#14](https://github.com/joCur/Popcue/issues/14)
+* show a film with its details and trailer ([#38](https://github.com/joCur/Popcue/issues/38)) ([f9093e9](https://github.com/joCur/Popcue/commit/f9093e9e4cf66684743a172d45c8cb23d54b26126598eef835019c8b44190958)), refs [#13](https://github.com/joCur/Popcue/issues/13)
+
 ## 0.1.0 (2026-12-23)
 
 
