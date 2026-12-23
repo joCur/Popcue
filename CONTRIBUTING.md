@@ -78,7 +78,7 @@ Android still lacks a Firebase project, so an Android phone cannot be registered
 
 CI runs the same commands on every pull request. It also builds and starts the server image and checks the pull request title.
 
-On the pull request of a release, CI also drives the app in an Android emulator and in the iOS Simulator. To do the same for a branch that changes something only a phone shows, start the workflow "CI" by hand: on GitHub under Actions, or with `gh workflow run ci.yml --ref <branch>`. If GitHub has no Mac free for 15 minutes, it cancels the job "iPhone app". The workflow "Retry iPhone app" then starts it again, for three hours at most; after that, run it again yourself.
+On the pull request of a release, CI also drives the app in an Android emulator. To do that for a branch that changes something only a phone shows, and to drive the app in the iOS Simulator too, start the workflow "CI" by hand: on GitHub under Actions, or with `gh workflow run ci.yml --ref <branch>`. If GitHub has no Mac free for 15 minutes, it cancels the job "iPhone app"; run it again then.
 
 Install the browser for the end-to-end tests once with `pnpm --filter @popcue/e2e exec playwright install chromium`. The flows for the phone app are in `e2e/maestro`; [Maestro](https://docs.maestro.dev) runs them against an installed app, for example with `maestro test -e APP_ID=it.lets-watch.popcue e2e/maestro/switch-tabs.yaml` on iOS. The ID on Android is `it.lets_watch.popcue`. `sign-in.yaml`, `choose-country.yaml`, `save-film.yaml` and `delete-account.yaml` also need a server started like in the job "Android app" or "iPhone app" in `.github/workflows/ci.yml` and the password, as `-e PASSWORD=...`. `search-film.yaml` needs the server, but no password. `choose-country.yaml` needs a test user who has never signed in, and `delete-account.yaml` deletes the test user until the server starts again.
 
@@ -87,6 +87,32 @@ API tests run against a real PostgreSQL. They create databases of their own on t
 ```sh
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres pnpm test
 ```
+
+### Before a release
+
+GitHub does not test the iPhone app for a release. Run the same flows in the iOS Simulator on a Mac before you merge the pull request of the release, with the commit of `main` that it contains. You need Xcode with an iOS runtime, CocoaPods, Docker, Java 17 or newer and Maestro in the version that `.github/workflows/ci.yml` names.
+
+Follow the steps of the job "iPhone app" in that file with the same environment variables, including the two secrets that it creates. Only the database and the simulator are different:
+
+```sh
+docker run --detach --name popcue-maestro-db --env POSTGRES_PASSWORD=postgres \
+  --publish 127.0.0.1:5434:5432 postgres:18-alpine
+
+simulator=$(xcrun simctl create Popcue "iPhone 17")
+xcrun simctl boot "$simulator"
+xcrun simctl bootstatus "$simulator"
+xcrun simctl spawn "$simulator" defaults write -g AppleLanguages -array en-US
+xcrun simctl spawn "$simulator" defaults write -g AppleLocale -string en_US
+xcrun simctl shutdown "$simulator"
+xcrun simctl boot "$simulator"
+```
+
+- Set `DATABASE_URL` to `postgres://postgres:postgres@localhost:5434/postgres`. The flows change the data, so remove the container after every run.
+- The flows look for English texts, and a new simulator takes over the language of the Mac.
+- Add `--udid "$simulator"` after `maestro` if another simulator is running.
+- After the last flow, the job makes the simulator dark for a screenshot. Before another run, switch it back with `xcrun simctl ui "$simulator" appearance light`.
+
+Compiling takes a few minutes the first time. As long as nothing native changes, running `xcodebuild` again only replaces the JavaScript.
 
 ## Database migrations
 

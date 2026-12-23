@@ -1,8 +1,15 @@
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, Text, useColorScheme, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  type ScrollViewInstance,
+  Text,
+  useColorScheme,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { palettes, tabBarHeight } from "../theme.ts";
 import { CountryNotice } from "./country-notice.tsx";
@@ -13,13 +20,18 @@ const minTopSpace = 12;
 
 export function TabScreen({
   title,
+  tool,
   intro,
   testID,
+  scrollRef,
   children,
 }: {
   title: string;
+  // Stays below the title while the content is scrolled.
+  tool?: ReactNode;
   intro?: ReactNode;
   testID: string;
+  scrollRef?: Ref<ScrollViewInstance>;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -31,14 +43,19 @@ export function TabScreen({
   return (
     <Screen
       testID={testID}
+      {...(scrollRef && { scrollRef })}
       isRefreshable
       // The bar of iOS floats above the screen, the others are below it.
       coveredHeight={Platform.OS === "ios" ? tabBarHeight : 0}
       bar={
         // The system looks for the scrolled content in the first view of a tab. The index puts the bar
         // behind it in that order, and on top of it on the screen.
-        <View className="z-10 bg-background" style={{ paddingTop: Math.max(top, minTopSpace) }}>
-          <View className="w-full max-w-2xl flex-row items-center justify-between gap-3 self-center px-5 py-2">
+        <View className="z-10 bg-background">
+          <View
+            className="w-full max-w-2xl flex-row items-center justify-between gap-3 self-center px-5 pb-2"
+            // Not on the view around it: phones take 100% there without the padding, browsers with it.
+            style={{ paddingTop: Math.max(top, minTopSpace) + 8 }}
+          >
             <Text
               role="heading"
               testID={`${testID}-title`}
@@ -63,6 +80,7 @@ export function TabScreen({
               </Pressable>
             </Link>
           </View>
+          {tool && <View className="w-full max-w-2xl self-center px-5 py-1">{tool}</View>}
           <View
             className="absolute right-0 left-0 h-3"
             style={{
