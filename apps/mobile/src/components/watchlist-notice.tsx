@@ -17,7 +17,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePopcorn } from "../popcorn.ts";
-import { anyPiece, type Pose, throwOut } from "../popcorn-throw.ts";
+import { anyPiece, type Pose } from "../popcorn-throw.ts";
 import { tabBarHeight } from "../theme.ts";
 import { useChangeWatchlist, useWatchlistChanges, type WatchlistChange } from "../watchlist.ts";
 import { bucketWidth, PopcornBucket, PopcornPieces } from "./popcorn-stage.tsx";
@@ -32,7 +32,6 @@ const bucketHeight = 50;
 // From the left edge of the notice to the middle of the bucket.
 const bucketLeft = 56;
 const minHeight = 56;
-const maxAttempts = 40;
 
 // Holds a notice at the lower end of the screen until its time is over. A later change starts the
 // time again.
@@ -142,7 +141,7 @@ function WithPopcorn({
   changedAt: number;
   children: ReactNode;
 }) {
-  const { pieces, current, squeezed, leaning, release, throwIn, takeBack } = usePopcorn();
+  const { pieces, current, squeezed, leaning, throwPiece, throwIn, takeBack } = usePopcorn();
   const { width: screenWidth } = useWindowDimensions();
   const place = useRef<ViewInstance>(null);
   const isUp = useRef(false);
@@ -163,21 +162,13 @@ function WithPopcorn({
     if (change.action === "remove") {
       const timer = setTimeout(() => {
         place.current?.measureInWindow((_x, _y, width) => {
-          const landing = {
+          throwPiece({
             target: 1.5,
             spread: 0.3,
             left: -bucketLeft / bucketHeight,
             right: (width - bucketLeft) / bucketHeight,
             depth: 0.6,
-          };
-          const lying = current.current.flatMap((shown) => shown.lying ?? []);
-          for (let attempt = 0; attempt < maxAttempts; attempt++) {
-            const flight = throwOut(lying, landing);
-            if (flight) {
-              release(flight);
-              return;
-            }
-          }
+          });
         });
       }, wait);
       return () => clearTimeout(timer);

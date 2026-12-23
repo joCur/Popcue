@@ -15,7 +15,7 @@ export function TabScreen({
   children,
 }: {
   title: string;
-  intro?: string;
+  intro?: ReactNode;
   testID: string;
   children: ReactNode;
 }) {
@@ -54,7 +54,7 @@ export function TabScreen({
         </View>
       }
     >
-      {intro && <Text className="text-body text-muted">{intro}</Text>}
+      {intro}
       <CountryNotice />
       {children}
     </Screen>

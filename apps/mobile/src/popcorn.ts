@@ -12,13 +12,15 @@ import {
 } from "react-native-reanimated";
 import {
   durationOf,
-  type Flight,
+  fallDown,
+  type Landing,
   type LyingPiece,
   lie,
   type Piece,
   type Pose,
   poseAt,
   throwInto,
+  throwOut,
 } from "./popcorn-throw.ts";
 
 // The bucket ducks for this long before it throws.
@@ -29,6 +31,8 @@ const appearMs = 50;
 const hopHeight = 2;
 // Lets the bucket swing four times a second and settle within half a second.
 const settling = { mass: 1, stiffness: 750, damping: 17 };
+
+const maxAttempts = 25;
 
 export type ShownPiece = {
   id: number;
@@ -112,9 +116,22 @@ export function usePopcorn() {
     [later, change, squeeze],
   );
 
-  // Throws a piece out of the bucket on a flight that was calculated before.
-  const release = useCallback(
-    (flight: Flight) => {
+  // Throws a piece out of the bucket and tells whether there was room for it. Makes one attempt at a
+  // time, because each takes a phone some milliseconds.
+  const throwPiece = useCallback(
+    (landing: Landing, onEnd?: (hasThrown: boolean) => void, attempts = maxAttempts) => {
+      const flight = throwOut(
+        current.current.flatMap((shown) => shown.lying ?? []),
+        landing,
+      );
+      if (!flight) {
+        if (attempts > 1) {
+          later(0, () => throwPiece(landing, onEnd, attempts - 1));
+        } else {
+          onEnd?.(false);
+        }
+        return;
+      }
       const lying = lie(flight);
       const id = ++lastId.current;
       const shown: ShownPiece = {
@@ -134,6 +151,7 @@ export function usePopcorn() {
           all.map((one) => (one.id === id && one.lying ? { ...one, isMoving: false } : one)),
         ),
       );
+      onEnd?.(true);
     },
     [change, squeeze, later, play],
   );
@@ -191,5 +209,46 @@ export function usePopcorn() {
     [isMotionReduced, change, disappearInBucket, play],
   );
 
-  return { pieces, current, squeezed, leaning, release, throwIn, takeBack };
+  // Takes the floor away for a moment, so that everything next to the bucket falls that deep.
+  const dropAll = useCallback(
+    (depth: number) => {
+      if (isMotionReduced) {
+        change(() => []);
+        return;
+      }
+      squeeze(1.5, 0, duckMs);
+      let endMs = 0;
+      const falling = current.current.map((shown) => {
+        const { path, lying } = shown;
+        const played = Math.min(shown.played.value, durationOf(path));
+        const changed: ShownPiece = {
+          ...shown,
+          path: fallDown(path, played, depth),
+          played: makeMutable(0),
+          leavesAt: -1,
+          isMoving: false,
+        };
+        // What lies on others starts to fall after them.
+        const waitMs = duckMs + 120 * (lying?.y ?? 0) + 80 * Math.random();
+        endMs = Math.max(endMs, play(changed, 0, waitMs));
+        return changed;
+      });
+      change(() => falling);
+      later(endMs, () => change(() => []));
+    },
+    [isMotionReduced, change, squeeze, play, later],
+  );
+
+  return {
+    pieces,
+    current,
+    squeezed,
+    leaning,
+    isMotionReduced,
+    later,
+    throwPiece,
+    throwIn,
+    takeBack,
+    dropAll,
+  };
 }

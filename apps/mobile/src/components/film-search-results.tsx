@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from "react-native";
 import { useFilmSearch } from "../film-search.ts";
 import { FilmList } from "./film-list.tsx";
 import { Message } from "./message.tsx";
+import { PopcornScene } from "./popcorn-scene.tsx";
 
 export function FilmSearchResults({ query }: { query: string }) {
   const { t } = useTranslation();
@@ -23,7 +24,7 @@ export function FilmSearchResults({ query }: { query: string }) {
     return (
       <Message
         testID="no-film"
-        symbol={{ ios: "magnifyingglass", android: "search", web: "search" }}
+        picture={<PopcornScene bucketHeight={56} />}
         title={t("discover.notFound")}
         hint={t("discover.notFoundHint")}
       />

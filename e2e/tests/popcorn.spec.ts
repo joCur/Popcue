@@ -179,3 +179,171 @@ test("popcorn falls into the bucket when a film was saved by signing in", async 
   await expect(pieces(page)).toHaveCount(0);
   await expect(bucket(page)).toBeVisible();
 });
+
+const scene = (page: Page) => page.getByTestId("popcorn-scene");
+const throwHandful = (page: Page) => page.getByTestId("throw-popcorn").click();
+
+const scenes: {
+  name: string;
+  url: string;
+  isSignedIn?: boolean;
+  search?: string;
+}[] = [
+  { name: "the start page", url: "/" },
+  { name: "an empty watchlist", url: "/", isSignedIn: true },
+  { name: "a search without a match", url: "/discover", search: "zzzz" },
+];
+
+for (const { name, url, isSignedIn, search } of scenes) {
+  test(`every tap on the bucket throws a handful to both sides on ${name}`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    if (isSignedIn) {
+      await signInToNewAccount(db, context, baseURL);
+    }
+    await page.goto(url);
+    if (search) {
+      await page.getByTestId("search-film").fill(search);
+    }
+    await expect(pieces(page)).toHaveCount(1);
+    await holdTime(page);
+
+    for (const count of [6, 11, 16, 21]) {
+      await throwHandful(page);
+      await page.clock.runFor(2_500);
+      await expect(pieces(page)).toHaveCount(count);
+    }
+
+    const { x, bottom } = await measure(page.getByTestId("throw-popcorn"));
+    const places = await Promise.all((await pieces(page).all()).map(measure));
+    expect(places.some((piece) => piece.x < x)).toBe(true);
+    expect(places.some((piece) => piece.x > x)).toBe(true);
+    expect(new Set(places.map((piece) => `${piece.x} ${piece.y}`)).size).toBe(places.length);
+    for (const piece of places) {
+      expect(piece.left).toBeGreaterThan(0);
+      expect(piece.right).toBeLessThan(390);
+      expect(piece.y).toBeLessThan(bottom + 25);
+    }
+  });
+}
+
+test("the bucket on the start page throws a piece now and then until a few lie there", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/");
+  await expect(pieces(page)).toHaveCount(1);
+  await page.clock.pauseAt(Date.now() + 60_000);
+
+  await page.clock.runFor(10_000);
+  const count = await pieces(page).count();
+  expect(count).toBeGreaterThan(1);
+  expect(count).toBeLessThan(5);
+  await page.clock.runFor(50_000);
+  await expect(pieces(page)).toHaveCount(6);
+  await page.clock.runFor(30_000);
+  await expect(pieces(page)).toHaveCount(6);
+});
+
+test("the bucket throws nothing while another tab is open", async ({ page }) => {
+  await page.goto("/");
+  await expect(pieces(page)).toHaveCount(1);
+  await page.getByTestId("tab-discover").click();
+  await expect(page.getByTestId("suggestions")).toBeVisible();
+  const count = await pieces(page).count();
+  await holdTime(page);
+
+  await page.clock.runFor(30_000);
+  await expect(pieces(page)).toHaveCount(count);
+  await page.getByTestId("tab-watchlist").click();
+  await page.clock.runFor(10_000);
+  expect(await pieces(page).count()).toBeGreaterThan(count);
+});
+
+test("the heap falls off the screen once there is no room left", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await signInToNewAccount(db, context, baseURL);
+  await page.goto("/");
+  await expect(pieces(page)).toHaveCount(1);
+  await holdTime(page);
+  const readHeights = () =>
+    pieces(page).evaluateAll((all) =>
+      all.map((piece) => {
+        const { top, bottom } = piece.getBoundingClientRect();
+        return (top + bottom) / 2;
+      }),
+    );
+
+  let heap: number[] = [];
+  let isFalling = false;
+  while (!isFalling) {
+    heap = await readHeights();
+    await throwHandful(page);
+    await page.clock.runFor(400);
+    isFalling = (await pieces(page).count()) <= heap.length;
+    if (!isFalling) {
+      await page.clock.runFor(2_000);
+    }
+  }
+  expect(heap.length).toBeGreaterThan(40);
+
+  let last = heap;
+  for (let heights = await readHeights(); heights.length > 0; heights = await readHeights()) {
+    for (const [index, height] of heights.entries()) {
+      expect(height).toBeGreaterThanOrEqual(last[index] ?? 0);
+    }
+    last = heights;
+    await page.clock.runFor(100);
+  }
+  expect(Math.min(...last)).toBeGreaterThan(700);
+
+  await throwHandful(page);
+  await page.clock.runFor(2_500);
+  await expect(pieces(page)).toHaveCount(5);
+});
+
+test("the bucket on the start page moves only when tapped for whoever reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(scene(page)).toBeVisible();
+  await holdTime(page);
+  await page.clock.runFor(10_000);
+  await expect(pieces(page)).toHaveCount(0);
+
+  await throwHandful(page);
+  await page.clock.runFor(1_000);
+  await expect(pieces(page)).toHaveCount(5);
+  const places = await Promise.all((await pieces(page).all()).map(measure));
+  await page.clock.runFor(1_000);
+  expect(await Promise.all((await pieces(page).all()).map(measure))).toEqual(places);
+});
+
+test("the start page stays usable on a small screen while popcorn flies", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await expect(pieces(page)).toHaveCount(1);
+
+  await throwHandful(page);
+  await page.getByTestId("confirm-country").click();
+  await expect(page.getByTestId("confirm-country")).toHaveCount(0);
+  await throwHandful(page);
+  await page.getByTestId("watchlist-sign-in").click();
+  await expect(page.getByTestId("sign-in-screen")).toBeVisible();
+});
+
+test("the bucket is skipped by the keyboard and by screen readers", async ({ page }) => {
+  await page.goto("/");
+  await expect(scene(page)).toBeVisible();
+
+  await page.getByTestId("open-settings").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByTestId("confirm-country")).toBeFocused();
+  expect(await scene(page).ariaSnapshot()).toBe("");
+});
