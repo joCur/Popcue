@@ -4,7 +4,7 @@ import {
   type WatchlistResponse,
   watchlistUpdateSchema,
 } from "@popcue/contracts";
-import { countsAsSavedSince, findStart } from "@popcue/core";
+import { calendarDay, countsAsSavedSince, findLatestStart, findStart } from "@popcue/core";
 import {
   and,
   type Database,
@@ -14,7 +14,9 @@ import {
   isNotNull,
   isNull,
   lt,
+  or,
   settings,
+  sql,
   watchlistEntry,
 } from "@popcue/db";
 import type { FilmSource } from "@popcue/movies";
@@ -52,6 +54,22 @@ function compareFilms(a: WatchlistFilm, b: WatchlistFilm): number {
 export function createWatchlistRoutes(db: Database, films: FilmSource, now: () => Date) {
   const entryOf = (userId: string, filmId: number) =>
     and(eq(watchlistEntry.userId, userId), eq(watchlistEntry.filmId, filmId));
+  const entryOnWatchlist = (userId: string, filmId: number) =>
+    and(entryOf(userId, filmId), isNull(watchlistEntry.removedAt), isNull(watchlistEntry.seenAt));
+
+  // Moves a film between the watchlist and the seen ones. Tells whether the user has saved it at all.
+  async function setSeenAt(userId: string, filmId: number, seenAt: Date | null): Promise<boolean> {
+    // A film that was marked before keeps its place among the seen ones.
+    const firstSeenAt =
+      seenAt &&
+      sql`coalesce(${watchlistEntry.seenAt}, ${sql.param(seenAt, watchlistEntry.seenAt)})`;
+    const updated = await db
+      .update(watchlistEntry)
+      .set({ seenAt: firstSeenAt })
+      .where(and(entryOf(userId, filmId), isNull(watchlistEntry.removedAt)))
+      .returning({ filmId: watchlistEntry.filmId });
+    return updated.length > 0;
+  }
 
   return new Hono<{ Variables: SessionVariables }>()
     .onError(reportFilmSourceError)
@@ -62,6 +80,7 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
         .select({
           film,
           savedAt: watchlistEntry.savedAt,
+          seenAt: watchlistEntry.seenAt,
           leadTimeDays: watchlistEntry.leadTimeDays,
           movedAt: settings.countryChangedAt,
         })
@@ -69,10 +88,11 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
         .innerJoin(film, eq(film.id, watchlistEntry.filmId))
         .leftJoin(settings, eq(settings.userId, watchlistEntry.userId))
         .where(and(eq(watchlistEntry.userId, c.get("userId")), isNull(watchlistEntry.removedAt)))
-        .orderBy(desc(watchlistEntry.savedAt));
+        .orderBy(desc(watchlistEntry.seenAt), desc(watchlistEntry.savedAt));
       return c.json(
         {
           films: saved
+            .filter(({ seenAt }) => seenAt === null)
             .map(({ film: { id, titles, poster, ...dates }, savedAt, leadTimeDays, movedAt }) => {
               const since = countsAsSavedSince(savedAt, movedAt);
               const startedOn = country
@@ -88,6 +108,16 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
               };
             })
             .toSorted(compareFilms),
+          seen: saved
+            .filter(({ seenAt }) => seenAt !== null)
+            .map(({ film: { id, titles, releases, poster } }) => ({
+              id,
+              title: titles[language] ?? titles.en,
+              releaseDate: country
+                ? findLatestStart(releases[country] ?? [], calendarDay(time, timeZone))
+                : null,
+              poster,
+            })),
         } satisfies WatchlistResponse,
         200,
       );
@@ -102,10 +132,16 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
       const time = now();
       await db.transaction(async (transaction) => {
         await storeFilm(transaction, found, time);
-        // Saving a film again is a new start. Only undoing its removal brings back the old entry.
+        // Saving a film again is a new start. Only undoing brings back the old entry. An app version that
+        // does not know seen films offers to save them.
         await transaction
           .delete(watchlistEntry)
-          .where(and(entryOf(userId, id), isNotNull(watchlistEntry.removedAt)));
+          .where(
+            and(
+              entryOf(userId, id),
+              or(isNotNull(watchlistEntry.removedAt), isNotNull(watchlistEntry.seenAt)),
+            ),
+          );
         await transaction
           .insert(watchlistEntry)
           .values({ userId, filmId: id, savedAt: time })
@@ -119,7 +155,7 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
       const updated = await db
         .update(watchlistEntry)
         .set({ leadTimeDays })
-        .where(and(entryOf(c.get("userId"), id), isNull(watchlistEntry.removedAt)))
+        .where(entryOnWatchlist(c.get("userId"), id))
         .returning({ filmId: watchlistEntry.filmId });
       if (updated.length === 0) {
         return c.json({ error: "film_not_saved" } satisfies WatchlistError, 404);
@@ -130,10 +166,8 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
       const { id } = c.req.valid("param");
       const userId = c.get("userId");
       const removedAt = now();
-      await db
-        .update(watchlistEntry)
-        .set({ removedAt })
-        .where(and(entryOf(userId, id), isNull(watchlistEntry.removedAt)));
+      // A device whose list is out of date must not delete a film that was marked as seen elsewhere.
+      await db.update(watchlistEntry).set({ removedAt }).where(entryOnWatchlist(userId, id));
       await db
         .delete(watchlistEntry)
         .where(
@@ -153,6 +187,18 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
         .returning({ filmId: watchlistEntry.filmId });
       if (restored.length === 0) {
         return c.json({ error: "nothing_to_restore" } satisfies WatchlistError, 404);
+      }
+      return c.body(null, 204);
+    })
+    .put("/:id/seen", filmParam, async (c) => {
+      if (!(await setSeenAt(c.get("userId"), c.req.valid("param").id, now()))) {
+        return c.json({ error: "film_not_saved" } satisfies WatchlistError, 404);
+      }
+      return c.body(null, 204);
+    })
+    .delete("/:id/seen", filmParam, async (c) => {
+      if (!(await setSeenAt(c.get("userId"), c.req.valid("param").id, null))) {
+        return c.json({ error: "film_not_saved" } satisfies WatchlistError, 404);
       }
       return c.body(null, 204);
     });

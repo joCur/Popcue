@@ -1,5 +1,5 @@
 export { addDays, calendarDay, daysBetween, hourOfDay } from "./calendar-day.ts";
-export { findPastStart, findReleaseDate } from "./release-date.ts";
+export { findLatestStart, findPastStart, findReleaseDate } from "./release-date.ts";
 export {
   type FilmOwner,
   findDueReminder,

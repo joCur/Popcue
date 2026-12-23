@@ -1,6 +1,6 @@
 import type { Release } from "@popcue/contracts";
 import { describe, expect, it } from "vitest";
-import { findPastStart, findReleaseDate } from "../src/index.ts";
+import { findLatestStart, findPastStart, findReleaseDate } from "../src/index.ts";
 
 const today = "2026-12-22";
 
@@ -157,5 +157,26 @@ describe("start of a film on a watchlist", () => {
     },
   ])("$name", ({ releases, hadStarted = false, expected }) => {
     expect(findPastStart(releases, { today, savedOn, hadStarted })).toBe(expected);
+  });
+});
+
+describe("start of a seen film in one country", () => {
+  it.each<{ name: string; dates: string[]; expected: string | null }>([
+    {
+      name: "is the last one that has passed, even if another one follows",
+      dates: ["2027-03-10", "2026-12-17", "1999-04-15"],
+      expected: "2026-12-17",
+    },
+    { name: "can be today", dates: ["1999-04-15", today], expected: today },
+    {
+      name: "is the next one where the film has not started yet",
+      dates: ["2027-05-13", "2027-02-04"],
+      expected: "2027-02-04",
+    },
+    { name: "is missing without a date", dates: [], expected: null },
+  ])("$name", ({ dates, expected }) => {
+    const releases = dates.map((date) => ({ type: "theatrical" as const, date }));
+
+    expect(findLatestStart(releases, today)).toBe(expected);
   });
 });

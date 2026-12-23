@@ -128,6 +128,7 @@ function createWorld(start: string) {
         save: (id: number) => send("PUT", `/api/watchlist/${id}`),
         remove: (id: number) => send("DELETE", `/api/watchlist/${id}`),
         restore: (id: number) => send("POST", `/api/watchlist/${id}/restore`),
+        markSeen: (id: number) => send("PUT", `/api/watchlist/${id}/seen`),
         setLeadTime: (leadTimeDays: number) => send("PATCH", "/api/settings", { leadTimeDays }),
         readDates: async () => {
           const query = new URLSearchParams({ language: "en", ...place });
@@ -397,6 +398,18 @@ describe("recording reminders", () => {
     expect(await readReminders()).toEqual([]);
   });
 
+  it("leaves out a film that was seen before", async () => {
+    const world = createWorld("2027-01-14T08:30:00Z");
+    world.setDates(1, { DE: "2027-01-14" });
+    const ada = await world.signIn(inGermany);
+    await ada.save(1);
+    await ada.markSeen(1);
+
+    await world.runAt("2027-01-14T09:00:00Z");
+
+    expect(await readReminders()).toEqual([]);
+  });
+
   it("keeps an old date for six months at most, but never repeats a reminder", async () => {
     const world = createWorld("2027-01-10T12:00:00Z");
     world.setDates(1, { DE: "2027-12-02" });
@@ -586,6 +599,24 @@ describe("sending reminders", () => {
     await ada.remove(1);
     await world.runAt("2027-01-14T09:30:00Z");
 
+    expect(world.expo.received).toEqual([]);
+  });
+
+  it("is given up when the user has seen the film before it can be sent", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const world = createWorld("2027-01-10T12:00:00Z");
+    world.setDates(1, { DE: "2027-01-14" });
+    const ada = await world.signIn(inGermany);
+    await ada.save(1);
+    await ada.addPhone();
+    world.expo.setAvailable(false);
+    await world.runAt("2027-01-14T09:00:00Z");
+    world.expo.setAvailable(true);
+
+    await ada.markSeen(1);
+    await world.runAt("2027-01-14T09:30:00Z");
+
+    expect(await readReminders()).toHaveLength(1);
     expect(world.expo.received).toEqual([]);
   });
 

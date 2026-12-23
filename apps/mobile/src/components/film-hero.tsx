@@ -5,11 +5,12 @@ import { Platform, Text, useWindowDimensions, View } from "react-native";
 import type { FilmColors } from "../film-colors.ts";
 import { formatDay } from "../format-day.ts";
 import { daysUntil, useToday } from "../today.ts";
-import { useSavedFilms } from "../watchlist.ts";
+import { useSavedFilm, useSavedFilms } from "../watchlist.ts";
 import { FilmButton } from "./film-button.tsx";
 import { FilmDays } from "./film-days.tsx";
 import { FilmPoster } from "./film-poster.tsx";
 import { SaveButton } from "./save-button.tsx";
+import { SeenButton } from "./seen-button.tsx";
 import { TrailerPlayer } from "./trailer-player.tsx";
 
 const maxPosterWidth = 240;
@@ -34,9 +35,23 @@ export function FilmHero({
   const { t, i18n } = useTranslation();
   const { width, fontScale } = useWindowDimensions();
   const [isPlaying, setIsPlaying] = useState(false);
-  const { isSaved, toggleSaved } = useSavedFilms();
+  const { isSaved, toggleSaved, isSeen, toggleSeen } = useSavedFilms();
+  const savedFilm = useSavedFilm(id);
   const today = useToday();
   const daysLeft = releaseDate ? daysUntil(releaseDate, today) : -1;
+  // The watchlist knows the past start of a film that returns to cinemas, the page only its next one.
+  const hasStarted = Boolean(
+    savedFilm?.releaseDate && daysUntil(savedFilm.releaseDate, today) <= 0,
+  );
+  const seenButton = (
+    <SeenButton
+      testID="mark-seen"
+      title={title}
+      isSeen={isSeen(id)}
+      colors={colors}
+      onPress={() => toggleSeen({ id, title })}
+    />
+  );
   const { text, quiet } = colors;
   const facts = [
     genres.map(({ id: genre, name }) => t(`genres.${genre}`, { defaultValue: name })).join(", "),
@@ -96,13 +111,17 @@ export function FilmHero({
         )}
       </View>
       <View className="flex-row flex-wrap gap-2.5">
-        <SaveButton
-          testID="save-film"
-          title={title}
-          isSaved={isSaved(id)}
-          colors={colors}
-          onPress={() => toggleSaved({ id, title })}
-        />
+        {isSeen(id) ? (
+          seenButton
+        ) : (
+          <SaveButton
+            testID="save-film"
+            title={title}
+            isSaved={isSaved(id)}
+            colors={colors}
+            onPress={() => toggleSaved({ id, title })}
+          />
+        )}
         {trailer && (
           <FilmButton
             testID="play-trailer"
@@ -115,6 +134,7 @@ export function FilmHero({
         )}
         {/* Keeps the place of the trailer, so that the button next to it does not change its size. */}
         {!isComplete && <View className="grow basis-36" />}
+        {hasStarted && seenButton}
       </View>
       {trailer && isPlaying && (
         <TrailerPlayer

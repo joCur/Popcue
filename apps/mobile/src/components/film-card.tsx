@@ -5,9 +5,11 @@ import { filmColors, neutralColors } from "../film-colors.ts";
 import { useFilmDate } from "../film-date.ts";
 import { FilmDays } from "./film-days.tsx";
 import { FilmPoster } from "./film-poster.tsx";
-import { compactSaveButtonSize, SaveButton } from "./save-button.tsx";
+import { compactMarkButtonSize } from "./mark-button.tsx";
+import { SaveButton } from "./save-button.tsx";
+import { SeenButton } from "./seen-button.tsx";
 
-const saveButtonRight = 12;
+const buttonRight = 12;
 
 // A film in a list. Only the large card has the colour of its poster.
 export function FilmCard({
@@ -18,6 +20,7 @@ export function FilmCard({
   daysLeft,
   isLarge = false,
   save,
+  seen,
   testID,
   href,
   onPressIn,
@@ -33,6 +36,8 @@ export function FilmCard({
   isLarge?: boolean;
   // Puts a button in the place of the days, which then stand next to the date.
   save?: { isSaved: boolean; onToggle: () => void };
+  // Puts the button for seen films there instead.
+  seen?: { isSeen: boolean; onToggle: () => void };
   testID: string;
   // Where the card leads. Without it, it only shows the film.
   href?: Href;
@@ -47,13 +52,14 @@ export function FilmCard({
   // In a list of many films, colours would look as if they meant something.
   const colors = isLarge ? filmColors(poster, appearance) : neutralColors(appearance);
   const { surface, text, quiet } = colors;
+  const hasButton = Boolean(save ?? seen);
 
   const { dateText, daysText } = useFilmDate(
     { releaseDate, year: year ?? null, daysLeft },
-    save ? "dayAndMonth" : "short",
+    hasButton ? "dayAndMonth" : "short",
   );
 
-  const days = daysLeft !== undefined && !save && (
+  const days = daysLeft !== undefined && !hasButton && (
     <FilmDays
       testID={`${testID}-days`}
       daysLeft={daysLeft}
@@ -70,7 +76,7 @@ export function FilmCard({
         {title}
       </Text>
       <Text testID={`${testID}-date`} className="mt-0.5 text-note" style={{ color: quiet }}>
-        {save && daysText ? `${dateText} · ${daysText}` : dateText}
+        {hasButton && daysText ? `${dateText} · ${daysText}` : dateText}
       </Text>
     </>
   );
@@ -98,7 +104,7 @@ export function FilmCard({
       ) : (
         <View
           className="shrink grow basis-0 flex-row flex-wrap items-center gap-x-3 gap-y-2 py-1"
-          style={{ paddingRight: save ? compactSaveButtonSize + saveButtonRight : 12 }}
+          style={{ paddingRight: hasButton ? compactMarkButtonSize + buttonRight : 12 }}
         >
           <View className="shrink grow" style={{ flexBasis: textBasis }}>
             {name}
@@ -126,16 +132,28 @@ export function FilmCard({
           </Pressable>
         </Link.AppleZoom>
       </Link>
-      {save && (
-        <View className="absolute top-0 bottom-0 justify-center" style={{ right: saveButtonRight }}>
-          <SaveButton
-            testID={`${testID}-save`}
-            title={title}
-            isSaved={save.isSaved}
-            isCompact
-            colors={colors}
-            onPress={save.onToggle}
-          />
+      {hasButton && (
+        <View className="absolute top-0 bottom-0 justify-center" style={{ right: buttonRight }}>
+          {save && (
+            <SaveButton
+              testID={`${testID}-save`}
+              title={title}
+              isSaved={save.isSaved}
+              isCompact
+              colors={colors}
+              onPress={save.onToggle}
+            />
+          )}
+          {seen && (
+            <SeenButton
+              testID={`${testID}-seen`}
+              title={title}
+              isSeen={seen.isSeen}
+              isCompact
+              colors={colors}
+              onPress={seen.onToggle}
+            />
+          )}
         </View>
       )}
     </View>

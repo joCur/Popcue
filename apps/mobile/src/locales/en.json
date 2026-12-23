@@ -12,12 +12,23 @@
     "out": "Out now",
     "saved": "You'll find the film on your watchlist.",
     "removed": "“{{title}}” is no longer on your watchlist.",
+    "seen": "“{{title}}” is now in “Seen”.",
     "undo": "Undo",
     "saveFailed": "The film couldn't be saved.",
     "removeFailed": "The film couldn't be removed.",
     "restoreFailed": "The film couldn't be brought back.",
+    "markSeenFailed": "The film couldn't be marked as seen.",
+    "unmarkSeenFailed": "The film couldn't be put back on your watchlist.",
     "setLeadTimeFailed": "The reminder couldn't be changed.",
     "loadFailed": "Your watchlist can't be loaded at the moment.",
+    "retry": "Try again"
+  },
+  "seen": {
+    "title": "Seen",
+    "open": "Films you've seen",
+    "emptyTitle": "Nothing seen yet",
+    "empty": "Once a film on your watchlist has opened, you can mark it as seen.",
+    "loadFailed": "The films you've seen can't be loaded at the moment.",
     "retry": "Try again"
   },
   "discover": {
@@ -51,6 +62,8 @@
     "dateOpen": "Date not known yet",
     "save": "Save",
     "saved": "Saved",
+    "markSeen": "Mark as seen",
+    "seen": "Seen",
     "runtime_one": "{{count}} minute",
     "runtime_other": "{{count}} minutes",
     "playTrailer": "Trailer",

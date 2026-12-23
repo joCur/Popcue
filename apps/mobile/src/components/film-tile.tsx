@@ -5,6 +5,7 @@ import { neutralColors } from "../film-colors.ts";
 import { useFilmDate } from "../film-date.ts";
 import { FilmPoster } from "./film-poster.tsx";
 import { SaveButton } from "./save-button.tsx";
+import { SeenButton } from "./seen-button.tsx";
 
 const buttonDistance = 8;
 
@@ -17,6 +18,7 @@ export function FilmTile({
   daysLeft,
   posterWidth,
   save,
+  seen,
   testID,
   href,
   onPressIn,
@@ -31,12 +33,20 @@ export function FilmTile({
   daysLeft?: number;
   posterWidth: number;
   save: { isSaved: boolean; onToggle: () => void };
+  // Its button takes the place of the other one for a film that the user has seen.
+  seen: { isSeen: boolean; onToggle: () => void };
   testID: string;
   href: Href;
   // Called before the page of the film opens.
   onPressIn: () => void;
 }) {
   const colors = neutralColors(useColorScheme() === "dark" ? "dark" : "light");
+  const button = {
+    title,
+    isCompact: true,
+    // A tint would let the poster shine through.
+    colors: { ...colors, tint: colors.surface },
+  };
   const { dateText, daysText } = useFilmDate({ releaseDate, year, daysLeft }, "dayAndMonth");
 
   return (
@@ -76,15 +86,16 @@ export function FilmTile({
         // The title on a poster is mostly at the bottom.
         style={{ right: buttonDistance, top: buttonDistance }}
       >
-        <SaveButton
-          testID={`${testID}-save`}
-          title={title}
-          isSaved={save.isSaved}
-          isCompact
-          // A tint would let the poster shine through.
-          colors={{ ...colors, tint: colors.surface }}
-          onPress={save.onToggle}
-        />
+        {seen.isSeen ? (
+          <SeenButton {...button} testID={`${testID}-seen`} isSeen onPress={seen.onToggle} />
+        ) : (
+          <SaveButton
+            {...button}
+            testID={`${testID}-save`}
+            isSaved={save.isSaved}
+            onPress={save.onToggle}
+          />
+        )}
       </View>
     </View>
   );

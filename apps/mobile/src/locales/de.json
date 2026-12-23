@@ -12,12 +12,23 @@
     "out": "Läuft bereits",
     "saved": "Der Film steht auf deiner Merkliste.",
     "removed": "„{{title}}“ ist nicht mehr auf deiner Merkliste.",
+    "seen": "„{{title}}“ steht jetzt unter „Gesehen“.",
     "undo": "Rückgängig",
     "saveFailed": "Der Film konnte nicht gemerkt werden.",
     "removeFailed": "Der Film konnte nicht entfernt werden.",
     "restoreFailed": "Der Film konnte nicht zurückgeholt werden.",
+    "markSeenFailed": "Der Film konnte nicht als gesehen markiert werden.",
+    "unmarkSeenFailed": "Der Film konnte nicht zurück auf deine Merkliste.",
     "setLeadTimeFailed": "Die Erinnerung konnte nicht geändert werden.",
     "loadFailed": "Deine Merkliste lässt sich gerade nicht laden.",
+    "retry": "Noch einmal versuchen"
+  },
+  "seen": {
+    "title": "Gesehen",
+    "open": "Gesehene Filme",
+    "emptyTitle": "Noch nichts gesehen",
+    "empty": "Sobald ein Film von deiner Merkliste angelaufen ist, kannst du ihn als gesehen markieren.",
+    "loadFailed": "Deine gesehenen Filme lassen sich gerade nicht laden.",
     "retry": "Noch einmal versuchen"
   },
   "discover": {
@@ -51,6 +62,8 @@
     "dateOpen": "Termin offen",
     "save": "Merken",
     "saved": "Gemerkt",
+    "markSeen": "Schon gesehen",
+    "seen": "Gesehen",
     "runtime_one": "{{count}} Minute",
     "runtime_other": "{{count}} Minuten",
     "playTrailer": "Trailer",

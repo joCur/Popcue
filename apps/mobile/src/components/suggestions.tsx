@@ -14,9 +14,15 @@ const filmsPerSection = 10;
 
 // The first films of a list. Its heading leads to the others.
 function Section({ name, films }: { name: FilmListName; films: FoundFilm[] }) {
+  const { t } = useTranslation();
+
   return (
     <View testID={`section-${name}`}>
-      <SectionLink testID={`open-${name}`} name={name} />
+      <SectionLink
+        testID={`open-${name}`}
+        title={t(`discover.${name}`)}
+        href={{ pathname: "/films/[list]", params: { list: name } }}
+      />
       <FilmRow films={films} posterWidth={136} />
     </View>
   );
