@@ -10,8 +10,7 @@ appId: ${APP_ID}
 - tapOn:
     id: development-email
 - inputText: test@example.com
-- tapOn:
-    id: development-password
+- pressKey: Enter
 - inputText: ${PASSWORD}
 - pressKey: Enter
 - assertVisible:
