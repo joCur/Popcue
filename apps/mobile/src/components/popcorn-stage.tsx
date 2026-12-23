@@ -20,6 +20,7 @@ const piecePictures: ImageSourcePropType[] = [
 export const bucketWidth = 405 / 312;
 const heapHeight = 195 / 312;
 const heapBottom = 351 / 416;
+export const filledHeight = heapBottom + heapHeight;
 const pieceSize = 264 / 416;
 // The floor is seen slightly from above, so what is nearer is lower on the screen.
 const lookDown = 0.2;

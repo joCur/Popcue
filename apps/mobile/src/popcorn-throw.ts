@@ -380,6 +380,22 @@ export function throwOut(
   return isInBucket || isColumn(end, lying) ? null : flight;
 }
 
+type Motion = { x: number; y: number; z: number; vx: number; vy: number; vz: number };
+
+// Moves something on by one frame that touches nothing but air.
+function moveThroughAir(motion: Motion) {
+  for (let step = 0; step < stepsPerFrame; step++) {
+    const speed = Math.hypot(motion.vx, motion.vy, motion.vz);
+    const drag = (gravity / terminalSpeed ** 2) * speed * secondsPerStep;
+    motion.vx -= drag * motion.vx;
+    motion.vy -= drag * motion.vy + gravity * secondsPerStep;
+    motion.vz -= drag * motion.vz;
+    motion.x += motion.vx * secondsPerStep;
+    motion.y += motion.vy * secondsPerStep;
+    motion.z += motion.vz * secondsPerStep;
+  }
+}
+
 // Throws a piece from anywhere above the floor so that it falls into the bucket from above. It rises
 // at least as high as this above both of them.
 export function throwInto(
@@ -399,33 +415,52 @@ export function throwInto(
   // With air in the way there is no simple formula, so the aim is corrected a few times.
   for (let round = 0; round < 14; round++) {
     const path = [from.x, from.y, from.z, from.angle];
-    let { x, y, z } = from;
-    let [ux, uy, uz] = [vx, vy, vz];
-    let top = y;
+    const motion = { x: from.x, y: from.y, z: from.z, vx, vy, vz };
+    let top = from.y;
     let topAt = 0;
     let frame = 0;
-    while (uy > 0 || y > target.y) {
-      for (let step = 0; step < stepsPerFrame; step++) {
-        const drag = (gravity / terminalSpeed ** 2) * Math.hypot(ux, uy, uz) * secondsPerStep;
-        ux -= drag * ux;
-        uy -= drag * uy + gravity * secondsPerStep;
-        uz -= drag * uz;
-        x += ux * secondsPerStep;
-        y += uy * secondsPerStep;
-        z += uz * secondsPerStep;
-      }
+    while (motion.vy > 0 || motion.y > target.y) {
+      moveThroughAir(motion);
       frame++;
-      if (y > top) {
-        top = y;
+      if (motion.y > top) {
+        top = motion.y;
         topAt = frame / framesPerSecond;
       }
-      path.push(x, y, z, from.angle + (spin * frame) / framesPerSecond);
+      path.push(motion.x, motion.y, motion.z, from.angle + (spin * frame) / framesPerSecond);
     }
     flight = { piece, path, topAt };
     const seconds = frame / framesPerSecond;
-    vx += (1.2 * (target.x - x)) / seconds;
-    vz += (1.2 * (target.z - z)) / seconds;
+    vx += (1.2 * (target.x - motion.x)) / seconds;
+    vz += (1.2 * (target.z - motion.z)) / seconds;
     vy *= Math.sqrt(height / (top - from.y));
   }
   return flight;
+}
+
+// Lets a piece fall that has followed its path for so long, now that there is no floor any more. The
+// new path ends that far below the floor.
+export function fallDown(
+  path: readonly number[],
+  seconds: number,
+  depth: number,
+  random: Random = Math.random,
+): number[] {
+  const { x, y, z, angle } = poseAt(path, seconds);
+  const before = poseAt(path, seconds - 1 / framesPerSecond);
+  const motion = {
+    x,
+    y,
+    z,
+    // Pieces in a heap push each other a little.
+    vx: (x - before.x) * framesPerSecond + between(random, -0.8, 0.8),
+    vy: (y - before.y) * framesPerSecond,
+    vz: 0,
+  };
+  const spin = between(random, -6, 6);
+  const fall = [x, y, z, angle];
+  for (let frame = 1; motion.y > -depth; frame++) {
+    moveThroughAir(motion);
+    fall.push(motion.x, motion.y, motion.z, angle + (spin * frame) / framesPerSecond);
+  }
+  return fall;
 }
