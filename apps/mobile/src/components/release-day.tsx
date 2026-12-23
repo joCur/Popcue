@@ -35,8 +35,7 @@ function celebrate(today: number, films: string[]): boolean {
   return true;
 }
 
-function Outburst({ onEnd }: { onEnd: () => void }) {
-  const { bottom } = useSafeAreaInsets();
+function Outburst({ bottom, onEnd }: { bottom: number; onEnd: () => void }) {
   const lowered = useSharedValue(1);
   const style = useAnimatedStyle(() => ({
     transform: [{ translateY: lowered.value * hiddenBelow }],
@@ -56,31 +55,28 @@ function Outburst({ onEnd }: { onEnd: () => void }) {
       testID="release-day"
       aria-hidden
       pointerEvents="none"
-      style={[
-        {
-          position: "absolute",
-          left: 0,
-          right: 0,
-          // The bar of iOS floats above the screen, the others are below it.
-          bottom: Platform.OS === "ios" ? bottom + tabBarHeight : 0,
-        },
-        style,
-      ]}
+      style={[{ position: "absolute", left: 0, right: 0, bottom }, style]}
     >
       <PopcornScene bucketHeight={bucketHeight} rhythm="outburst" onSwept={leave} />
     </Animated.View>
   );
 }
 
+function startsOn(today: number) {
+  return ({ releaseDate }: { releaseDate: string | null }) =>
+    releaseDate !== null && daysUntil(releaseDate, today) === 0;
+}
+
 // Celebrates once that films from the watchlist start today.
 export function ReleaseDay() {
+  const { bottom } = useSafeAreaInsets();
   const { data: films } = useWatchlist();
   const today = useToday();
   const isFocused = useIsFocused();
   const isMotionReduced = useReducedMotion();
   const [isCelebrating, setIsCelebrating] = useState(false);
   const starting = films
-    ?.filter(({ releaseDate }) => releaseDate && daysUntil(releaseDate, today) === 0)
+    ?.filter(startsOn(today))
     .map(({ id }) => id)
     .join(" ");
 
@@ -97,5 +93,40 @@ export function ReleaseDay() {
   }, [starting, today, isFocused, isMotionReduced]);
 
   const end = useCallback(() => setIsCelebrating(false), []);
-  return isCelebrating && <Outburst onEnd={end} />;
+  return (
+    isCelebrating && (
+      // The bar of iOS floats above the screen, the others are below it.
+      <Outburst bottom={Platform.OS === "ios" ? bottom + tabBarHeight : 0} onEnd={end} />
+    )
+  );
+}
+
+// Celebrates on the page of a film from the watchlist that starts today, every time it opens.
+export function FilmReleaseDay({ id }: { id: string }) {
+  const { bottom } = useSafeAreaInsets();
+  const { data: films } = useWatchlist();
+  const today = useToday();
+  const isFocused = useIsFocused();
+  const isMotionReduced = useReducedMotion();
+  const [phase, setPhase] = useState<"before" | "celebrating" | "over">("before");
+  const isStarting = films?.filter(startsOn(today)).some((film) => String(film.id) === id);
+
+  useEffect(() => {
+    if (isStarting === false) {
+      // Saving the film later, or again, has popcorn of its own.
+      setPhase("over");
+    }
+    if (!isStarting || phase !== "before" || !isFocused || isMotionReduced) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      // The watchlist has nothing left to celebrate then.
+      celebrate(today, [id]);
+      setPhase("celebrating");
+    }, waitMs);
+    return () => clearTimeout(timer);
+  }, [isStarting, phase, today, id, isFocused, isMotionReduced]);
+
+  const end = useCallback(() => setPhase("over"), []);
+  return phase === "celebrating" && <Outburst bottom={bottom} onEnd={end} />;
 }

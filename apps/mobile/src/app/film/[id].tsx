@@ -8,6 +8,7 @@ import { FilmHero } from "../../components/film-hero.tsx";
 import { FilmReminder } from "../../components/film-reminder.tsx";
 import { Loading } from "../../components/loading.tsx";
 import { Message } from "../../components/message.tsx";
+import { FilmReleaseDay } from "../../components/release-day.tsx";
 import { useFilm, useFilmRequest } from "../../film.ts";
 import { filmColors } from "../../film-colors.ts";
 import { palettes } from "../../theme.ts";
@@ -82,6 +83,7 @@ export default function FilmScreen() {
             <Loading />
           ))}
       </ScrollView>
+      <FilmReleaseDay id={id} />
     </View>
   );
 }
