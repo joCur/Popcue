@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, TextInput, View } from "react-native";
+import { Text, TextInput, type TextInputInstance, View } from "react-native";
 import { authClient, throwOnError } from "../auth.ts";
 import { Button } from "./button.tsx";
 
@@ -18,6 +18,7 @@ export function DevelopmentSignIn({
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const passwordInput = useRef<TextInputInstance>(null);
   const submit = () =>
     signIn(async () => throwOnError(await authClient.signIn.email({ email, password })));
 
@@ -36,8 +37,13 @@ export function DevelopmentSignIn({
         inputMode="email"
         autoCapitalize="none"
         autoComplete="username"
+        returnKeyType="next"
+        submitBehavior="submit"
+        // The keyboard covers the password field on small screens, where it cannot be tapped.
+        onSubmitEditing={() => passwordInput.current?.focus()}
       />
       <TextInput
+        ref={passwordInput}
         testID="development-password"
         aria-label={t("signIn.development.password")}
         placeholder={t("signIn.development.password")}

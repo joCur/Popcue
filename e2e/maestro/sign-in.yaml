@@ -1,7 +1,8 @@
-appId: it.lets_watch.popcue
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
+    clearKeychain: true
 - tapOn:
     id: watchlist-sign-in
 - assertVisible:
@@ -10,8 +11,7 @@ appId: it.lets_watch.popcue
 - tapOn:
     id: development-email
 - inputText: test@example.com
-- tapOn:
-    id: development-password
+- pressKey: Enter
 - inputText: ${PASSWORD}
 - pressKey: Enter
 - assertVisible:
@@ -29,6 +29,16 @@ appId: it.lets_watch.popcue
 - assertVisible:
     id: open-sign-in
 - takeScreenshot: settings
-- back
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: BackButton
 - assertVisible:
     id: watchlist-signed-out

@@ -1,14 +1,14 @@
-appId: it.lets_watch.popcue
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
+    clearKeychain: true
 - tapOn:
     id: watchlist-sign-in
 - tapOn:
     id: development-email
 - inputText: test@example.com
-- tapOn:
-    id: development-password
+- pressKey: Enter
 - inputText: ${PASSWORD}
 - pressKey: Enter
 - assertVisible:
