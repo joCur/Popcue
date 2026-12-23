@@ -7,8 +7,10 @@ import { ActivityIndicator, Pressable, Text, useColorScheme, View } from "react-
 import { authClient, throwOnError } from "../auth.ts";
 import { Button } from "../components/button.tsx";
 import { DeleteAccount } from "../components/delete-account.tsx";
+import { LeadTimeChoices } from "../components/lead-time-choices.tsx";
 import { Screen } from "../components/screen.tsx";
 import { useCountries, useCountry } from "../country.ts";
+import { useChooseDefaultLeadTime, useDefaultLeadTime } from "../lead-time.ts";
 import { palettes } from "../theme.ts";
 
 function CountrySetting() {
@@ -38,6 +40,45 @@ function CountrySetting() {
         />
       </Pressable>
     </Link>
+  );
+}
+
+function ReminderSetting() {
+  const { t } = useTranslation();
+  const { data: saved } = useDefaultLeadTime();
+  const { mutate: chooseLeadTime, variables, isPending, isError } = useChooseDefaultLeadTime();
+  const leadTimeDays = isPending ? variables : saved;
+
+  return (
+    <View className="mb-6 w-full max-w-md gap-4">
+      <Text role="heading" className="font-heading text-3xl text-foreground tracking-[-0.5px]">
+        {t("leadTime.reminders")}
+      </Text>
+      <Text className="font-medium text-base text-muted">{t("leadTime.hint")}</Text>
+      {leadTimeDays === undefined ? (
+        <ActivityIndicator />
+      ) : (
+        <View role="radiogroup" aria-label={t("leadTime.reminders")} className="gap-3">
+          <Text testID="default-lead-time" className="font-bold text-base text-foreground">
+            {t("leadTime.beforeRelease", { count: leadTimeDays / 7 })}
+          </Text>
+          <LeadTimeChoices
+            testID="default-lead-time"
+            chosen={leadTimeDays}
+            onChoose={(chosen) => chooseLeadTime(chosen)}
+          />
+        </View>
+      )}
+      {isError && (
+        <Text
+          role="alert"
+          testID="save-lead-time-failed"
+          className="font-bold text-base text-foreground"
+        >
+          {t("leadTime.saveFailed")}
+        </Text>
+      )}
+    </View>
   );
 }
 
@@ -94,6 +135,7 @@ export default function SettingsScreen() {
         <Text className="font-medium text-base text-muted">{t("country.hint")}</Text>
         <CountrySetting />
       </View>
+      {session && <ReminderSetting />}
       <View className="w-full max-w-md gap-4">
         <Text role="heading" className="font-heading text-3xl text-foreground tracking-[-0.5px]">
           {t("settings.account")}

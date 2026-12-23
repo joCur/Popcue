@@ -3,7 +3,7 @@ import postgres from "postgres";
 import * as schema from "./schema.ts";
 
 // The API builds its own filters without depending on Drizzle itself.
-export { and, desc, eq, isNotNull, isNull, lt, ne } from "drizzle-orm";
+export { and, desc, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
 export {
   account,
   film,

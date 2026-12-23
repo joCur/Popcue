@@ -10,6 +10,7 @@
     "saveFailed": "The film couldn't be saved.",
     "removeFailed": "The film couldn't be removed.",
     "restoreFailed": "The film couldn't be brought back.",
+    "setLeadTimeFailed": "The reminder couldn't be changed.",
     "loadFailed": "Your watchlist can't be loaded at the moment.",
     "retry": "Try again"
   },
@@ -84,6 +85,27 @@
     "signedOut": "You are not signed in.",
     "signOut": "Sign out",
     "signOutFailed": "Signing out didn't work. Please try again."
+  },
+  "leadTime": {
+    "reminders": "Reminders",
+    "hint": "This is how early Popcue reminds you of your films. On the page of a film, you can choose another time just for that film.",
+    "reminder": "Reminder",
+    "weeks_one": "{{count}} week",
+    "weeks_other": "{{count}} weeks",
+    "beforeRelease_one": "{{count}} week before the release",
+    "beforeRelease_other": "{{count}} weeks before the release",
+    "withDay": "{{day}}, {{leadTime}}",
+    "passed": "That time has already passed. Popcue reminds you on the day of the release.",
+    "default": "Default",
+    "saveFailed": "This couldn't be saved. Please try again."
+  },
+  "notifications": {
+    "title": "Never miss a release",
+    "why": "Popcue sends you a notification when it's time to get tickets, on the day a film opens and when its date changes. Your phone will ask you next whether that's okay.",
+    "continue": "Continue",
+    "off": "Notifications are off",
+    "offHint": "Reminders of your films will not arrive.",
+    "turnOn": "Turn on"
   },
   "deleteAccount": {
     "action": "Delete account",

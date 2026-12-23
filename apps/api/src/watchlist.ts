@@ -1,4 +1,9 @@
-import type { WatchlistError, WatchlistFilm, WatchlistResponse } from "@popcue/contracts";
+import {
+  type WatchlistError,
+  type WatchlistFilm,
+  type WatchlistResponse,
+  watchlistUpdateSchema,
+} from "@popcue/contracts";
 import { calendarDay, findPastStart, findReleaseDate } from "@popcue/core";
 import {
   and,
@@ -14,11 +19,17 @@ import {
 } from "@popcue/db";
 import type { Film, FilmSource } from "@popcue/movies";
 import { Hono } from "hono";
+import { validator } from "hono/validator";
 import { filmParam, filmQuery, releaseDateFor, reportFilmSourceError } from "./films.ts";
 import type { SessionVariables } from "./session.ts";
 
 // The app offers to undo a removal for a few seconds. The rest is for slow connections.
 const restorableMs = 60 * 60 * 1000;
+
+const watchlistUpdate = validator("json", (value, c) => {
+  const { data } = watchlistUpdateSchema.safeParse(value);
+  return data ?? c.json({ error: "invalid_request" } satisfies WatchlistError, 400);
+});
 
 function toStoredFilm({ texts: { en, ...translations }, releases, poster }: Film) {
   return {
@@ -97,7 +108,12 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
       const { language, country, timeZone } = c.req.valid("query");
       const time = now();
       const saved = await db
-        .select({ film, savedAt: watchlistEntry.savedAt, movedAt: settings.countryChangedAt })
+        .select({
+          film,
+          savedAt: watchlistEntry.savedAt,
+          leadTimeDays: watchlistEntry.leadTimeDays,
+          movedAt: settings.countryChangedAt,
+        })
         .from(watchlistEntry)
         .innerJoin(film, eq(film.id, watchlistEntry.filmId))
         .leftJoin(settings, eq(settings.userId, watchlistEntry.userId))
@@ -106,7 +122,7 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
       return c.json(
         {
           films: saved
-            .map(({ film: { id, titles, poster, ...dates }, savedAt, movedAt }) => {
+            .map(({ film: { id, titles, poster, ...dates }, savedAt, leadTimeDays, movedAt }) => {
               // After a change of country, every film counts as if it had just been saved.
               const since = movedAt && movedAt > savedAt ? movedAt : savedAt;
               const startedOn = country
@@ -117,6 +133,7 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
                 title: titles[language] ?? titles.en,
                 releaseDate: startedOn ?? releaseDateFor({ country, timeZone }, dates, time),
                 isOut: startedOn !== null,
+                leadTimeDays,
                 poster,
               };
             })
@@ -155,6 +172,19 @@ export function createWatchlistRoutes(db: Database, films: FilmSource, now: () =
           .values({ userId, filmId: id, savedAt: time })
           .onConflictDoNothing();
       });
+      return c.body(null, 204);
+    })
+    .patch("/:id", filmParam, watchlistUpdate, async (c) => {
+      const { id } = c.req.valid("param");
+      const { leadTimeDays } = c.req.valid("json");
+      const updated = await db
+        .update(watchlistEntry)
+        .set({ leadTimeDays })
+        .where(and(entryOf(c.get("userId"), id), isNull(watchlistEntry.removedAt)))
+        .returning({ filmId: watchlistEntry.filmId });
+      if (updated.length === 0) {
+        return c.json({ error: "film_not_saved" } satisfies WatchlistError, 404);
+      }
       return c.body(null, 204);
     })
     .delete("/:id", filmParam, async (c) => {

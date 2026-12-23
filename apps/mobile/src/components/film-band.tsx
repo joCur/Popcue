@@ -165,7 +165,11 @@ export function FilmBand({
                 {dateText}
               </Text>
               {reminderText && (
-                <Text className="font-medium text-[0.9375rem] leading-5" style={color}>
+                <Text
+                  testID={`${testID}-reminder`}
+                  className="font-medium text-[0.9375rem] leading-5"
+                  style={color}
+                >
                   {reminderText}
                 </Text>
               )}

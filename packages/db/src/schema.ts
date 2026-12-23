@@ -1,4 +1,4 @@
-import type { Poster, Release } from "@popcue/contracts";
+import { initialLeadTime, type Poster, type Release } from "@popcue/contracts";
 import {
   boolean,
   index,
@@ -80,14 +80,16 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
-// A user has no row until one of their devices has saved a country.
+// A user has no row until one of their devices has saved a setting.
 export const settings = pgTable("settings", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  // ISO 3166-1, such as "DE".
-  country: text("country").notNull(),
-  countryChangedAt: timestamp("country_changed_at", { withTimezone: true }).notNull(),
+  // ISO 3166-1, such as "DE". Null until a device has saved one.
+  country: text("country"),
+  countryChangedAt: timestamp("country_changed_at", { withTimezone: true }),
+  // Applies to every film without a lead time of its own.
+  leadTimeDays: integer("lead_time_days").notNull().default(initialLeadTime),
 });
 
 // Films that somebody saved, so that watchlists do not depend on TMDB. Shared by all users.
@@ -119,6 +121,8 @@ export const watchlistEntry = pgTable(
       .notNull()
       .references(() => film.id),
     savedAt: timestamp("saved_at", { withTimezone: true }).notNull(),
+    // Null while the film follows the lead time in the settings.
+    leadTimeDays: integer("lead_time_days"),
     // Set while the entry is removed but can still be restored with everything that belongs to it.
     removedAt: timestamp("removed_at", { withTimezone: true }),
   },
