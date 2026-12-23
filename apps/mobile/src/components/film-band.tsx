@@ -64,7 +64,7 @@ export function FilmBand({
 }: {
   title: string;
   poster: Poster | null;
-  // Calendar days as YYYY-MM-DD.
+  // Calendar days as YYYY-MM-DD. Null while no date is known in the country of the user.
   releaseDate: string | null;
   reminderDate?: string;
   daysLeft?: number;
@@ -92,7 +92,7 @@ export function FilmBand({
 
   const state = isOpen ? "open" : "closed";
   const daysText = daysLeft === undefined ? null : t("film.daysLeft", { count: daysLeft });
-  const dateText = releaseDate && formatDay(releaseDate, i18n.language, state);
+  const dateText = releaseDate ? formatDay(releaseDate, i18n.language, state) : t("film.dateOpen");
   const reminderText =
     isOpen && reminderDate
       ? t("film.reminder", { date: formatDay(reminderDate, i18n.language, "reminder") })
@@ -127,11 +127,13 @@ export function FilmBand({
             <Text className="font-bold text-xl leading-6" style={color}>
               {title}
             </Text>
-            {dateText && (
-              <Text className="mt-1 font-medium text-[0.9375rem] leading-5" style={color}>
-                {dateText}
-              </Text>
-            )}
+            <Text
+              testID={`${testID}-date`}
+              className="mt-1 font-medium text-[0.9375rem] leading-5"
+              style={color}
+            >
+              {dateText}
+            </Text>
             {reminderText && (
               <Text className="font-medium text-[0.9375rem] leading-5" style={color}>
                 {reminderText}
@@ -155,11 +157,13 @@ export function FilmBand({
               <Text className="font-bold text-[1.0625rem] leading-[1.2rem]" style={color}>
                 {title}
               </Text>
-              {dateText && (
-                <Text className="font-medium text-sm leading-[1.1rem]" style={color}>
-                  {dateText}
-                </Text>
-              )}
+              <Text
+                testID={`${testID}-date`}
+                className="font-medium text-sm leading-[1.1rem]"
+                style={color}
+              >
+                {dateText}
+              </Text>
             </View>
           </View>
         )}

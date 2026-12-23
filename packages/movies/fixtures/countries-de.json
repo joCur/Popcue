@@ -1,0 +1,14 @@
+[
+  { "iso_3166_1": "AT", "english_name": "Austria", "native_name": "Österreich" },
+  { "iso_3166_1": "BR", "english_name": "Brazil", "native_name": "Brasilien" },
+  { "iso_3166_1": "CH", "english_name": "Switzerland", "native_name": "Schweiz" },
+  { "iso_3166_1": "DE", "english_name": "Germany", "native_name": "Deutschland" },
+  { "iso_3166_1": "FR", "english_name": "France", "native_name": "Frankreich" },
+  { "iso_3166_1": "JP", "english_name": "Japan", "native_name": "Japan" },
+  { "iso_3166_1": "SU", "english_name": "Soviet Union", "native_name": "Soviet Union" },
+  {
+    "iso_3166_1": "US",
+    "english_name": "United States of America",
+    "native_name": "Vereinigte Staaten"
+  }
+]

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { countryCodeSchema, languageSchema } from "./country.ts";
 import { posterSchema } from "./poster.ts";
 
 export type ReleaseType = "premiere" | "limited" | "theatrical" | "digital" | "physical" | "tv";
@@ -22,10 +23,8 @@ function isTimeZone(value: string): boolean {
 }
 
 export const filmRequestSchema = z.object({
-  // ISO 639-1, such as "de".
-  language: z.string().regex(/^[a-z]{2}$/),
-  // ISO 3166-1, such as "DE".
-  country: z.string().regex(/^[A-Z]{2}$/),
+  language: languageSchema,
+  country: countryCodeSchema,
   // IANA name, such as "Europe/Berlin". It decides which day is today.
   timeZone: z.string().refine(isTimeZone),
 });

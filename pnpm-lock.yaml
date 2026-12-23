@@ -354,6 +354,12 @@ importers:
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
+      '@popcue/db':
+        specifier: workspace:*
+        version: link:../packages/db
+      '@popcue/movies':
+        specifier: workspace:*
+        version: link:../packages/movies
 
   packages/contracts:
     dependencies:

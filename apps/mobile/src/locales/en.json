@@ -13,7 +13,8 @@
     "daysLeft_other": "in {{count}} days",
     "daysUnit_one": "day",
     "daysUnit_other": "days",
-    "reminder": "Reminder on {{date}}"
+    "reminder": "Reminder on {{date}}",
+    "dateOpen": "Date not known yet"
   },
   "signIn": {
     "action": "Sign in",
@@ -35,6 +36,29 @@
     "signedOut": "You are not signed in.",
     "signOut": "Sign out",
     "signOutFailed": "Signing out didn't work. Please try again."
+  },
+  "country": {
+    "title": "Country",
+    "hint": "It decides which release dates you see. The language of the app stays the same.",
+    "suggestion": "Your country: {{country}}",
+    "suggestionHint": "It decides which release dates you see. Popcue took it from your device settings.",
+    "missing": "Choose your country",
+    "confirm": "That's right",
+    "change": "Change",
+    "choose": "Choose a country",
+    "search": "Search for a country",
+    "notFound": "No country found.",
+    "saveFailed": "The country could not be saved. Please try again.",
+    "loadFailed": "The countries can't be loaded at the moment. Popcue keeps trying."
+  },
+  "countryNames": {
+    "CS": "Serbia and Montenegro",
+    "SU": "Soviet Union",
+    "TP": "East Timor",
+    "XC": "Czechoslovakia",
+    "XG": "East Germany",
+    "XI": "Northern Ireland",
+    "YU": "Yugoslavia"
   },
   "connection": {
     "title": "Popcue can't reach its server",

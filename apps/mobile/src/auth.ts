@@ -15,6 +15,18 @@ export const authClient = createAuthClient({
   ],
 });
 
+// The options of a request to a personal route. Only browsers send the session by themselves.
+export async function personalRequest() {
+  const signal = AbortSignal.timeout(requestTimeoutMs);
+  return Platform.OS === "web"
+    ? { init: { signal } }
+    : {
+        headers: { cookie: await authClient.getCookie() },
+        // Keeps the phone from adding cookies of its own to the one above.
+        init: { signal, credentials: "omit" as const },
+      };
+}
+
 // The client answers with an error instead of throwing it.
 export function throwOnError({
   error,

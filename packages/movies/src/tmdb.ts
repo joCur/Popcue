@@ -1,4 +1,4 @@
-import type { Poster, ReleaseType } from "@popcue/contracts";
+import { countryCodeSchema, type Poster, type ReleaseType } from "@popcue/contracts";
 import { z } from "zod";
 import { type Film, type FilmSource, FilmSourceError } from "./film-source.ts";
 import { findMainColor } from "./poster-color.ts";
@@ -53,6 +53,14 @@ const filmSchema = z.object({
 });
 
 type TmdbFilm = z.infer<typeof filmSchema>;
+
+const countriesSchema = z.array(
+  z.object({
+    iso_3166_1: countryCodeSchema,
+    // The name in the requested language, despite what TMDB calls it.
+    native_name: z.string().min(1),
+  }),
+);
 
 function toTexts(film: TmdbFilm): Film["texts"] {
   // A language can have translations for several countries. The country with the same code as the
@@ -141,42 +149,69 @@ export function createTmdbSource({
     }
   }
 
+  // Returns undefined when TMDB has nothing at the path.
+  async function read<Schema extends z.ZodType>(
+    path: string,
+    parameters: Record<string, string>,
+    schema: Schema,
+    signal: AbortSignal,
+  ): Promise<z.infer<Schema> | undefined> {
+    const url = new URL(path, apiUrl);
+    url.search = new URLSearchParams(parameters).toString();
+
+    let response: Response;
+    let body: unknown;
+    try {
+      response = await fetch(url, {
+        headers: { accept: "application/json", authorization: `Bearer ${token}` },
+        signal,
+      });
+      body = response.ok ? await response.json() : undefined;
+    } catch (error) {
+      throw new FilmSourceError(`Requesting ${path} from TMDB failed`, { cause: error });
+    }
+    if (response.status === 404) {
+      return undefined;
+    }
+    if (!response.ok) {
+      throw new FilmSourceError(`TMDB answered with status ${response.status} for ${path}`);
+    }
+    const { data, error } = schema.safeParse(body);
+    if (error) {
+      throw new FilmSourceError(`TMDB answered in an unexpected shape for ${path}`, {
+        cause: error,
+      });
+    }
+    return data;
+  }
+
   return {
     async fetchFilm(id) {
-      const url = new URL(`/3/movie/${id}`, apiUrl);
-      url.searchParams.set("language", "en-US");
-      url.searchParams.set("append_to_response", "release_dates,translations");
-
       const signal = AbortSignal.timeout(timeoutMs);
-      let response: Response;
-      let body: unknown;
-      try {
-        response = await fetch(url, {
-          headers: { accept: "application/json", authorization: `Bearer ${token}` },
-          signal,
-        });
-        body = response.ok ? await response.json() : undefined;
-      } catch (error) {
-        throw new FilmSourceError(`Requesting film ${id} from TMDB failed`, { cause: error });
+      const film = await read(
+        `/3/movie/${id}`,
+        { language: "en-US", append_to_response: "release_dates,translations" },
+        filmSchema,
+        signal,
+      );
+      return (
+        film && {
+          id: film.id,
+          texts: toTexts(film),
+          releases: toReleases(film),
+          poster: film.poster_path === null ? null : await toPoster(film.poster_path, signal),
+        }
+      );
+    },
+
+    async fetchCountries(language) {
+      const path = "/3/configuration/countries";
+      const signal = AbortSignal.timeout(timeoutMs);
+      const countries = await read(path, { language }, countriesSchema, signal);
+      if (!countries) {
+        throw new FilmSourceError(`TMDB has nothing at ${path}`);
       }
-      if (response.status === 404) {
-        return undefined;
-      }
-      if (!response.ok) {
-        throw new FilmSourceError(`TMDB answered with status ${response.status} for film ${id}`);
-      }
-      const { data: film, error } = filmSchema.safeParse(body);
-      if (error) {
-        throw new FilmSourceError(`TMDB answered in an unexpected shape for film ${id}`, {
-          cause: error,
-        });
-      }
-      return {
-        id: film.id,
-        texts: toTexts(film),
-        releases: toReleases(film),
-        poster: film.poster_path === null ? null : await toPoster(film.poster_path, signal),
-      };
+      return countries.map(({ iso_3166_1: code, native_name: name }) => ({ code, name }));
     },
   };
 }

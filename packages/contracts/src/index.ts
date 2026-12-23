@@ -1,4 +1,13 @@
 export {
+  type CountriesError,
+  type CountriesResponse,
+  type Country,
+  countriesErrorSchema,
+  countriesRequestSchema,
+  countriesResponseSchema,
+  countryCodeSchema,
+} from "./country.ts";
+export {
   type FilmError,
   type FilmResponse,
   filmErrorSchema,
@@ -9,4 +18,11 @@ export {
 } from "./film.ts";
 export { type HealthResponse, healthResponseSchema } from "./health.ts";
 export { type Poster, posterSchema } from "./poster.ts";
+export {
+  type SettingsError,
+  type SettingsResponse,
+  settingsErrorSchema,
+  settingsResponseSchema,
+  settingsUpdateSchema,
+} from "./settings.ts";
 export { type SignInMethods, signInMethodsSchema } from "./sign-in.ts";
