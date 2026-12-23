@@ -2,11 +2,11 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Platform, ScrollView, Text, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button } from "../../components/button.tsx";
 import { ConnectionNotice } from "../../components/connection-notice.tsx";
 import { CountryNotice } from "../../components/country-notice.tsx";
 import { FilmHero } from "../../components/film-hero.tsx";
 import { FilmReminder } from "../../components/film-reminder.tsx";
+import { Message } from "../../components/message.tsx";
 import { useFilm, useFilmRequest } from "../../film.ts";
 import { filmColors } from "../../film-colors.ts";
 import { palettes } from "../../theme.ts";
@@ -44,7 +44,7 @@ export default function FilmScreen() {
       />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerClassName="w-full max-w-2xl gap-6 self-center px-5 pt-2"
+        contentContainerClassName="w-full max-w-2xl grow gap-6 self-center px-5 pt-2"
         contentContainerStyle={{ paddingBottom: bottom + 32 }}
       >
         <ConnectionNotice />
@@ -72,10 +72,11 @@ export default function FilmScreen() {
         )}
         {!film &&
           (isError ? (
-            <View role="alert" testID="film-failed" className="w-full max-w-md gap-4">
-              <Text className="font-bold text-foreground text-name">{t("film.loadFailed")}</Text>
-              <Button testID="retry-film" label={t("film.retry")} onPress={() => refetch()} />
-            </View>
+            <Message
+              testID="film-failed"
+              title={t("film.loadFailed")}
+              action={{ testID: "retry-film", label: t("film.retry"), onPress: () => refetch() }}
+            />
           ) : (
             <ActivityIndicator className="pt-6" />
           ))}

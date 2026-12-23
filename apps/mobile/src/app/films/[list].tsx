@@ -1,11 +1,11 @@
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, FlatList, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button } from "../../components/button.tsx";
 import { ConnectionNotice } from "../../components/connection-notice.tsx";
 import { CountryNotice } from "../../components/country-notice.tsx";
 import { FilmList } from "../../components/film-list.tsx";
+import { Message } from "../../components/message.tsx";
 import { useFilmRequest } from "../../film.ts";
 import { type FilmListName, filmListNames, useFilmList } from "../../film-lists.ts";
 
@@ -18,18 +18,21 @@ function WholeList({ name, genre }: { name: FilmListName; genre?: string }) {
   const title = t(`discover.${name}`);
 
   const end = (
-    <View className="w-full max-w-2xl self-center px-5 pt-6">
+    <View className="w-full max-w-2xl grow self-center px-5 pt-6">
       {isFailed && (
-        <View role="alert" testID="film-list-failed" className="w-full max-w-md gap-4">
-          <Text className="font-bold text-foreground text-name">{t("discover.loadFailed")}</Text>
-          <Button testID="retry-film-list" label={t("discover.retry")} onPress={retry} />
-        </View>
+        <Message
+          testID="film-list-failed"
+          title={t("discover.loadFailed")}
+          action={{ testID: "retry-film-list", label: t("discover.retry"), onPress: retry }}
+        />
       )}
       {!isFailed && !isCountryMissing && (!pages || hasMore) && <ActivityIndicator />}
       {pages?.flat().length === 0 && !hasMore && (
-        <Text testID="no-films" className="text-body text-muted">
-          {t("discover.empty")}
-        </Text>
+        <Message
+          testID="no-films"
+          symbol={{ ios: "film", android: "movie", web: "movie" }}
+          title={t("discover.empty")}
+        />
       )}
     </View>
   );
@@ -64,6 +67,8 @@ function WholeList({ name, genre }: { name: FilmListName; genre?: string }) {
           onEndReachedThreshold={1}
           onEndReached={loadMore}
           ListFooterComponent={end}
+          contentContainerClassName="grow"
+          ListFooterComponentStyle={{ flexGrow: 1 }}
           contentContainerStyle={{ paddingBottom: bottom + 24 }}
         />
       ) : (

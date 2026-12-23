@@ -1,39 +1,22 @@
 import type { FoundFilm } from "@popcue/contracts";
-import { Link, useRouter } from "expo-router";
-import { SymbolView } from "expo-symbols";
+import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, Text, useColorScheme, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { useFilmRequest } from "../film.ts";
 import { type FilmListName, filmListNames, useFilmList, useGenres } from "../film-lists.ts";
-import { palettes } from "../theme.ts";
 import { Button } from "./button.tsx";
-import { FilmList } from "./film-list.tsx";
+import { FilmRow } from "./film-row.tsx";
+import { Message } from "./message.tsx";
+import { SectionLink } from "./section-link.tsx";
 
-const filmsPerSection = 3;
+const filmsPerSection = 10;
 
 // The first films of a list. Its heading leads to the others.
 function Section({ name, films }: { name: FilmListName; films: FoundFilm[] }) {
-  const { t } = useTranslation();
-  const palette = palettes[useColorScheme() === "dark" ? "dark" : "light"];
-
   return (
     <View testID={`section-${name}`}>
-      <Link href={{ pathname: "/films/[list]", params: { list: name } }} asChild>
-        <Pressable
-          testID={`open-${name}`}
-          className="min-h-[52px] flex-row items-center gap-1 self-start active:opacity-60"
-        >
-          <Text className="shrink font-heading text-foreground text-section">
-            {t(`discover.${name}`)}
-          </Text>
-          <SymbolView
-            name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
-            tintColor={palette.muted}
-            size={24}
-          />
-        </Pressable>
-      </Link>
-      <FilmList films={films} />
+      <SectionLink testID={`open-${name}`} name={name} />
+      <FilmRow films={films} posterWidth={136} />
     </View>
   );
 }
@@ -88,22 +71,25 @@ export function Suggestions() {
   const settled = filmListNames.slice(0, isLoading ? Math.max(loading, 0) : undefined);
   const failed = settled.map((name) => lists[name]).filter(({ isFailed }) => isFailed);
 
+  const failure = failed.length > 0 && (
+    <Message
+      testID="suggestions-failed"
+      title={t("discover.loadFailed")}
+      action={{
+        testID: "retry-suggestions",
+        label: t("discover.retry"),
+        onPress: () => {
+          for (const { retry } of failed) {
+            retry();
+          }
+        },
+      }}
+    />
+  );
+
   return (
-    <View testID="suggestions" className="gap-6">
-      {failed.length > 0 && (
-        <View role="alert" testID="suggestions-failed" className="w-full max-w-md gap-4">
-          <Text className="font-bold text-foreground text-name">{t("discover.loadFailed")}</Text>
-          <Button
-            testID="retry-suggestions"
-            label={t("discover.retry")}
-            onPress={() => {
-              for (const { retry } of failed) {
-                retry();
-              }
-            }}
-          />
-        </View>
-      )}
+    <View testID="suggestions" className="grow gap-6">
+      {failure}
       {settled.map((name) => {
         const films = lists[name].pages?.flat().slice(0, filmsPerSection) ?? [];
         return films.length > 0 && <Section key={name} name={name} films={films} />;

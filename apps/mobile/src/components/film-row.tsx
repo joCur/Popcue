@@ -1,0 +1,22 @@
+import { Platform, ScrollView } from "react-native";
+import { type FilmInList, useFilmCards } from "../listed-films.ts";
+import { FilmTile } from "./film-tile.tsx";
+
+// Shows films next to each other, up to the edges of the screen and beyond.
+export function FilmRow({ films, posterWidth }: { films: FilmInList[]; posterWidth: number }) {
+  const describeFilm = useFilmCards();
+
+  return (
+    <ScrollView
+      horizontal
+      // With a mouse, the bar is the only way to go on.
+      showsHorizontalScrollIndicator={Platform.OS === "web"}
+      className="-mx-5"
+      contentContainerClassName="gap-3 px-5"
+    >
+      {films.map((film) => (
+        <FilmTile key={film.id} {...describeFilm(film)} posterWidth={posterWidth} />
+      ))}
+    </ScrollView>
+  );
+}

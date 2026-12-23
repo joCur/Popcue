@@ -5,9 +5,15 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Text, View } from "react-native";
 import { authClient } from "../../auth.ts";
 import { Button } from "../../components/button.tsx";
+import { CenteredGroup } from "../../components/centered-group.tsx";
+import { FilmRow } from "../../components/film-row.tsx";
+import { Message } from "../../components/message.tsx";
 import { NotificationNotice } from "../../components/notification-notice.tsx";
+import { Popcorn } from "../../components/popcorn.tsx";
+import { SectionLink } from "../../components/section-link.tsx";
 import { TabScreen } from "../../components/tab-screen.tsx";
 import { WatchlistFilms } from "../../components/watchlist-films.tsx";
+import { useFilmList } from "../../film-lists.ts";
 import { useWatchlist, watchlistKey } from "../../watchlist.ts";
 
 function SavedFilms() {
@@ -25,24 +31,35 @@ function SavedFilms() {
 
   if (!films) {
     return isError ? (
-      <View role="alert" testID="watchlist-failed" className="w-full max-w-md gap-4">
-        <Text className="font-bold text-foreground text-name">{t("watchlist.loadFailed")}</Text>
-        <Button testID="retry-watchlist" label={t("watchlist.retry")} onPress={() => refetch()} />
-      </View>
+      <Message
+        testID="watchlist-failed"
+        title={t("watchlist.loadFailed")}
+        action={{
+          testID: "retry-watchlist",
+          label: t("watchlist.retry"),
+          onPress: () => refetch(),
+        }}
+      />
     ) : (
       <ActivityIndicator />
     );
   }
   if (films.length === 0) {
     return (
-      <View testID="watchlist-empty" className="w-full max-w-md gap-4">
-        <Text className="text-body text-muted">{t("watchlist.empty")}</Text>
-        <Button
-          testID="find-films"
-          label={t("watchlist.findFilms")}
-          onPress={() => router.navigate("/discover")}
-        />
-      </View>
+      <CenteredGroup testID="watchlist-empty">
+        <Popcorn height={168} />
+        <Text className="mt-3 text-center font-heading text-foreground text-section">
+          {t("watchlist.emptyTitle")}
+        </Text>
+        <Text className="text-center text-body text-muted">{t("watchlist.empty")}</Text>
+        <View className="mt-3">
+          <Button
+            testID="find-films"
+            label={t("watchlist.findFilms")}
+            onPress={() => router.navigate("/discover")}
+          />
+        </View>
+      </CenteredGroup>
     );
   }
   return (
@@ -53,28 +70,48 @@ function SavedFilms() {
   );
 }
 
-export default function WatchlistScreen() {
+// What Popcue is for, with films to start with.
+function Welcome() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
+  const { pages } = useFilmList("anticipated");
+  const films = pages?.[0] ?? [];
 
   return (
-    <TabScreen title={t("watchlist.title")} testID="watchlist-screen">
+    <View testID="watchlist-signed-out" className="gap-5">
+      {films.length > 0 && (
+        <View testID="welcome-films">
+          <SectionLink testID="open-coming-films" name="anticipated" />
+          <FilmRow films={films} posterWidth={164} />
+        </View>
+      )}
+      <Button
+        testID="watchlist-sign-in"
+        look="tonal"
+        label={t("signIn.action")}
+        onPress={() => router.push("/sign-in")}
+      />
+    </View>
+  );
+}
+
+export default function WatchlistScreen() {
+  const { t } = useTranslation();
+  const { data: session, isPending } = authClient.useSession();
+  const isSignedOut = !session && !isPending;
+
+  return (
+    <TabScreen
+      title={t(isSignedOut ? "welcome.title" : "watchlist.title")}
+      {...(isSignedOut && { intro: t("welcome.intro") })}
+      testID="watchlist-screen"
+    >
       {session && (
-        <View testID="watchlist" className="gap-4">
+        <View testID="watchlist" className="grow gap-4">
           <SavedFilms />
         </View>
       )}
-      {!session && !isPending && (
-        <View testID="watchlist-signed-out" className="w-full max-w-md gap-4">
-          <Text className="text-body text-muted">{t("watchlist.signedOut")}</Text>
-          <Button
-            testID="watchlist-sign-in"
-            label={t("signIn.action")}
-            onPress={() => router.push("/sign-in")}
-          />
-        </View>
-      )}
+      {isSignedOut && <Welcome />}
     </TabScreen>
   );
 }
