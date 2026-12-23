@@ -183,7 +183,7 @@ for (const look of [{ isLarge: true }, { hasSaveButton: true }, {}]) {
 }
 
 for (const { text, url, find } of [
-  { text: "headings", url: "/", find: (page: Page) => page.getByRole("heading") },
+  { text: "headings", url: "/", find: (page: Page) => page.getByRole("heading", { level: 1 }) },
   {
     text: "numbers",
     url: filmCardsPage([lantern]),
