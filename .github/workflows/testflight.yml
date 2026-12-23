@@ -3,6 +3,9 @@ name: TestFlight
 on:
   release:
     types: [published]
+  # Repeats a failed build after a fix to this workflow or to the build settings. Running the failed
+  # job again would use the files of the release.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,3 +43,6 @@ jobs:
           # EAS CLI would switch off every capability at Apple that the app does not use yet, and
           # that makes the provisioning profile invalid.
           EXPO_NO_CAPABILITY_SYNC: 1
+          # Expo accepts only commit ids with 40 characters, and this repository has longer ones.
+          # Without Git, EAS CLI sends none.
+          EAS_NO_VCS: 1
