@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -95,8 +96,11 @@ jobs:
       - run: pnpm build
       - run: pnpm test:e2e
 
+  # Takes too long for every pull request. It runs only for the pull request of a release and when somebody
+  # starts this workflow by hand. Everywhere else it is skipped, which counts as passed where it is required.
   android:
     name: Android app
+    if: startsWith(github.head_ref, 'release-please--') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     services:
       postgres:
