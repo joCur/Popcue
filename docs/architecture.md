@@ -56,7 +56,7 @@ Rules:
 - A release date is a calendar day without a time. "Today" follows the user's time zone.
 - The release date in a country is the next regular theatrical one from today, or the latest where all have passed. Limited theatrical dates count, by the same rule, only where there is no regular one. Premieres and digital, disc and TV releases never count.
 - A saved film is out from the day after its start. It stays out when it returns to cinemas later, until the user removes it. Someone who saves it when its return is already known waits for that date instead. After a change of country, every film counts as if it had just been saved.
-- A film without a text in the user's language shows the English one. The same goes for its trailer, and a film without either has none.
+- A film without a text in the user's language shows the English one. The same goes for its trailer, and a film without either has none. Whoever has turned on English trailers gets the English one first.
 - No country is hard-coded.
 - The release dates of other countries never stand in for a missing one. A search and the trending films show the year of the first release anywhere instead.
 
@@ -202,7 +202,9 @@ A screen that has nothing to show yet uses `Loading`. After half a second, which
 
 ## Internationalisation
 
-i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Every user-facing string is a translation key in `apps/mobile/src/locales`, or in `apps/api/src/locales` for what the server writes, the texts of notifications and the privacy policy. `pnpm check:i18n` fails when a key is missing in any language.
+i18next with German and English. The app follows the language of the device: German if that is German, English otherwise. Whoever uses it in another language than English can turn on English trailers in the settings. The device keeps this choice, because the page of a film works without an account, and only the request for a single film names it.
+
+Every user-facing string is a translation key in `apps/mobile/src/locales`, or in `apps/api/src/locales` for what the server writes, the texts of notifications and the privacy policy. `pnpm check:i18n` fails when a key is missing in any language.
 
 ## Testing
 

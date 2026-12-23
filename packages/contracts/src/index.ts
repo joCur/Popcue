@@ -17,6 +17,7 @@ export {
   type FilmResponse,
   type FilmSearchResponse,
   type FoundFilm,
+  filmDetailsRequestSchema,
   filmErrorSchema,
   filmListResponseSchema,
   filmRequestSchema,

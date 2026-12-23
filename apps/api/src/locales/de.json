@@ -27,7 +27,7 @@
       },
       "device": {
         "title": "Auf deinem Gerät",
-        "text": "Die App speichert deine Anmeldung und das gewählte Land auf deinem Gerät. Im Browser sind das Cookies, die nur der Anmeldung dienen, und ein Eintrag im Speicher des Browsers."
+        "text": "Die App speichert deine Anmeldung, das gewählte Land und ob du Trailer auf Englisch sehen möchtest auf deinem Gerät. Im Browser sind das Cookies, die nur der Anmeldung dienen, und Einträge im Speicher des Browsers."
       },
       "notifications": {
         "title": "Mitteilungen",
