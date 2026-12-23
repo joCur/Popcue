@@ -52,6 +52,8 @@ export function DevelopmentSignIn({
         onChangeText={setPassword}
         secureTextEntry
         autoComplete="current-password"
+        // Otherwise iOS sees a sign-in and starts to save the password, which interrupts the automated tests.
+        textContentType="oneTimeCode"
         onSubmitEditing={submit}
       />
       <Button
