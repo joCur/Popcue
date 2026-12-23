@@ -2,6 +2,7 @@ import {
   type FilmError,
   type FilmResponse,
   type FilmSearchResponse,
+  type FoundFilm,
   filmRequestSchema,
   filmSearchRequestSchema,
 } from "@popcue/contracts";
@@ -36,36 +37,52 @@ export const reportFilmSourceError: ErrorHandler = (error, c) => {
   throw error;
 };
 
+interface Place {
+  // Undefined while the app does not know it.
+  country?: string | undefined;
+  timeZone: string;
+}
+
 // Returns the release date that counts for a person, or null while their country is not known.
 export function releaseDateFor(
-  { country, timeZone }: { country?: string | undefined; timeZone: string },
+  { country, timeZone }: Place,
   { releases }: Pick<Film, "releases">,
   now: Date,
 ): string | null {
   return country ? findReleaseDate(releases[country] ?? [], calendarDay(now, timeZone)) : null;
 }
 
+// Reads the films of a list from TMDB for a person. The dates in the list itself are unreliable, so each
+// film is read by itself.
+export async function readListedFilms(
+  films: FilmSource,
+  ids: number[],
+  { language, ...place }: Place & { language: string },
+  now: Date,
+): Promise<FoundFilm[]> {
+  const found = await Promise.all(ids.map((id) => films.fetchFilm(id)));
+  return (
+    found
+      // A list can still contain a film for a while after TMDB has removed it.
+      .filter((film) => film !== undefined)
+      .map((film) => ({
+        id: film.id,
+        title: filmText(film, language).title,
+        releaseDate: releaseDateFor(place, film, now),
+        year: film.year,
+        poster: film.poster && { url: film.poster.url, color: film.poster.color },
+      }))
+  );
+}
+
 export function createFilmRoutes(films: FilmSource, now: () => Date) {
   return new Hono()
     .onError(reportFilmSourceError)
     .get("/", searchQuery, async (c) => {
-      const { query, language, ...place } = c.req.valid("query");
-      const ids = await films.searchFilms(query, language);
-      // The dates in TMDB's search results are unreliable, so each film is read by itself.
-      const found = await Promise.all(ids.map((id) => films.fetchFilm(id)));
+      const { query, ...person } = c.req.valid("query");
+      const ids = await films.searchFilms(query, person.language);
       return c.json(
-        {
-          films: found
-            // A search can still find a film for a while after TMDB has removed it.
-            .filter((film) => film !== undefined)
-            .map((film) => ({
-              id: film.id,
-              title: filmText(film, language).title,
-              releaseDate: releaseDateFor(place, film, now()),
-              year: film.year,
-              poster: film.poster && { url: film.poster.url, color: film.poster.color },
-            })),
-        } satisfies FilmSearchResponse,
+        { films: await readListedFilms(films, ids, person, now()) } satisfies FilmSearchResponse,
         200,
       );
     })

@@ -3,11 +3,12 @@ import type { FilmSource } from "./film-source.ts";
 const maxAgeMs = 60 * 60 * 1000;
 const maxFilms = 500;
 const maxSearches = 500;
+const maxFilmPages = 1000;
 const maxCountryLists = 20;
 
 // Keeps the request instead of its result, so that people who ask for the same at the same moment
 // share one.
-function cacheRequests<Parameters extends (string | number)[], Result>(
+function cacheRequests<Parameters extends unknown[], Result>(
   request: (...parameters: Parameters) => Promise<Result>,
   { maxEntries, now }: { maxEntries: number; now: () => Date },
 ): (...parameters: Parameters) => Promise<Result> {
@@ -39,7 +40,7 @@ function cacheRequests<Parameters extends (string | number)[], Result>(
   };
 }
 
-// The films, searches and countries are the same for everyone, and so is the cache.
+// The films, lists, searches and countries are the same for everyone, and so is the cache.
 export function withFilmCache(source: FilmSource, now: () => Date): FilmSource {
   return {
     fetchFilm: cacheRequests((id) => source.fetchFilm(id), { maxEntries: maxFilms, now }),
@@ -47,6 +48,15 @@ export function withFilmCache(source: FilmSource, now: () => Date): FilmSource {
       maxEntries: maxSearches,
       now,
     }),
+    listCinemaStarts: cacheRequests((starts, page) => source.listCinemaStarts(starts, page), {
+      maxEntries: maxFilmPages,
+      now,
+    }),
+    listTrendingFilms: cacheRequests((page) => source.listTrendingFilms(page), {
+      maxEntries: maxFilmPages,
+      now,
+    }),
+    fetchGenres: cacheRequests(() => source.fetchGenres(), { maxEntries: 1, now }),
     fetchCountries: cacheRequests((language) => source.fetchCountries(language), {
       maxEntries: maxCountryLists,
       now,

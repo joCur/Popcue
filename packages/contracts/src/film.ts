@@ -80,6 +80,52 @@ export const filmSearchResponseSchema = z.object({ films: z.array(foundFilmSchem
 
 export type FilmSearchResponse = z.infer<typeof filmSearchResponseSchema>;
 
+const filmsInCountryRequestSchema = filmRequestSchema.extend({ country: countryCodeSchema });
+
+// The lists of films to browse all have the same answer. To go on, the app sends the `next` of one
+// answer as the `cursor` of the following request.
+const pageCursorSchema = z
+  .string()
+  .regex(/^[1-9]\d{0,2}$/)
+  .optional();
+
+export const trendingFilmsRequestSchema = filmRequestSchema.extend({ cursor: pageCursorSchema });
+
+export const recentFilmsRequestSchema = filmsInCountryRequestSchema.extend({
+  cursor: pageCursorSchema,
+});
+
+export const anticipatedFilmsRequestSchema = filmsInCountryRequestSchema.extend({
+  cursor: pageCursorSchema,
+  // TMDB's number. Left out for films of all genres.
+  genre: z
+    .string()
+    .regex(/^[1-9]\d{0,8}$/)
+    .optional(),
+});
+
+export const upcomingFilmsRequestSchema = filmsInCountryRequestSchema.extend({
+  // The day after which the films start.
+  cursor: z.iso.date().optional(),
+});
+
+// Upcoming films come in the order of their release dates. In every other list and on the same day,
+// the most popular one comes first. The order can change between two requests, so a film can be in both
+// answers.
+export const filmListResponseSchema = z.object({
+  films: z.array(foundFilmSchema),
+  // Null at the end of the list.
+  next: z.string().nullable(),
+});
+
+export type FilmListResponse = z.infer<typeof filmListResponseSchema>;
+
+export const genresRequestSchema = filmsInCountryRequestSchema;
+
+export const genresResponseSchema = z.object({ genres: z.array(genreSchema) });
+
+export type GenresResponse = z.infer<typeof genresResponseSchema>;
+
 export const filmErrorSchema = z.object({
   error: z.enum(["invalid_request", "film_not_found", "film_source_failed"]),
 });
