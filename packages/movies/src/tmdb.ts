@@ -1,6 +1,6 @@
-import { countryCodeSchema, type Poster, type ReleaseType } from "@popcue/contracts";
+import { appLanguages, countryCodeSchema, type ReleaseType } from "@popcue/contracts";
 import { z } from "zod";
-import { type Film, type FilmSource, FilmSourceError } from "./film-source.ts";
+import { type Film, type FilmPoster, type FilmSource, FilmSourceError } from "./film-source.ts";
 import { findMainColor } from "./poster-color.ts";
 
 const apiUrl = "https://api.themoviedb.org";
@@ -8,6 +8,8 @@ const pictureUrl = "https://image.tmdb.org/t/p";
 
 // Large enough for the poster in a list on a sharp screen.
 const shownWidth = "w342";
+// Large enough for the poster on the page of a film.
+const largeWidth = "w780";
 // The smallest TMDB offers. The colour does not need more.
 const readWidth = "w92";
 
@@ -31,6 +33,10 @@ const filmSchema = z.object({
   original_language: z.string().min(1),
   overview: z.string(),
   poster_path: z.string().startsWith("/").nullable(),
+  // In minutes, and 0 while it is not known.
+  runtime: z.number().int().nonnegative().nullable(),
+  // Named in the requested language.
+  genres: z.array(z.object({ id: z.number().int(), name: z.string().min(1) })),
   // The first one in any country, and empty while none is known.
   release_date: z.union([z.iso.date(), z.literal("")]),
   release_dates: z.object({
@@ -49,6 +55,21 @@ const filmSchema = z.object({
         iso_639_1: z.string(),
         iso_3166_1: z.string(),
         data: z.object({ title: z.string(), overview: z.string() }),
+      }),
+    ),
+  }),
+  videos: z.object({
+    results: z.array(
+      z.object({
+        iso_639_1: z.string(),
+        // The id on the site.
+        key: z.string().min(1),
+        site: z.string(),
+        // Trailer, Teaser, Clip and others.
+        type: z.string(),
+        // Whether the studio or the distributor published it.
+        official: z.boolean(),
+        published_at: z.iso.datetime(),
       }),
     ),
   }),
@@ -112,6 +133,19 @@ function toReleases(film: TmdbFilm): Film["releases"] {
   );
 }
 
+function toTrailers(film: TmdbFilm): Film["trailers"] {
+  // Studios publish several trailers on the way to the release, and the last one shows most. It wins
+  // by coming last.
+  const trailers = film.videos.results
+    .filter(({ site, type }) => site === "YouTube" && type === "Trailer")
+    .toSorted(
+      (a, b) =>
+        Number(a.official) - Number(b.official) ||
+        Date.parse(a.published_at) - Date.parse(b.published_at),
+    );
+  return Object.fromEntries(trailers.map(({ iso_639_1: language, key }) => [language, key]));
+}
+
 export function createTmdbSource({
   token,
   fetch,
@@ -145,14 +179,17 @@ export function createTmdbSource({
     return color;
   }
 
-  async function toPoster(path: string, signal: AbortSignal): Promise<Poster> {
-    const url = `${pictureUrl}/${shownWidth}${path}`;
+  async function toPoster(path: string, signal: AbortSignal): Promise<FilmPoster> {
+    const urls = {
+      url: `${pictureUrl}/${shownWidth}${path}`,
+      largeUrl: `${pictureUrl}/${largeWidth}${path}`,
+    };
     try {
-      return { url, color: await readPosterColor(path, signal) };
+      return { ...urls, color: await readPosterColor(path, signal) };
     } catch (error) {
       // The film is worth showing without the colour, and the app has neutral ones for it.
       console.error(`Reading the colour of the poster ${path} failed`, error);
-      return { url, color: null };
+      return { ...urls, color: null };
     }
   }
 
@@ -210,7 +247,12 @@ export function createTmdbSource({
       const signal = AbortSignal.timeout(timeoutMs);
       const film = await read(
         `/3/movie/${id}`,
-        { language: "en-US", append_to_response: "release_dates,translations" },
+        {
+          language: "en-US",
+          append_to_response: "release_dates,translations,videos",
+          // TMDB leaves out videos in other languages unless they are asked for.
+          include_video_language: appLanguages.join(","),
+        },
         filmSchema,
         signal,
       );
@@ -220,6 +262,9 @@ export function createTmdbSource({
           texts: toTexts(film),
           releases: toReleases(film),
           year: film.release_date ? Number(film.release_date.slice(0, "YYYY".length)) : null,
+          runtime: film.runtime || null,
+          genres: film.genres,
+          trailers: toTrailers(film),
           poster: film.poster_path === null ? null : await toPoster(film.poster_path, signal),
         }
       );

@@ -59,7 +59,11 @@ function surfaceColor(band: Locator): Promise<string> {
 // Texts of a band that reach beyond its edges or into its poster.
 function findCutTexts(band: Locator): Promise<string[]> {
   return band.evaluate((element) => {
-    const visible = (element.parentElement ?? element).getBoundingClientRect();
+    let clipping = element;
+    while (clipping.parentElement && getComputedStyle(clipping).overflow !== "hidden") {
+      clipping = clipping.parentElement;
+    }
+    const visible = clipping.getBoundingClientRect();
     const poster = element.querySelector("[data-testid$=-poster]")?.getBoundingClientRect();
     const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const cut: string[] = [];

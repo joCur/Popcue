@@ -1,9 +1,8 @@
 import { type FoundFilm, filmSearchResponseSchema } from "@popcue/contracts";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { api, readJson, requestTimeoutMs } from "./api.ts";
-import { useCountry } from "./country.ts";
+import { type FilmRequest, useFilmRequest } from "./film.ts";
 
 const typingPauseMs = 300;
 
@@ -17,12 +16,8 @@ export function useTypedText(text: string): string {
   return typedText;
 }
 
-interface Search {
+interface Search extends FilmRequest {
   query: string;
-  language: string;
-  // Null where neither the user nor the device names one, and undefined until it is loaded.
-  country: string | null | undefined;
-  timeZone: string;
 }
 
 async function searchFilms({ country, ...search }: Search): Promise<FoundFilm[]> {
@@ -34,14 +29,7 @@ async function searchFilms({ country, ...search }: Search): Promise<FoundFilm[]>
 }
 
 export function useFilmSearch(query: string) {
-  const { i18n } = useTranslation();
-  const { data: applied } = useCountry();
-  const search: Search = {
-    query,
-    language: i18n.language,
-    country: applied?.code,
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  };
+  const search: Search = { query, ...useFilmRequest() };
 
   return useQuery({
     queryKey: ["film-search", search],

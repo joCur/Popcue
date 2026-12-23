@@ -5,7 +5,7 @@ import { FilmBand } from "../../src/components/film-band.tsx";
 import { useAppFonts } from "../../src/fonts.ts";
 import { initI18n } from "../../src/i18n.ts";
 
-type Film = Omit<ComponentProps<typeof FilmBand>, "isOpen" | "onPress">;
+type Film = Omit<ComponentProps<typeof FilmBand>, "isOpen" | "href" | "onPress">;
 
 initI18n();
 
@@ -24,6 +24,7 @@ export default function FilmBandsPage() {
           key={film.testID}
           {...film}
           isOpen={film.testID === openBand}
+          href="/"
           onPress={() => setOpenBand(film.testID === openBand ? null : film.testID)}
         />
       ))}

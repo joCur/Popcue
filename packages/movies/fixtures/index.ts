@@ -39,6 +39,19 @@ function searchFilms(query: string) {
   return { page: 1, results, total_pages: 1, total_results: results.length };
 }
 
+type TmdbFilm = (typeof tmdbFilms)[keyof typeof tmdbFilms];
+
+// Leaves out the videos in other languages than the requested ones, as TMDB does.
+function withRequestedVideos(film: TmdbFilm, parameters: URLSearchParams) {
+  const languages = (
+    parameters.get("include_video_language") ??
+    parameters.get("language") ??
+    "en"
+  ).split(/[,-]/);
+  const results = film.videos.results.filter(({ iso_639_1 }) => languages.includes(iso_639_1));
+  return { ...film, videos: { results } };
+}
+
 // Answers like TMDB for the films above, their posters and the countries, and records what it was asked.
 export function createTmdbStandIn() {
   const requests: URL[] = [];
@@ -62,7 +75,7 @@ export function createTmdbStandIn() {
     }
     const film = Object.values(tmdbFilms).find(({ id }) => url.pathname === `/3/movie/${id}`);
     return film
-      ? Response.json(film)
+      ? Response.json(withRequestedVideos(film, url.searchParams))
       : Response.json({ success: false, status_code: 34 }, { status: 404 });
   };
 
