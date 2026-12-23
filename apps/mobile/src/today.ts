@@ -29,3 +29,17 @@ export function useToday(): number {
 export function daysUntil(day: string, today: number): number {
   return (Date.parse(day) - today) / dayMs;
 }
+
+// Returns the day a reminder comes that is due some days before the release of a film, or null when
+// none is ahead.
+export function findReminderDay(
+  releaseDate: string | null,
+  leadTimeDays: number,
+  today: number,
+): string | null {
+  if (!releaseDate) {
+    return null;
+  }
+  const day = Date.parse(releaseDate) - leadTimeDays * dayMs;
+  return day > today ? new Date(day).toISOString().slice(0, 10) : null;
+}

@@ -1,15 +1,17 @@
-import type { ReactNode } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import type { ReactNode, Ref } from "react";
+import { Platform, ScrollView, type ScrollViewInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConnectionNotice } from "./connection-notice.tsx";
 
 export function Screen({
   testID,
   heading,
+  scrollRef,
   children,
 }: {
   testID: string;
   heading?: ReactNode;
+  scrollRef?: Ref<ScrollViewInstance>;
   children: ReactNode;
 }) {
   const { left, right, bottom } = useSafeAreaInsets();
@@ -21,6 +23,7 @@ export function Screen({
       style={{ paddingLeft: left, paddingRight: right }}
     >
       <ScrollView
+        {...(scrollRef && { ref: scrollRef })}
         contentContainerClassName="gap-4 px-5 pt-6"
         contentContainerStyle={{ paddingBottom: bottom + 24 }}
         keyboardShouldPersistTaps="handled"

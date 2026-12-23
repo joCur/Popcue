@@ -7,6 +7,7 @@ import { Button } from "../../components/button.tsx";
 import { ConnectionNotice } from "../../components/connection-notice.tsx";
 import { CountryNotice } from "../../components/country-notice.tsx";
 import { FilmHero } from "../../components/film-hero.tsx";
+import { FilmReminder } from "../../components/film-reminder.tsx";
 import { useFilm, useFilmRequest } from "../../film.ts";
 
 function FilmDetails({ film: { runtime, genres, description } }: { film: FilmResponse }) {
@@ -57,6 +58,7 @@ export default function FilmScreen() {
         {film && (
           <>
             <FilmHero film={film} hasCountry={country !== null} />
+            <FilmReminder id={film.id} />
             <FilmDetails film={film} />
           </>
         )}

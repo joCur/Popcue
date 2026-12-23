@@ -3,6 +3,7 @@ import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AppState, StatusBar, useColorScheme } from "react-native";
+import { NotificationRequest } from "../components/notification-request.tsx";
 import { WatchlistNotice } from "../components/watchlist-notice.tsx";
 import { useAppFonts } from "../fonts.ts";
 import { initI18n, useDeviceLanguage } from "../i18n.ts";
@@ -76,6 +77,7 @@ export default function RootLayout() {
           <Stack.Screen name="sign-in" options={{ title: t("signIn.action") }} />
         </Stack>
         <WatchlistNotice />
+        <NotificationRequest />
       </ThemeProvider>
     </QueryClientProvider>
   );

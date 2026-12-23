@@ -56,11 +56,11 @@ async function signIn(server = createServer(), userId?: string) {
   });
   const send = async (method: string, path: string, app = server) =>
     app.request(`/api/watchlist${path}`, { method, headers: { cookie } });
-  const chooseCountry = async (country: string) =>
-    server.request("/api/settings", {
+  const patch = async (path: string, body: object) =>
+    server.request(path, {
       method: "PATCH",
       headers: { cookie, "content-type": "application/json" },
-      body: JSON.stringify({ country }),
+      body: JSON.stringify(body),
     });
 
   return {
@@ -68,7 +68,9 @@ async function signIn(server = createServer(), userId?: string) {
     save: (film: { id: number }) => send("PUT", `/${film.id}`),
     remove: (film: { id: number }) => send("DELETE", `/${film.id}`),
     restore: (film: { id: number }) => send("POST", `/${film.id}/restore`),
-    chooseCountry,
+    chooseCountry: (country: string) => patch("/api/settings", { country }),
+    setLeadTime: (film: { id: number }, leadTimeDays: number | null) =>
+      patch(`/api/watchlist/${film.id}`, { leadTimeDays }),
     readWatchlist: async ({
       language = "en",
       country = "DE",
@@ -130,6 +132,7 @@ describe("the watchlist", () => {
         title: withoutPoster.title,
         releaseDate: null,
         isOut: false,
+        leadTimeDays: null,
         poster: null,
       },
     ]);
@@ -194,6 +197,7 @@ describe("the watchlist", () => {
   it.each([
     { method: "GET", path: "?language=en&timeZone=UTC" },
     { method: "PUT", path: `/${english.id}` },
+    { method: "PATCH", path: `/${english.id}` },
     { method: "DELETE", path: `/${english.id}` },
     { method: "POST", path: `/${english.id}/restore` },
   ])("is out of reach without a session for $method $path", async ({ method, path }) => {
@@ -407,5 +411,82 @@ describe("removing a film", () => {
     expect(await readError(response)).toBe("nothing_to_restore");
     expect((await ada.restore(french)).status).toBe(204);
     expect(await readIds(ada)).toEqual([french.id]);
+  });
+});
+
+describe("the lead time of a film", () => {
+  const readLeadTimes = async (user: User) =>
+    Object.fromEntries(
+      (await user.readWatchlist()).map(({ id, leadTimeDays }) => [id, leadTimeDays]),
+    );
+
+  it("applies to that film of that user alone, until it is given up", async () => {
+    const server = createServer();
+    const [ada, grace] = [await signIn(server), await signIn(server)];
+    for (const user of [ada, grace]) {
+      await user.save(english);
+      await user.save(french);
+    }
+
+    expect((await ada.setLeadTime(english, 56)).status).toBe(204);
+    expect(await readLeadTimes(ada)).toEqual({ [english.id]: 56, [french.id]: null });
+    expect(await readLeadTimes(grace)).toEqual({ [english.id]: null, [french.id]: null });
+
+    expect((await ada.setLeadTime(english, null)).status).toBe(204);
+    expect(await readLeadTimes(ada)).toEqual({ [english.id]: null, [french.id]: null });
+  });
+
+  it("stays when the film is saved twice, and comes back when its removal is undone", async () => {
+    const ada = await signIn();
+    await ada.save(english);
+    await ada.setLeadTime(english, 7);
+
+    await ada.save(english);
+    expect(await readLeadTimes(ada)).toEqual({ [english.id]: 7 });
+
+    await ada.remove(english);
+    await ada.restore(english);
+    expect(await readLeadTimes(ada)).toEqual({ [english.id]: 7 });
+  });
+
+  it("is forgotten once a removed film is saved again", async () => {
+    const ada = await signIn();
+    await ada.save(english);
+    await ada.setLeadTime(english, 7);
+
+    await ada.remove(english);
+    await ada.save(english);
+
+    expect(await readLeadTimes(ada)).toEqual({ [english.id]: null });
+  });
+
+  it("cannot be set for a film that is not on the user's watchlist", async () => {
+    const server = createServer();
+    const [ada, grace] = [await signIn(server), await signIn(server)];
+    await grace.save(english);
+    await ada.save(french);
+    await ada.remove(french);
+
+    for (const film of [english, french]) {
+      const response = await ada.setLeadTime(film, 14);
+      expect(response.status).toBe(404);
+      expect(await readError(response)).toBe("film_not_saved");
+    }
+    await ada.restore(french);
+
+    expect(await readLeadTimes(ada)).toEqual({ [french.id]: null });
+    expect(await readLeadTimes(grace)).toEqual({ [english.id]: null });
+  });
+
+  it("stays as it was when the one to set is none of the choices", async () => {
+    const ada = await signIn();
+    await ada.save(english);
+    await ada.setLeadTime(english, 14);
+
+    const response = await ada.setLeadTime(english, 10);
+
+    expect(response.status).toBe(400);
+    expect(await readError(response)).toBe("invalid_request");
+    expect(await readLeadTimes(ada)).toEqual({ [english.id]: 14 });
   });
 });

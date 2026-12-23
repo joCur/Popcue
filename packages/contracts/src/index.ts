@@ -34,6 +34,7 @@ export {
   upcomingFilmsRequestSchema,
 } from "./film.ts";
 export { type HealthResponse, healthResponseSchema } from "./health.ts";
+export { initialLeadTime, type LeadTime, leadTimes } from "./lead-time.ts";
 export { type Poster, posterSchema } from "./poster.ts";
 export {
   type SettingsError,
@@ -49,4 +50,5 @@ export {
   type WatchlistResponse,
   watchlistErrorSchema,
   watchlistResponseSchema,
+  watchlistUpdateSchema,
 } from "./watchlist.ts";

@@ -20,13 +20,15 @@ async function signIn(now?: () => Date) {
   const userId = await createUser(database.db);
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
   const cookie = await createSession(database.db, { userId, expiresAt });
+  const readSettings = async () => {
+    const response = await app.request("/api/settings", { headers: { cookie } });
+    expect(response.status).toBe(200);
+    return settingsResponseSchema.parse(await response.json());
+  };
   return {
     userId,
-    readCountry: async () => {
-      const response = await app.request("/api/settings", { headers: { cookie } });
-      expect(response.status).toBe(200);
-      return settingsResponseSchema.parse(await response.json()).country;
-    },
+    readSettings,
+    readCountry: async () => (await readSettings()).country,
     save: async (body: object) =>
       app.request("/api/settings", {
         method: "PATCH",
@@ -83,7 +85,7 @@ describe("the country of a user", () => {
         .select({ countryChangedAt: settings.countryChangedAt })
         .from(settings)
         .where(eq(settings.userId, user.userId));
-      return row?.countryChangedAt.toISOString();
+      return row?.countryChangedAt?.toISOString();
     };
     await user.save({ country: "AT" });
 
@@ -94,5 +96,38 @@ describe("the country of a user", () => {
     now = new Date("2027-01-12T12:00:00Z");
     await user.save({ country: "DE" });
     expect(await readChange()).toBe("2027-01-12T12:00:00.000Z");
+  });
+});
+
+describe("the default lead time of a user", () => {
+  it("is four weeks until another one is saved", async () => {
+    const [ada, grace] = [await signIn(), await signIn()];
+    expect((await ada.readSettings()).leadTimeDays).toBe(28);
+
+    expect((await ada.save({ leadTimeDays: 14 })).status).toBe(200);
+
+    expect((await ada.readSettings()).leadTimeDays).toBe(14);
+    expect((await grace.readSettings()).leadTimeDays).toBe(28);
+  });
+
+  it("and the country are saved without changing each other, in any order", async () => {
+    const [ada, grace] = [await signIn(), await signIn()];
+
+    await ada.save({ leadTimeDays: 56 });
+    expect(await ada.readSettings()).toEqual({ country: null, leadTimeDays: 56 });
+    await ada.save({ country: "AT" });
+    await grace.save({ country: "AT" });
+    await grace.save({ leadTimeDays: 56 });
+
+    expect(await ada.readSettings()).toEqual({ country: "AT", leadTimeDays: 56 });
+    expect(await grace.readSettings()).toEqual({ country: "AT", leadTimeDays: 56 });
+  });
+
+  it("stays as it was when the one to save is none of the choices", async () => {
+    const user = await signIn();
+    await user.save({ leadTimeDays: 14 });
+
+    expect((await user.save({ leadTimeDays: 10 })).status).toBe(400);
+    expect((await user.readSettings()).leadTimeDays).toBe(14);
   });
 });

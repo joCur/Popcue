@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Text, View } from "react-native";
 import { authClient } from "../../auth.ts";
 import { Button } from "../../components/button.tsx";
+import { NotificationNotice } from "../../components/notification-notice.tsx";
 import { TabScreen } from "../../components/tab-screen.tsx";
 import { WatchlistFilms } from "../../components/watchlist-films.tsx";
 import { appVersion } from "../../version.ts";
@@ -45,7 +46,12 @@ function SavedFilms() {
       </View>
     );
   }
-  return <WatchlistFilms films={films} />;
+  return (
+    <>
+      <NotificationNotice />
+      <WatchlistFilms films={films} />
+    </>
+  );
 }
 
 export default function WatchlistScreen() {
