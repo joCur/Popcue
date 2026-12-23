@@ -32,7 +32,7 @@ Expo Go cannot receive push notifications, so the app runs as a development buil
 
 - iOS Simulator, on a Mac with Xcode: `pnpm --filter @popcue/mobile exec expo run:ios`
 - Android emulator, with Android Studio: `pnpm --filter @popcue/mobile exec expo run:android`
-- iPhone, with an Expo account and a membership in the Apple Developer Program: run `npx eas-cli device:create` and then `npx eas-cli build --profile development --platform ios` in `apps/mobile`, and open the link on the phone.
+- iPhone, with an Expo account that has access to the project named in `app.json` and a membership in the Apple Developer Program: run `npx eas-cli device:create` and then `npx eas-cli build --profile development --platform ios` in `apps/mobile`, and open the link on the phone.
 
 Then start `pnpm dev:mobile` and open the app. A phone does not reach `localhost`, so set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` and `PUBLIC_URL` in `.env` to the address of your computer in the local network.
 
