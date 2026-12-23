@@ -197,6 +197,7 @@ jobs:
             maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue e2e/maestro/search-film.yaml
             maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/choose-country.yaml
             maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/save-film.yaml
+            maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/pull-to-refresh.yaml
             maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/sign-in.yaml
             maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/delete-account.yaml
             adb shell cmd uimode night yes
@@ -289,7 +290,7 @@ jobs:
           maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue e2e/maestro/switch-tabs.yaml
           nohup node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts > maestro-output/server.log 2>&1 &
           curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
-          for flow in search-film choose-country save-film sign-in delete-account; do
+          for flow in search-film choose-country save-film pull-to-refresh sign-in delete-account; do
             # If the app still runs when a flow clears its data, the driver can learn too late that it was stopped.
             # It then fails while it tries to stop it again.
             xcrun simctl terminate "$SIMULATOR" it.lets-watch.popcue

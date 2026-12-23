@@ -190,6 +190,8 @@ Where nothing else is on the screen, `PopcornScene` shows the bucket with free s
 
 On the day a saved film starts, `ReleaseDay` lets the bucket rise at the lower end of the watchlist and erupt once, and the usher clears up afterwards. The device remembers the films it has celebrated, so that this happens once for each. On the page of such a film it happens every time the page opens. It is the only popcorn that covers something, so it never catches a tap, and whoever has reduced motion switched on does not see it.
 
+Pulling the watchlist or Discover down loads everything on the screen again. iOS keeps a space open above the content meanwhile, and there the bucket throws popcorn instead of the indicator of the system. Android moves an indicator over the content and leaves no space, so it keeps its own, and so does iOS for whoever has reduced motion switched on. Browsers have no such gesture for a page.
+
 A screen that has nothing to show yet uses `Loading`. After half a second, which most answers do not need, the bucket appears and throws faster and faster, so that a heap grows during a long wait. When the heap is full, the usher sweeps it away and a new one grows. Screen readers only hear that something is loading. Where a part of a screen is missing, or something failed and is tried again, there is a small indicator instead.
 
 **Shapes and distances.** Screens keep 20 points free at their sides, and cards have 8 between them. Buttons and fields are pills with a height of at least 52. The most important button of a screen has the accent, the others have a tint of what is below them. Notices and groups have the corners of a card.
