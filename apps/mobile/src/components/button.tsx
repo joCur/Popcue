@@ -3,6 +3,7 @@ import { Pressable, Text } from "react-native";
 const looks = {
   filled: { surface: "bg-foreground", label: "text-background" },
   outlined: { surface: "border-2 border-foreground", label: "text-foreground" },
+  plain: { surface: "", label: "text-muted underline" },
 };
 
 export function Button({

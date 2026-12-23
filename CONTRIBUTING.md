@@ -15,7 +15,7 @@ cp apps/mobile/.env.example apps/mobile/.env
 docker run -d --name popcue-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:18-alpine
 ```
 
-In `.env`, set `BETTER_AUTH_SECRET`, `TMDB_API_KEY` and `DEVELOPMENT_SIGN_IN_PASSWORD`. The last one lets you sign in as `test@example.com` with that password, so you can work on the app without setting up Apple or Google.
+In `.env`, set `BETTER_AUTH_SECRET`, `TMDB_API_KEY` and `DEVELOPMENT_SIGN_IN_PASSWORD`. The last one lets you sign in as `test@example.com` with that password, so you can work on the app without setting up Apple or Google. If you delete this account in the app, it is back after the next start of the API.
 
 Run the API and the app in two terminals:
 
@@ -56,7 +56,7 @@ Both are tested by hand. The settings are described in `.env.example`.
 
 CI runs the same commands on every pull request. It also builds and starts the server image, drives the Android app in an emulator and checks the pull request title.
 
-Install the browser for the end-to-end tests once with `pnpm --filter @popcue/e2e exec playwright install chromium`. The flows for the phone app are in `e2e/maestro`; [Maestro](https://docs.maestro.dev) runs them against an installed app, for example with `maestro test e2e/maestro/switch-tabs.yaml`. `sign-in.yaml` and `choose-country.yaml` also need a server started like in the job "Android app" in `.github/workflows/ci.yml` and the password, as `-e PASSWORD=...`. `choose-country.yaml` needs a test user who has never signed in.
+Install the browser for the end-to-end tests once with `pnpm --filter @popcue/e2e exec playwright install chromium`. The flows for the phone app are in `e2e/maestro`; [Maestro](https://docs.maestro.dev) runs them against an installed app, for example with `maestro test e2e/maestro/switch-tabs.yaml`. `sign-in.yaml`, `choose-country.yaml` and `delete-account.yaml` also need a server started like in the job "Android app" in `.github/workflows/ci.yml` and the password, as `-e PASSWORD=...`. `choose-country.yaml` needs a test user who has never signed in, and `delete-account.yaml` deletes the test user until the server starts again.
 
 API tests run against a real PostgreSQL. They create databases of their own on the server that `DATABASE_URL` points to and drop them again:
 

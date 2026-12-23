@@ -1,18 +1,11 @@
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { createDatabase } from "@popcue/db";
-import { createSession, createUser } from "../../apps/api/test/session.ts";
+import { signInToNewAccount } from "../new-account.ts";
 import { databaseUrl } from "../playwright.config.ts";
 
 const { db, close } = createDatabase(databaseUrl);
 
 test.afterAll(() => close());
-
-async function signInToNewAccount(context: BrowserContext, baseURL: string | undefined) {
-  const userId = await createUser(db);
-  const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
-  const [name = "", value = ""] = (await createSession(db, { userId, expiresAt })).split("=");
-  await context.addCookies([{ name, value, url: baseURL ?? "" }]);
-}
 
 async function chooseCountry(page: Page, code: string) {
   await page.goto("/");
@@ -90,7 +83,7 @@ test("the country chosen while signed out stays, also in a new account, and leav
   await expectCountry(page, "JP");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
-  await signInToNewAccount(context, baseURL);
+  await signInToNewAccount(db, context, baseURL);
   await expectCountry(page, "JP");
 
   const otherDevice = await browser.newContext({
@@ -106,7 +99,7 @@ test("the country saved in an account applies on every device that signs in to i
   browser,
   baseURL,
 }) => {
-  await signInToNewAccount(context, baseURL);
+  await signInToNewAccount(db, context, baseURL);
   await chooseCountry(page, "FR");
 
   const otherDevice = await browser.newContext();

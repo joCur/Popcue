@@ -37,6 +37,15 @@
     "signOut": "Abmelden",
     "signOutFailed": "Das Abmelden hat nicht geklappt. Versuche es noch einmal."
   },
+  "deleteAccount": {
+    "action": "Konto löschen",
+    "question": "Konto wirklich löschen?",
+    "hint": "Dein Konto und alles, was darin gespeichert ist, wird sofort gelöscht. Das lässt sich nicht rückgängig machen.",
+    "confirm": "Endgültig löschen",
+    "cancel": "Abbrechen",
+    "failed": "Dein Konto konnte nicht gelöscht werden. Versuche es noch einmal.",
+    "deleted": "Dein Konto ist gelöscht."
+  },
   "country": {
     "title": "Land",
     "hint": "Danach richten sich alle Kinostarts. Die Sprache der App bleibt gleich.",
