@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, Pressable, Text, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConnectionNotice } from "../components/connection-notice.tsx";
+import { Loading } from "../components/loading.tsx";
 import { SearchField } from "../components/search-field.tsx";
 import { useChooseCountry, useCountries, useCountry } from "../country.ts";
 import { palettes } from "../theme.ts";
@@ -128,8 +129,10 @@ export default function CountryScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         />
-      ) : (
+      ) : failureCount > 0 ? (
         <ActivityIndicator />
+      ) : (
+        <Loading />
       )}
     </View>
   );

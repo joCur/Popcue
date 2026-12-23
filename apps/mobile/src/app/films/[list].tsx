@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConnectionNotice } from "../../components/connection-notice.tsx";
 import { CountryNotice } from "../../components/country-notice.tsx";
 import { FilmList } from "../../components/film-list.tsx";
+import { Loading } from "../../components/loading.tsx";
 import { Message } from "../../components/message.tsx";
 import { useFilmRequest } from "../../film.ts";
 import { type FilmListName, filmListNames, useFilmList } from "../../film-lists.ts";
@@ -26,7 +27,8 @@ function WholeList({ name, genre }: { name: FilmListName; genre?: string }) {
           action={{ testID: "retry-film-list", label: t("discover.retry"), onPress: retry }}
         />
       )}
-      {!isFailed && !isCountryMissing && (!pages || hasMore) && <ActivityIndicator />}
+      {!isFailed && !isCountryMissing && !pages && <Loading />}
+      {!isFailed && pages && hasMore && <ActivityIndicator />}
       {pages?.flat().length === 0 && !hasMore && (
         <Message
           testID="no-films"

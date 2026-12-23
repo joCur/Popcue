@@ -34,6 +34,7 @@
     "searchFailed": "The search didn't work.",
     "retry": "Try again"
   },
+  "loading": "Loading",
   "searchField": {
     "clear": "Clear the search"
   },

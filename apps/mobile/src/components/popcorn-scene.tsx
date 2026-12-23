@@ -7,17 +7,31 @@ import { bucketWidth, filledHeight, PopcornBucket, PopcornPieces } from "./popco
 const handful = 5;
 // More of them would slow down an old phone.
 const maxPieces = 50;
+// How long everybody can look at the full heap before it falls.
+const fullMs = 1_800;
+// Between two pieces that appear without flying.
+const calmMs = 1_300;
 // Space below the bucket, in its heights, for pieces that lie in front of it.
 const foreground = 0.2;
 
-// What the bucket does by itself: how many pieces it throws, and how long it waits before each of them
-// except the first.
-const firstThrowMs = 900;
+// What the bucket does by itself: how many pieces it throws, how long it waits before the first and
+// before each of the others, and how many of them it throws to the right.
 const rhythms = {
   // Shows that there is something to play with.
-  once: { pieces: 1, waitMs: () => 0 },
+  once: { pieces: 1, startMs: 900, waitMs: () => 0, toTheRight: 0.5 },
   // For a screen where people read.
-  seldom: { pieces: 6, waitMs: () => between(5_000, 9_000) },
+  seldom: { pieces: 6, startMs: 900, waitMs: () => between(5_000, 9_000), toTheRight: 0.5 },
+  // Never ends and gets faster and faster, like popcorn in a pan. Two pieces in quick succession now
+  // and then make it look less like a machine.
+  steady: {
+    pieces: Number.POSITIVE_INFINITY,
+    startMs: 300,
+    waitMs: (thrown: number) =>
+      Math.random() < 0.25
+        ? between(120, 200)
+        : Math.max(between(450, 1_250) * 0.93 ** thrown, 120),
+    toTheRight: 0.92,
+  },
 };
 
 function between(from: number, to: number): number {
@@ -45,12 +59,12 @@ export function PopcornScene({
   const height = bucketHeight * filledHeight;
 
   const throwNext = useCallback(
-    (onEnd?: () => void) => {
+    (toTheRight: number, onEnd?: () => void) => {
       if (isEmptying.current) {
         return;
       }
       const reach = width / 2 / bucketHeight;
-      const side = Math.random() < 0.5 ? 1 : -1;
+      const side = Math.random() < toTheRight ? 1 : -1;
       throwPiece(
         { target: side * 1.15, spread: 0.25, left: -reach, right: reach, depth: 0.7 },
         (hasThrown) => {
@@ -87,16 +101,18 @@ export function PopcornScene({
     const goOn = () => {
       left--;
       if (left > 0 && !isFull.current) {
-        later(between(50, 120), () => throwNext(goOn));
+        later(between(50, 120), () => throwNext(0.5, goOn));
       }
     };
-    throwNext(goOn);
+    throwNext(0.5, goOn);
   };
 
-  const isReady = isFocused && !isMotionReduced && width > 0;
+  const isReady = isFocused && width > 0;
   useEffect(() => {
-    const { pieces: count, waitMs } = rhythms[rhythm];
-    if (!isReady) {
+    const { pieces: count, startMs, waitMs, toTheRight } = rhythms[rhythm];
+    const isEndless = rhythm === "steady";
+    // A piece that appears out of nowhere makes sense only where the heap shows that time passes.
+    if (!isReady || (isMotionReduced && !isEndless)) {
       return;
     }
     let timer: ReturnType<typeof setTimeout>;
@@ -104,15 +120,23 @@ export function PopcornScene({
       if (thrownByItself.current >= count) {
         return;
       }
-      if (!checkEmptying() && !isFull.current) {
-        throwNext();
+      let wait = isMotionReduced ? calmMs : waitMs(thrownByItself.current);
+      if (checkEmptying()) {
+        wait = startMs;
+      } else if (!isFull.current) {
+        throwNext(toTheRight);
+        thrownByItself.current++;
+      } else if (isEndless && isMotionReduced) {
+        return;
+      } else if (isEndless) {
+        later(fullMs, empty);
+        wait = fullMs + startMs;
       }
-      thrownByItself.current++;
-      timer = setTimeout(goOn, waitMs());
+      timer = setTimeout(goOn, wait);
     };
-    timer = setTimeout(goOn, firstThrowMs);
+    timer = setTimeout(goOn, startMs);
     return () => clearTimeout(timer);
-  }, [isReady, rhythm, throwNext, checkEmptying]);
+  }, [isReady, isMotionReduced, rhythm, throwNext, checkEmptying, empty, later]);
 
   return (
     <View

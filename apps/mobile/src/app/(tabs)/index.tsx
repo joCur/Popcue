@@ -2,11 +2,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { authClient } from "../../auth.ts";
 import { Button } from "../../components/button.tsx";
 import { CenteredGroup } from "../../components/centered-group.tsx";
 import { FilmRow } from "../../components/film-row.tsx";
+import { Loading } from "../../components/loading.tsx";
 import { Message } from "../../components/message.tsx";
 import { NotificationNotice } from "../../components/notification-notice.tsx";
 import { PopcornScene } from "../../components/popcorn-scene.tsx";
@@ -41,7 +42,7 @@ function SavedFilms() {
         }}
       />
     ) : (
-      <ActivityIndicator />
+      <Loading />
     );
   }
   if (films.length === 0) {

@@ -6,6 +6,7 @@ import { useFilmRequest } from "../film.ts";
 import { type FilmListName, filmListNames, useFilmList, useGenres } from "../film-lists.ts";
 import { Button } from "./button.tsx";
 import { FilmRow } from "./film-row.tsx";
+import { Loading } from "./loading.tsx";
 import { Message } from "./message.tsx";
 import { SectionLink } from "./section-link.tsx";
 
@@ -94,7 +95,7 @@ export function Suggestions() {
         const films = lists[name].pages?.flat().slice(0, filmsPerSection) ?? [];
         return films.length > 0 && <Section key={name} name={name} films={films} />;
       })}
-      {isLoading ? <ActivityIndicator /> : <Genres />}
+      {!isLoading ? <Genres /> : settled.length > 0 ? <ActivityIndicator /> : <Loading />}
     </View>
   );
 }

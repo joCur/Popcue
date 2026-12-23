@@ -188,6 +188,8 @@ The posters bring the colour. Everything else is neutral, white or nearly black,
 
 Where nothing else is on the screen, `PopcornScene` shows the bucket with free space on both sides: on an empty watchlist and after a search without a match, but never where something failed. It also stands on the start page for whoever is signed out. It throws a few pieces by itself, but only while its screen is open, and then rests, because people read there. Every tap on it throws a handful. Once there is no room left, the next tap lets the whole heap fall off the screen. Nothing ever moves as if time ran backwards.
 
+A screen that has nothing to show yet uses `Loading`. After half a second, which most answers do not need, the bucket appears and throws faster and faster, so that a heap grows during a long wait. When the heap is full, it falls off the screen and a new one grows. Screen readers only hear that something is loading. Where a part of a screen is missing, or something failed and is tried again, there is a small indicator instead.
+
 **Shapes and distances.** Screens keep 20 points free at their sides, and cards have 8 between them. Buttons and fields are pills with a height of at least 52. The most important button of a screen has the accent, the others have a tint of what is below them. Notices and groups have the corners of a card.
 
 **System parts.** On iOS the tab bar and the back button are those of the system, and a card grows into the page of its film. `app/(tabs)/_layout.ios.tsx` holds this tab bar, and the other platforms use the one in `_layout.tsx`.
