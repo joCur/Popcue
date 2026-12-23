@@ -1,9 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, Text, useColorScheme, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  type ScrollViewInstance,
+  Text,
+  useColorScheme,
+  View,
+} from "react-native";
 import { authClient, throwOnError } from "../auth.ts";
 import { Button } from "../components/button.tsx";
 import { DeleteAccount } from "../components/delete-account.tsx";
@@ -125,9 +132,10 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [isAccountDeleted, setIsAccountDeleted] = useState(false);
+  const scrollView = useRef<ScrollViewInstance>(null);
 
   return (
-    <Screen testID="settings-screen">
+    <Screen testID="settings-screen" scrollRef={scrollView}>
       <View className="mb-6 w-full max-w-md gap-4">
         <Text role="heading" className="font-heading text-3xl text-foreground tracking-[-0.5px]">
           {t("country.title")}
@@ -143,7 +151,11 @@ export default function SettingsScreen() {
         {session ? (
           <>
             <SignedInAccount name={session.user.name} email={session.user.email} />
-            <DeleteAccount onDeleted={() => setIsAccountDeleted(true)} />
+            <DeleteAccount
+              // It is the last thing on the screen.
+              onResize={() => scrollView.current?.scrollToEnd()}
+              onDeleted={() => setIsAccountDeleted(true)}
+            />
           </>
         ) : (
           !isPending && (
