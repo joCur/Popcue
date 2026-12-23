@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { listedFilmSchema } from "./film.ts";
+import { leadTimeChoiceSchema, leadTimeSchema } from "./lead-time.ts";
 
 const watchlistFilmSchema = listedFilmSchema.extend({
   // Whether it has started in the requested country. It stays so when it returns to cinemas, and its
   // release date is then still the one that has passed.
   isOut: z.boolean(),
+  // Null while the film follows the lead time in the settings of the user.
+  leadTimeDays: leadTimeSchema.nullable(),
 });
 
 export type WatchlistFilm = z.infer<typeof watchlistFilmSchema>;
@@ -15,8 +18,17 @@ export const watchlistResponseSchema = z.object({ films: z.array(watchlistFilmSc
 
 export type WatchlistResponse = z.infer<typeof watchlistResponseSchema>;
 
+// Null gives up the lead time of its own.
+export const watchlistUpdateSchema = z.object({ leadTimeDays: leadTimeChoiceSchema.nullable() });
+
 export const watchlistErrorSchema = z.object({
-  error: z.enum(["invalid_request", "film_not_found", "film_source_failed", "nothing_to_restore"]),
+  error: z.enum([
+    "invalid_request",
+    "film_not_found",
+    "film_source_failed",
+    "nothing_to_restore",
+    "film_not_saved",
+  ]),
 });
 
 export type WatchlistError = z.infer<typeof watchlistErrorSchema>;

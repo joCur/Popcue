@@ -18,7 +18,7 @@ export function FilmList({
   isOrderedByRelease = false,
   onOpenFilm,
 }: {
-  films: (ListedFilm & Partial<Pick<FoundFilm, "year">>)[];
+  films: (ListedFilm & Partial<Pick<FoundFilm, "year">> & { reminderDate?: string | null })[];
   openFilm: number | null;
   // Gives the bands the height that suits their release.
   isOrderedByRelease?: boolean;
@@ -30,7 +30,7 @@ export function FilmList({
 
   return (
     <View className="-mx-5">
-      {films.map(({ id, title, poster, releaseDate, year }) => {
+      {films.map(({ id, title, poster, releaseDate, year, reminderDate }) => {
         const days = releaseDate ? daysUntil(releaseDate, today) : -1;
         const daysLeft = days < 0 ? undefined : days;
         return (
@@ -41,6 +41,7 @@ export function FilmList({
             poster={poster}
             releaseDate={releaseDate}
             year={year ?? null}
+            {...(reminderDate && { reminderDate })}
             {...(daysLeft !== undefined && { daysLeft })}
             {...(isOrderedByRelease && { minHeight: heightForRelease(daysLeft) })}
             isOpen={id === openFilm}

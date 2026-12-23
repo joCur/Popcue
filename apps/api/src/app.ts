@@ -6,6 +6,7 @@ import { createMiddleware } from "hono/factory";
 import manifest from "../package.json" with { type: "json" };
 import { type AuthSettings, createAuth } from "./auth.ts";
 import { createCountryRoutes } from "./countries.ts";
+import { createFilmListRoutes } from "./film-lists.ts";
 import { createFilmRoutes } from "./films.ts";
 import type { SessionVariables } from "./session.ts";
 import { createSettingsRoutes } from "./settings.ts";
@@ -49,6 +50,8 @@ export function createApp({
         } satisfies SignInMethods),
       )
       .on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw))
+      // Before the films, whose pages have an address of the same form.
+      .route("/films", createFilmListRoutes(cachedFilms, now))
       .route("/films", createFilmRoutes(cachedFilms, now))
       .route("/countries", createCountryRoutes(cachedFilms))
       // Every route from here on is personal. A public one has to be registered above.

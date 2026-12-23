@@ -10,13 +10,20 @@
     "saveFailed": "Der Film konnte nicht gemerkt werden.",
     "removeFailed": "Der Film konnte nicht entfernt werden.",
     "restoreFailed": "Der Film konnte nicht zurückgeholt werden.",
+    "setLeadTimeFailed": "Die Erinnerung konnte nicht geändert werden.",
     "loadFailed": "Deine Merkliste lässt sich gerade nicht laden.",
     "retry": "Noch einmal versuchen"
   },
   "discover": {
     "title": "Entdecken",
-    "intro": "Finde den Film, dessen Trailer du gerade gesehen hast.",
     "search": "Film suchen",
+    "anticipated": "Am meisten erwartet",
+    "recent": "Neu im Kino",
+    "upcoming": "Demnächst",
+    "trending": "Im Trend",
+    "genres": "Nach Genre",
+    "empty": "Hier ist noch kein Film bekannt.",
+    "loadFailed": "Die Filme lassen sich gerade nicht laden.",
     "notFound": "Kein Film gefunden.",
     "notFoundHint": "Prüfe die Schreibweise oder suche nach dem Originaltitel.",
     "searchFailed": "Die Suche hat nicht geklappt.",
@@ -84,6 +91,27 @@
     "signedOut": "Du bist nicht angemeldet.",
     "signOut": "Abmelden",
     "signOutFailed": "Das Abmelden hat nicht geklappt. Versuche es noch einmal."
+  },
+  "leadTime": {
+    "reminders": "Erinnerungen",
+    "hint": "So früh erinnert dich Popcue an deine Filme. Auf der Seite eines Films kannst du nur für ihn etwas anderes wählen.",
+    "reminder": "Erinnerung",
+    "weeks_one": "{{count}} Woche",
+    "weeks_other": "{{count}} Wochen",
+    "beforeRelease_one": "{{count}} Woche vor dem Kinostart",
+    "beforeRelease_other": "{{count}} Wochen vor dem Kinostart",
+    "withDay": "{{day}}, {{leadTime}}",
+    "passed": "Dieser Zeitpunkt ist schon vorbei. Popcue erinnert dich am Tag des Kinostarts.",
+    "default": "Standard",
+    "saveFailed": "Das konnte nicht gespeichert werden. Versuche es noch einmal."
+  },
+  "notifications": {
+    "title": "Verpasse keinen Kinostart",
+    "why": "Popcue schickt dir eine Mitteilung, wenn es Zeit für Tickets ist, am Tag des Kinostarts und wenn sich ein Termin ändert. Dein Handy fragt dich gleich, ob das in Ordnung ist.",
+    "continue": "Weiter",
+    "off": "Mitteilungen sind aus",
+    "offHint": "Erinnerungen an deine Filme kommen nicht an.",
+    "turnOn": "Einschalten"
   },
   "deleteAccount": {
     "action": "Konto löschen",

@@ -6,7 +6,14 @@ import { authClient, throwOnError } from "../auth.ts";
 import { Button } from "./button.tsx";
 
 // Asks before it deletes anything, because nobody can bring an account back.
-export function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
+export function DeleteAccount({
+  onResize,
+  onDeleted,
+}: {
+  // Called when the question appears or grows, because it can be below the edge of the screen.
+  onResize: () => void;
+  onDeleted: () => void;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [isAsking, setIsAsking] = useState(false);
@@ -40,7 +47,12 @@ export function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
     );
   }
   return (
-    <View role="alert" testID="delete-account-question" className="gap-1 bg-surface p-4">
+    <View
+      role="alert"
+      testID="delete-account-question"
+      onLayout={onResize}
+      className="gap-1 bg-surface p-4"
+    >
       <Text className="font-bold text-foreground text-xl">{t("deleteAccount.question")}</Text>
       <Text className="font-medium text-base text-muted">{t("deleteAccount.hint")}</Text>
       {isError && (

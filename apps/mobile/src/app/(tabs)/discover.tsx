@@ -1,16 +1,18 @@
 import { minSearchLength } from "@popcue/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text } from "react-native";
+import { ActivityIndicator } from "react-native";
 import { FilmSearchResults } from "../../components/film-search-results.tsx";
 import { SearchField } from "../../components/search-field.tsx";
+import { Suggestions } from "../../components/suggestions.tsx";
 import { TabScreen } from "../../components/tab-screen.tsx";
 import { useTypedText } from "../../film-search.ts";
 
 export default function DiscoverScreen() {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
-  const query = useTypedText(search.trim());
+  const typed = search.trim();
+  const query = useTypedText(typed);
 
   return (
     <TabScreen title={t("discover.title")} testID="discover-screen">
@@ -20,8 +22,10 @@ export default function DiscoverScreen() {
         value={search}
         onChangeText={setSearch}
       />
-      {query.length < minSearchLength ? (
-        <Text className="font-medium text-lg text-muted">{t("discover.intro")}</Text>
+      {typed.length < minSearchLength ? (
+        <Suggestions />
+      ) : query.length < minSearchLength ? (
+        <ActivityIndicator />
       ) : (
         <FilmSearchResults query={query} />
       )}

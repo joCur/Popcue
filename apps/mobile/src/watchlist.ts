@@ -1,4 +1,9 @@
-import { type ListedFilm, type WatchlistFilm, watchlistResponseSchema } from "@popcue/contracts";
+import {
+  type LeadTime,
+  type ListedFilm,
+  type WatchlistFilm,
+  watchlistResponseSchema,
+} from "@popcue/contracts";
 import {
   type MutationState,
   useMutation,
@@ -12,7 +17,10 @@ import { authClient, personalRequest } from "./auth.ts";
 import { type FilmRequest, useFilmRequest } from "./film.ts";
 
 export type WatchlistChange =
-  { action: "save" | "restore"; id: number } | { action: "remove"; id: number; title: string };
+  | { action: "save" | "restore"; id: number }
+  | { action: "remove"; id: number; title: string }
+  // Null makes the film follow the default lead time.
+  | { action: "setLeadTime"; id: number; leadTimeDays: LeadTime | null };
 
 // The key of the watchlist and of everything that changes it.
 export const watchlistKey = ["watchlist"];
@@ -44,21 +52,28 @@ export function useWatchlist() {
   });
 }
 
-const changeRequests = {
-  save: api.watchlist[":id"].$put,
-  remove: api.watchlist[":id"].$delete,
-  restore: api.watchlist[":id"].restore.$post,
-};
+async function sendChange(change: WatchlistChange) {
+  const film = api.watchlist[":id"];
+  const param = { id: String(change.id) };
+  const options = await personalRequest();
+  switch (change.action) {
+    case "save":
+      return film.$put({ param }, options);
+    case "remove":
+      return film.$delete({ param }, options);
+    case "restore":
+      return film.restore.$post({ param }, options);
+    case "setLeadTime":
+      return film.$patch({ param, json: { leadTimeDays: change.leadTimeDays } }, options);
+  }
+}
 
 export function useChangeWatchlist() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: watchlistKey,
-    mutationFn: async ({ action, id }: WatchlistChange) =>
-      checkAnswer(
-        await changeRequests[action]({ param: { id: String(id) } }, await personalRequest()),
-      ),
+    mutationFn: async (change: WatchlistChange) => checkAnswer(await sendChange(change)),
     onError: (error, { action }) =>
       console.error(`Changing the watchlist failed (${action})`, error),
     // A change counts as pending until the list shows it. A failed one can have reached the server.
@@ -105,4 +120,24 @@ export function useSavedFilms() {
       }
     },
   };
+}
+
+// Returns the entry of a film on the watchlist as it is once all changes have arrived, or undefined
+// for a film that is not on it.
+export function useSavedFilm(id: number): WatchlistFilm | undefined {
+  const { data: films } = useWatchlist();
+  const { isSaved } = useSavedFilms();
+  const changes = useWatchlistChanges();
+  const film = films?.find((saved) => saved.id === id);
+
+  if (!film || !isSaved(id)) {
+    return undefined;
+  }
+  let { leadTimeDays } = film;
+  for (const { status, variables } of changes) {
+    if (status === "pending" && variables?.action === "setLeadTime" && variables.id === id) {
+      leadTimeDays = variables.leadTimeDays;
+    }
+  }
+  return { ...film, leadTimeDays };
 }
