@@ -1,4 +1,4 @@
-appId: it.lets_watch.popcue
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
