@@ -36,6 +36,17 @@ Expo Go cannot receive push notifications, so the app runs as a development buil
 
 Then start `pnpm dev:mobile` and open the app. A phone does not reach `localhost`, so set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` and `PUBLIC_URL` in `.env` to the address of your computer in the local network.
 
+### TestFlight
+
+The build profile `production` in `apps/mobile/eas.json` contains the address of the server, and EAS counts the build numbers. Building needs access to the Expo project and to the Apple team. Deploy the server of the same version first. Then check out the release tag, run `pnpm install` and, in `apps/mobile`:
+
+```sh
+npx eas-cli build --platform ios --profile production
+npx eas-cli submit --platform ios --profile production --latest --no-auto-testflight-setup
+```
+
+Without the last option, eas-cli creates a group of testers and invites every admin of the Apple team.
+
 ### Signing in with Apple and Google
 
 Both are tested by hand. The settings are described in `.env.example`.
