@@ -1,7 +1,9 @@
 import { calendarDay } from "@popcue/core";
 import type { Database } from "@popcue/db";
 import type { FilmSource } from "@popcue/movies";
+import type { PushSender } from "@popcue/push";
 import { deleteOutdatedData, updateFilms } from "./film-updates.ts";
+import { readDeliveryReports, sendReminders } from "./reminder-delivery.ts";
 import { recordDueReminders } from "./reminders.ts";
 
 // Some time zones are 30 or 45 minutes off the full hour, and nobody should wait for their 10:00.
@@ -12,10 +14,12 @@ const intervalMs = 60_000;
 export function createDailyRun({
   db,
   films,
+  push,
   now,
 }: {
   db: Database;
   films: FilmSource;
+  push: PushSender;
   now: () => Date;
 }): () => Promise<void> {
   let updatedOn: string | null = null;
@@ -29,6 +33,8 @@ export function createDailyRun({
     }
     // After the films, so that nobody is reminded of a date that has just changed.
     await recordDueReminders(db, now);
+    await sendReminders(db, push, now);
+    await readDeliveryReports(db, push, now());
   };
 }
 

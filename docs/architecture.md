@@ -150,7 +150,11 @@ The server process looks every minute for what is due. There is no setting for i
 
 The app reports the time zone of the device whenever it starts or comes back to the front, and the device used last decides. Nobody is reminded as long as their country or time zone is not known.
 
-**Overlapping runs.** Two servers can share a database for a moment, for example during an update. Each locks the settings of a user while it records their reminders, and the key of a reminder allows it only once.
+**Sending.** Recording a reminder also creates a `delivery` for each phone the user has at that moment, and the server then sends those that are waiting. A phone that joins later does not get the reminder, so signing in again on the same phone does not repeat it. A delivery that fails waits for ten minutes and is tried again, while the other phones are done. That happens only between 10:00 and midnight where the user is, and only as long as the reminder is still true: its film is on the watchlist, its date is the current one, and the day it speaks of has not passed. The text is written for the day on which it is sent.
+
+A quarter of an hour after Expo Push has accepted a message, the server asks for its report. A phone that Apple or Google no longer knows loses its registration, and after every other failure the reminder is sent again. After a day Expo deletes the reports, and the server stops asking.
+
+**Overlapping runs.** Two servers can share a database for a moment, for example during an update. Each locks the settings of a user while it records their reminders, and the key of a reminder allows it only once. Before a server sends a reminder, it moves its next attempt ten minutes ahead, so the other one leaves it alone. If it stops before it has noted the answer of Expo Push, the reminder is sent twice. Both messages have the same id, so the phone shows only one of them.
 
 **Deleting.** TMDB's terms allow keeping its data for six months. After updating the films, the server therefore deletes films that nobody has saved any more, films whose update has failed for that long, together with their entries on watchlists, and reminders with a date that TMDB no longer names.
 
@@ -160,7 +164,9 @@ The app registers its phone whenever it starts while somebody is signed in and n
 
 `POST /api/devices/test-notification` sends a notification to all phones of the user, so that they can see whether reminders would arrive. The server answers at once and sends ten seconds later, which leaves time to close the app. The settings have a button for it, or say that notifications are off and lead to turning them on. What Expo Push refuses is only in the log of the server. A push token never is, because whoever has one can send to the phone.
 
-The server writes the texts of notifications in the language of each phone. They are in `apps/api/src/locales`.
+The server writes the texts of notifications in the language of each phone. They are in `apps/api/src/locales`. The title of a reminder is the name of the film. A phone that was off gets a reminder later only as long as it is still true.
+
+The notification of a reminder carries the id of its film, and a tap on it opens the page of the film, also when the app was closed. This data is part of the contract with old app versions, `reminderDataSchema` in `contracts`.
 
 ## External services
 

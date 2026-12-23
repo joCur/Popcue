@@ -1,6 +1,8 @@
-import { deviceUpdateSchema } from "@popcue/contracts";
+import { deviceUpdateSchema, reminderDataSchema } from "@popcue/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { NotificationPermissionsStatus } from "expo-notifications";
+import type { NotificationPermissionsStatus, NotificationResponse } from "expo-notifications";
+import { useRouter } from "expo-router";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { api, checkAnswer } from "./api.ts";
@@ -83,6 +85,38 @@ export function useDeviceRegistration(): void {
     },
     networkMode: "always",
   });
+}
+
+// Opens the page of the film when somebody taps a reminder, also when that starts the app.
+export function useReminderTaps(): void {
+  const router = useRouter();
+
+  useEffect(() => {
+    if (Platform.OS === "web") {
+      return;
+    }
+    const listening = loadNotifications()
+      .then((notifications) => {
+        const openFilm = (response: NotificationResponse | null) => {
+          const { data } = reminderDataSchema.safeParse(
+            response?.notification.request.content.data,
+          );
+          if (data) {
+            // The phone keeps the last tap, which would open the film again with the next start.
+            notifications.clearLastNotificationResponse();
+            router.navigate({ pathname: "/film/[id]", params: { id: data.filmId } });
+          }
+        };
+        const subscription = notifications.addNotificationResponseReceivedListener(openFilm);
+        // The tap that started the app came before anything could listen.
+        openFilm(notifications.getLastNotificationResponse());
+        return subscription;
+      })
+      .catch((error) => console.error("Listening for taps on reminders failed", error));
+    return () => {
+      listening.then((subscription) => subscription?.remove());
+    };
+  }, [router]);
 }
 
 export function useSendTestNotification() {

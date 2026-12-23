@@ -1,11 +1,16 @@
-import { watchlistResponseSchema } from "@popcue/contracts";
+import { randomUUID } from "node:crypto";
+import { type AppLanguage, watchlistResponseSchema } from "@popcue/contracts";
 import { film, notification } from "@popcue/db";
 import { createTmdbSource } from "@popcue/movies";
 import { createTmdbStandIn, inventFilm, tmdbToken } from "@popcue/movies/fixtures";
+import { createExpoPush } from "@popcue/push";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDailyRun } from "../src/daily-run.ts";
+import de from "../src/locales/de.json" with { type: "json" };
+import en from "../src/locales/en.json" with { type: "json" };
 import { createTestApp } from "./app.ts";
 import { createTestDatabase } from "./database.ts";
+import { createExpoStandIn } from "./expo-stand-in.ts";
 import { createSession, createUser } from "./session.ts";
 
 // A run is about everyone in the database, so every test has one of its own.
@@ -25,7 +30,7 @@ type Dates = Record<string, string>;
 const inGermany = { country: "DE", timeZone: "Europe/Berlin" };
 const inUnitedStates = { country: "US", timeZone: "America/New_York" };
 
-// A server and TMDB, with a clock that stands still until it is set.
+// A server, TMDB and Expo Push, with a clock that stands still until it is set.
 function createWorld(start: string) {
   const { db } = database;
   let time = new Date(start);
@@ -42,11 +47,16 @@ function createWorld(start: string) {
       return fail ? fail() : tmdb.fetch(input, init);
     },
   });
-  const app = createTestApp({ db, now, films });
-  const startServer = () => createDailyRun({ db, films, now });
+  const refusedTokens: string[] = [];
+  const expo = createExpoStandIn({ refusedTokens });
+  const app = createTestApp({ db, now, films, expo });
+  const push = createExpoPush({ fetch: expo.fetch });
+  const startServer = () => createDailyRun({ db, films, push, now });
   const run = startServer();
 
   return {
+    expo,
+    refusedTokens,
     startServer,
     setTime: (instant: string) => {
       time = new Date(instant);
@@ -56,13 +66,14 @@ function createWorld(start: string) {
       await run();
     },
     // Sets the regular start of a film in each country.
-    setDates: (id: number, dates: Dates) => {
+    setDates: (id: number, dates: Dates, germanTitle?: string) => {
       const index = onTmdb.findIndex((known) => known.id === id);
       onTmdb.splice(
         index === -1 ? onTmdb.length : index,
         1,
         inventFilm({
           id,
+          germanTitle,
           releases: Object.fromEntries(
             Object.entries(dates).map(([country, day]) => [country, [[day, 3]]]),
           ),
@@ -88,6 +99,32 @@ function createWorld(start: string) {
       await send("PATCH", "/api/settings", place);
       return {
         userId,
+        // Signs in on another phone, or again on the one with this push token.
+        addPhone: async (
+          language: AppLanguage = "en",
+          pushToken = `ExponentPushToken[${randomUUID()}]`,
+        ) => {
+          const headers = {
+            cookie: await createSession(db, { userId, expiresAt }),
+            "content-type": "application/json",
+          };
+          const register = async (token: string) => {
+            const body = JSON.stringify({ pushToken: token, language });
+            const response = await app.request("/api/devices/current", {
+              method: "PUT",
+              headers,
+              body,
+            });
+            expect(response.ok).toBe(true);
+          };
+          await register(pushToken);
+          return {
+            pushToken,
+            register,
+            signOut: () =>
+              app.request("/api/auth/sign-out", { method: "POST", headers, body: "{}" }),
+          };
+        },
         save: (id: number) => send("PUT", `/api/watchlist/${id}`),
         remove: (id: number) => send("DELETE", `/api/watchlist/${id}`),
         restore: (id: number) => send("POST", `/api/watchlist/${id}/restore`),
@@ -102,6 +139,8 @@ function createWorld(start: string) {
     },
   };
 }
+
+type World = ReturnType<typeof createWorld>;
 
 async function readReminders() {
   const recorded = await database.db.select().from(notification).orderBy(notification.recordedAt);
@@ -378,5 +417,243 @@ describe("recording reminders", () => {
     expect(await readReminders()).toMatchObject([
       { releaseDate: "2027-12-16", recordedAt: "2027-01-12T12:00:00.000Z" },
     ]);
+  });
+});
+
+describe("sending reminders", () => {
+  it("reaches every phone of the user once in the language of the app there", async () => {
+    const world = createWorld("2027-01-10T12:00:00Z");
+    world.setDates(1, { DE: "2027-02-11" }, "Der Film");
+    const [ada, grace] = [await world.signIn(inGermany), await world.signIn(inGermany)];
+    await ada.save(1);
+    const [phone, tablet] = [await ada.addPhone("en"), await ada.addPhone("de")];
+    await grace.addPhone();
+
+    for (const time of ["09:00", "09:01", "09:10", "09:16", "18:00"]) {
+      await world.runAt(`2027-01-14T${time}:00Z`);
+    }
+
+    expect(world.expo.received).toHaveLength(2);
+    expect(world.expo.received).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          to: phone.pushToken,
+          title: "Film 1",
+          body: en.reminder.leadTime.replace("{{timeLeft}}", "in 4 weeks"),
+          data: { filmId: 1 },
+        }),
+        expect.objectContaining({
+          to: tablet.pushToken,
+          title: "Der Film",
+          body: de.reminder.leadTime.replace("{{timeLeft}}", "in 4 Wochen"),
+          data: { filmId: 1 },
+        }),
+      ]),
+    );
+  });
+
+  it("announces a first and a changed date and the day of the release", async () => {
+    const world = createWorld("2027-01-10T12:00:00Z");
+    world.setDates(1, {});
+    world.setDates(2, { DE: "2027-06-03" });
+    world.setDates(3, { DE: "2027-06-03" });
+    world.setDates(4, { DE: "2027-01-11" });
+    const ada = await world.signIn(inGermany);
+    for (const id of [1, 2, 3, 4]) {
+      await ada.save(id);
+    }
+    await ada.addPhone();
+    world.setDates(1, { DE: "2027-06-17" });
+    world.setDates(2, { DE: "2027-07-01" });
+    world.setDates(3, { DE: "2028-01-06" });
+
+    await world.runAt("2027-01-11T09:00:00Z");
+
+    const bodies = world.expo.received.map(({ title, body }) => [title, body]);
+    expect(Object.fromEntries(bodies)).toEqual({
+      "Film 1": en.reminder.dateKnown.replace("{{date}}", "17 June"),
+      "Film 2": en.reminder.dateChanged.replace("{{date}}", "1 July"),
+      "Film 3": en.reminder.dateChanged.replace("{{date}}", "6 January 2028"),
+      "Film 4": en.reminder.releaseDay,
+    });
+  });
+
+  it("brings one notification per film, also for more than Expo takes at once", async () => {
+    const world = createWorld("2027-01-10T12:00:00Z");
+    const ids = Array.from({ length: 101 }, (_, index) => index + 1);
+    const ada = await world.signIn(inGermany);
+    for (const id of ids) {
+      world.setDates(id, { DE: "2027-01-14" });
+      await ada.save(id);
+    }
+    await ada.addPhone();
+
+    await world.runAt("2027-01-14T09:00:00Z");
+
+    const titles = world.expo.received.map(({ title }) => title);
+    expect(titles.toSorted()).toEqual(ids.map((id) => `Film ${id}`).toSorted());
+  });
+
+  it("goes only to the phones that a temporary failure has left out", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const world = createWorld("2027-01-10T12:00:00Z");
+    world.setDates(1, { DE: "2027-02-11" });
+    const ada = await world.signIn(inGermany);
+    await ada.save(1);
+    const [phone, tablet] = [await ada.addPhone(), await ada.addPhone()];
+    const takeRecipients = () => world.expo.received.splice(0).map(({ to }) => to);
+
+    world.expo.setAvailable(false);
+    await world.runAt("2027-01-14T09:00:00Z");
+    expect(takeRecipients()).toEqual([]);
+
+    world.expo.setAvailable(true);
+    world.expo.reportedErrors.set(tablet.pushToken, "MessageRateExceeded");
+    await world.runAt("2027-01-14T09:30:00Z");
+    expect(takeRecipients().toSorted()).toEqual([phone.pushToken, tablet.pushToken].toSorted());
+
+    for (const time of ["09:45", "09:46", "10:15", "10:30"]) {
+      await world.runAt(`2027-01-14T${time}:00Z`);
+      world.expo.reportedErrors.clear();
+    }
+    expect(takeRecipients()).toEqual([tablet.pushToken]);
+    expect(logged.mock.calls.flat().map(String).join("\n")).not.toContain(tablet.pushToken);
+  });
+
+  it("happens once when two servers overlap", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const world = createWorld("2027-01-10T12:00:00Z");
+    world.setDates(1, { DE: "2027-02-11" });
+    const ada = await world.signIn(inGermany);
+    await ada.save(1);
+    await ada.addPhone();
+    world.expo.setAvailable(false);
+    await world.runAt("2027-01-14T09:00:00Z");
+    world.expo.setAvailable(true);
+
+    world.setTime("2027-01-14T09:30:00Z");
+    await Promise.all([world.startServer()(), world.startServer()()]);
+
+    expect(world.expo.received).toHaveLength(1);
+  });
+
+  it("does not come again to a phone on which the user signs in again", async () => {
+    const world = createWorld("2027-01-10T12:00:00Z");
+    world.setDates(1, { DE: "2027-02-11" });
+    const ada = await world.signIn(inGermany);
+    await ada.save(1);
+    const phone = await ada.addPhone();
+    await world.runAt("2027-01-14T09:00:00Z");
+
+    await phone.signOut();
+    await ada.addPhone("en", phone.pushToken);
+    await world.runAt("2027-01-14T10:00:00Z");
+
+    expect(world.expo.received).toHaveLength(1);
+  });
+
+  it("is made up for on the next morning with the time that is left then", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const world = createWorld("2027-01-10T12:00:00Z");
+    world.setDates(1, { DE: "2027-02-11" });
+    const ada = await world.signIn(inGermany);
+    await ada.save(1);
+    await ada.addPhone();
+    world.expo.setAvailable(false);
+    await world.runAt("2027-01-15T22:30:00Z");
+    world.expo.setAvailable(true);
+
+    await world.runAt("2027-01-16T00:30:00Z");
+    expect(world.expo.received).toEqual([]);
+
+    await world.runAt("2027-01-16T09:00:00Z");
+    expect(world.expo.received.map(({ body }) => body)).toEqual([
+      en.reminder.leadTime.replace("{{timeLeft}}", "in 26 days"),
+    ]);
+  });
+
+  it("is given up when the user removes the film before it can be sent", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const world = createWorld("2027-01-10T12:00:00Z");
+    world.setDates(1, { DE: "2027-02-11" });
+    const ada = await world.signIn(inGermany);
+    await ada.save(1);
+    await ada.addPhone();
+    world.expo.setAvailable(false);
+    await world.runAt("2027-01-14T09:00:00Z");
+    world.expo.setAvailable(true);
+
+    await ada.remove(1);
+    await world.runAt("2027-01-14T09:30:00Z");
+
+    expect(world.expo.received).toEqual([]);
+  });
+
+  it("is given up when it is no longer true before it can be sent", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const world = createWorld("2027-01-10T12:00:00Z");
+    world.setDates(1, { DE: "2027-01-14" });
+    world.setDates(2, { DE: "2027-02-11" });
+    const ada = await world.signIn(inGermany);
+    await ada.save(1);
+    await ada.save(2);
+    await ada.addPhone();
+    world.expo.setAvailable(false);
+    await world.runAt("2027-01-14T09:00:00Z");
+    world.expo.setAvailable(true);
+
+    world.setDates(2, { DE: "2027-03-04" });
+    await world.runAt("2027-01-15T09:00:00Z");
+
+    expect(world.expo.received.map(({ title, body }) => [title, body])).toEqual([
+      ["Film 2", en.reminder.dateChanged.replace("{{date}}", "4 March")],
+    ]);
+  });
+
+  it.each([
+    {
+      source: "its report",
+      refuse: ({ expo }: World, token: string) => {
+        expo.reportedErrors.set(token, "DeviceNotRegistered");
+      },
+    },
+    {
+      source: "its answer",
+      refuse: ({ refusedTokens }: World, token: string) => {
+        refusedTokens.push(token);
+      },
+    },
+  ])("removes a phone that Expo no longer knows according to $source", async ({ refuse }) => {
+    const world = createWorld("2027-01-10T12:00:00Z");
+    world.setDates(1, { DE: "2027-02-11" });
+    const ada = await world.signIn(inGermany);
+    await ada.save(1);
+    const [phone, tablet] = [await ada.addPhone(), await ada.addPhone()];
+    refuse(world, phone.pushToken);
+    await world.runAt("2027-01-14T09:00:00Z");
+    await world.runAt("2027-01-14T09:15:00Z");
+    world.expo.received.splice(0);
+
+    await world.runAt("2027-02-11T09:00:00Z");
+
+    expect(world.expo.received.map(({ to }) => to)).toEqual([tablet.pushToken]);
+  });
+
+  it("reaches a phone that has got another push token before the report", async () => {
+    const world = createWorld("2027-01-10T12:00:00Z");
+    world.setDates(1, { DE: "2027-02-11" });
+    const ada = await world.signIn(inGermany);
+    await ada.save(1);
+    const phone = await ada.addPhone();
+    world.expo.reportedErrors.set(phone.pushToken, "DeviceNotRegistered");
+    await world.runAt("2027-01-14T09:00:00Z");
+    world.expo.received.splice(0);
+
+    const latestToken = `ExponentPushToken[${randomUUID()}]`;
+    await phone.register(latestToken);
+    await world.runAt("2027-01-14T09:15:00Z");
+    await world.runAt("2027-01-14T09:16:00Z");
+
+    expect(world.expo.received.map(({ to }) => to)).toEqual([latestToken]);
   });
 });
