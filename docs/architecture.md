@@ -103,7 +103,7 @@ People choose from all countries TMDB knows, among them former ones. TMDB also n
 
 ## Releases
 
-Release Please keeps one version for the whole repository. As soon as `main` holds an unreleased feature or fix, a release pull request with the next version and its changelog is open. Merging it creates the tag and publishes the server image as `ghcr.io/jocur/popcue`, tagged with the version and `latest`. App builds are started by hand from the same tag.
+Release Please keeps one version for the whole repository. As soon as `main` holds an unreleased feature or fix, a release pull request with the next version and its changelog is open. Merging it creates the tag and publishes the server image as `ghcr.io/jocur/popcue`, tagged with the version and `latest`. App builds are started by hand from the same tag, as described in `CONTRIBUTING.md`.
 
 The version is in the root `package.json`. Release Please writes it to those of `apps/api` and `apps/mobile` as well, where the server and Expo read it. The versions of the other packages have no meaning. Before 1.0.0, a breaking change raises the second number.
 
