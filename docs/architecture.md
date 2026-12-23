@@ -55,7 +55,7 @@ Rules:
 - Everything except films belongs to exactly one user, and every query on it is limited to the signed-in user.
 - A release date is a calendar day without a time. "Today" follows the user's time zone.
 - The release date in a country is the next regular theatrical one from today, or the latest where all have passed. Limited theatrical dates count, by the same rule, only where there is no regular one. Premieres and digital, disc and TV releases never count.
-- A film without a text in the user's language shows the English one.
+- A film without a text in the user's language shows the English one. The same goes for its trailer, and a film without either has none.
 - No country is hard-coded.
 - The release dates of other countries never stand in for a missing one. A search shows the year of the first release anywhere instead.
 
@@ -77,7 +77,7 @@ Every route of the API needs a session unless it is registered before the check 
 
 ## Country
 
-The country decides which release dates count and has nothing to do with the language of the app. Every request for films names it, except for a search while it is not known. The films then come with their year only.
+The country decides which release dates count and has nothing to do with the language of the app. Every request for films names it as long as it is known. Without it, films come without a release date. A search then shows their year, and the page of a film asks for the country.
 
 While nobody is signed in, the device keeps it. Until somebody chooses one, the app applies the region set on the device and asks whether it is right. A browser tells only its language, and one that names no region stands for the country where most people speak it. A device can also name a region that is no country, such as Latin America. The app then suggests none and asks for one. It never asks for the location.
 
@@ -87,7 +87,8 @@ People choose from all countries TMDB knows, among them former ones. TMDB also n
 
 ## External services
 
-- **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server. One request reads a film with its release dates in all countries and its texts in all languages, and the server keeps the answer in memory for an hour. A search finds up to 20 films and is kept as long. The server then reads each of them by itself, because the dates in TMDB's search results are those of another country where the requested one has none. It also reads each poster once to find its main colour and keeps the colour in memory until it restarts. A film whose poster cannot be read is served without a colour. The list of countries comes from TMDB as well and is kept for an hour.
+- **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server. One request reads a film with its release dates in all countries, its texts in all languages and its trailers in the languages of the app, and the server keeps the answer in memory for an hour. Genres come with TMDB's number and their English name, and the app translates them by the number. A search finds up to 20 films and is kept as long. The server then reads each of them by itself, because the dates in TMDB's search results are those of another country where the requested one has none. It also reads each poster once to find its main colour and keeps the colour in memory until it restarts. A film whose poster cannot be read is served without a colour. The list of countries comes from TMDB as well and is kept for an hour.
+- **YouTube** plays the trailers in its own player, which the app shows in front of the page of the film. In the browser the player is an iframe. On phones it is a web view, which names the app in the `Referer` header, because YouTube refuses to play without it. The player comes from `youtube-nocookie.com` and is loaded only when somebody starts a trailer.
 - **Apple and Google** confirm who signs in. Only `apps/api` talks to them.
 - **Expo Push** passes notifications on to Apple and Google. Only `packages/push` talks to it.
 
@@ -123,7 +124,9 @@ The two IDs differ on purpose: Android allows no hyphen and iOS no underscore.
 
 Only films bring colour. Everything else is neutral, white or nearly black, without rounded corners or shadows. Light and dark follow the device.
 
-**Bands.** Every list of films consists of `FilmBand`: a band over the full width in the colour of the poster, with the days left, the title and the date, and the poster at the right edge. No text lies on the poster. Without a number of days, as for a film that has started, the date includes the year. A tap opens the band in place, and the list keeps only one open. Bands grow with the text size of the device.
+**Bands.** Every list of films consists of `FilmBand`: a band over the full width in the colour of the poster, with the days left, the title and the date, and the poster at the right edge. No text lies on the poster. Without a number of days, as for a film that has started, the date includes the year. A tap opens the band in place, and the list keeps only one open. The open band leads to the page of the film. Bands grow with the text size of the device.
+
+**Page of a film.** Its address is `/film/<id>` with the id from TMDB, and it stays the same, because links and notifications lead there. The page opens without an account. Its top has the colours of the film's band, with the poster at the right edge.
 
 **Colours of a band.** The server reads the main colour of each poster once and delivers it with the film, so that all devices show the same one. It prefers vivid colours in the middle of the poster, because the largest area is often only the background. `apps/mobile/src/band-colors.ts` turns it into the colours of the band: the poster decides the hue and, within limits, the saturation, and fixed rules in OKLCH decide the lightness. In the light appearance a band is either light with nearly black text or dark with nearly white text, and in the dark appearance it is very dark with text in the colour itself. This keeps the contrast above 4.5:1 for every poster. A film without a poster or without a colour has a neutral band.
 
@@ -151,7 +154,7 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 | API        | Vitest against real PostgreSQL | Each acceptance criterion at the HTTP boundary; isolation between users |
 | Unit       | Vitest                         | Pure logic with real branching                                          |
 
-- Only TMDB, Apple, Expo Push and the clock are replaced. No test touches the network.
+- Only TMDB, YouTube, Apple, Expo Push and the clock are replaced. No test touches the network.
 - The API is created by a function that receives its dependencies, the clock included. Server code never reads the time in any other way. Better Auth reads the clock itself, so tests about the age of a session set the system time.
 - Each API test file works in a freshly migrated database of its own.
 - The TMDB fixtures have the format of real responses and invented films, because TMDB's terms allow keeping its data for six months at most and a repository keeps everything. They contain no token.
@@ -160,6 +163,6 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. In an Android emulator and in the iOS Simulator, Maestro switches between the tabs without a server. With one, it searches for a film, chooses a country, takes it into an account, signs in with the development sign-in and deletes the account. Both platforms run the same flows.
+Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. In an Android emulator and in the iOS Simulator, Maestro switches between the tabs without a server. With one, it searches for a film and opens its page, chooses a country, takes it into an account, signs in with the development sign-in and deletes the account. Both platforms run the same flows.
 
 CI runs type check, Biome, unit and API tests, the build of the web version, the end-to-end tests on all three platforms, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`.

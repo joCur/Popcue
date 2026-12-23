@@ -1,0 +1,155 @@
+name: Password dialog probe
+on:
+  push:
+    branches: [claude/project-thread-6obwy2]
+permissions:
+  contents: read
+env:
+  MAESTRO_CLI_NO_ANALYTICS: "1"
+  MAESTRO_VERSION: 2.14.0
+jobs:
+  app:
+    runs-on: xcode-27
+    env:
+      # The simulator shares the network of this machine.
+      EXPO_PUBLIC_API_URL: http://localhost:3000
+      PUBLIC_URL: http://localhost:3000
+      DATABASE_URL: postgres://runner@localhost:5432/postgres
+      # Makes the app offer Google. Nothing signs in with it here.
+      GOOGLE_CLIENT_ID: only-for-ci
+      GOOGLE_CLIENT_SECRET: only-for-ci
+      # The only token the stand-in for TMDB accepts.
+      TMDB_API_KEY: only.for.tests
+      # Milliseconds. The first start of Maestro's driver takes longer here than it waits by default.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Random for each run, because a fixed password in a public file sets off secret scanners.
+      - name: Create the secrets of the server
+        run: |
+          echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "DEVELOPMENT_SIGN_IN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - name: Generate the iOS project
+        working-directory: apps/mobile
+        run: |
+          pnpm exec expo prebuild --platform ios --no-install
+          pod install --project-directory=ios
+      - name: Build the app
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild -quiet -workspace Popcue.xcworkspace -scheme Popcue -configuration Release \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64
+      - run: tar czf Popcue.tar.gz -C apps/mobile/ios/build/Build/Products/Release-iphonesimulator Popcue.app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: popcue-app
+          path: Popcue.tar.gz
+  probe:
+    needs: app
+    name: Probe ${{ matrix.variant }}
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [control, restriction, webui]
+    env:
+      # The simulator shares the network of this machine.
+      EXPO_PUBLIC_API_URL: http://localhost:3000
+      PUBLIC_URL: http://localhost:3000
+      DATABASE_URL: postgres://runner@localhost:5432/postgres
+      # Makes the app offer Google. Nothing signs in with it here.
+      GOOGLE_CLIENT_ID: only-for-ci
+      GOOGLE_CLIENT_SECRET: only-for-ci
+      # The only token the stand-in for TMDB accepts.
+      TMDB_API_KEY: only.for.tests
+      # Milliseconds. The first start of Maestro's driver takes longer here than it waits by default.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Random for each run, because a fixed password in a public file sets off secret scanners.
+      - name: Create the secrets of the server
+        run: |
+          echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "DEVELOPMENT_SIGN_IN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - name: Start PostgreSQL
+        run: |
+          brew install postgresql@18
+          "$(brew --prefix postgresql@18)/bin/pg_ctl" start --wait \
+            --pgdata "$(brew --prefix)/var/postgresql@18" --log "$RUNNER_TEMP/postgresql.log"
+      - name: Start a simulator
+        run: |
+          simulator=$(xcrun simctl create Popcue "iPhone 17")
+          xcrun simctl boot "$simulator"
+          echo "SIMULATOR=$simulator" >> "$GITHUB_ENV"
+      - name: Install Maestro
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v8
+        with:
+          name: popcue-app
+      - run: |
+          tar xzf Popcue.tar.gz
+          xcrun simctl bootstatus "$SIMULATOR"
+          data="$HOME/Library/Developer/CoreSimulator/Devices/$SIMULATOR/data"
+          find "$data" -name '*UserSettings.plist' | sed "s#$data/##"
+          if [ "${{ matrix.variant }}" = restriction ]; then
+            for settings in Library/UserConfigurationProfiles/EffectiveUserSettings.plist Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles/Library/ConfigurationProfiles/UserSettings.plist; do
+              plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$data/$settings"
+            done
+          fi
+          if [ "${{ matrix.variant }}" = webui ]; then
+            xcrun simctl spawn "$SIMULATOR" defaults write com.apple.WebUI AutoFillPasswords -bool NO
+          fi
+          xcrun simctl install "$SIMULATOR" Popcue.app
+          mkdir -p out
+          nohup node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts > out/server.log 2>&1 &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
+          cat > probe.yaml <<'F'
+          appId: it.lets-watch.popcue
+          ---
+          - repeat:
+              times: 8
+              commands:
+                - launchApp:
+                    clearState: true
+                    clearKeychain: true
+                - tapOn:
+                    id: watchlist-sign-in
+                - tapOn:
+                    id: development-email
+                - inputText: test@example.com
+                - pressKey: Enter
+                - inputText: ${PASSWORD}
+                - pressKey: Enter
+                - runFlow:
+                    when:
+                      visible: Save Password.*
+                    commands:
+                      - evalScript: ${console.log("PROMPT")}
+                      - tapOn: Not Now
+                - assertVisible:
+                    id: watchlist
+          F
+          maestro test --test-output-dir out -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" probe.yaml | tee log.txt || true
+          cat $(find out -name maestro.log) > all.log
+          echo "RESULT prompts $(grep -c 'Tap on.*Not Now.*COMPLETED' all.log) signins $(grep -c 'watchlist is visible COMPLETED' all.log)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe-${{ matrix.variant }}
+          path: out

@@ -147,5 +147,33 @@
         }
       }
     ]
+  },
+  "videos": {
+    "results": [
+      {
+        "iso_639_1": "de",
+        "iso_3166_1": "DE",
+        "name": "Teaser",
+        "key": "inventedV07",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Teaser",
+        "official": true,
+        "published_at": "2026-12-03T16:00:00.000Z",
+        "id": "invented-video-7"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Official Trailer",
+        "key": "inventedV08",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2026-11-19T16:00:00.000Z",
+        "id": "invented-video-8"
+      }
+    ]
   }
 }

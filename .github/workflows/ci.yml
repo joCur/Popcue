@@ -260,11 +260,21 @@ jobs:
             "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      # Otherwise iOS offers to save the password after signing in and covers the app with its dialog.
+      - name: Turn off filling in passwords
+        run: |
+          xcrun simctl bootstatus "$SIMULATOR"
+          data="$HOME/Library/Developer/CoreSimulator/Devices/$SIMULATOR/data"
+          for settings in \
+            Library/UserConfigurationProfiles/EffectiveUserSettings.plist \
+            Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles/Library/ConfigurationProfiles/UserSettings.plist
+          do
+            plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$data/$settings"
+          done
       # The flows run in the same order as on Android.
       - name: Drive the app in the simulator
         run: |
           mkdir -p maestro-output
-          xcrun simctl bootstatus "$SIMULATOR"
           xcrun simctl install "$SIMULATOR" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/Popcue.app
           maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue e2e/maestro/switch-tabs.yaml
           nohup node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts > maestro-output/server.log 2>&1 &
