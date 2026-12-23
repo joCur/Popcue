@@ -53,19 +53,19 @@ test.describe("signed in", () => {
     await expect(saveButton(page)).toBeVisible();
   });
 
-  test("a saved film sends popcorn from its button into the bucket", async ({ page }) => {
-    const button = await measure(saveButton(page));
+  test("popcorn flies in for a saved film and falls into the bucket from above", async ({
+    page,
+  }) => {
     await holdTime(page);
-
     await saveButton(page).click();
     await waitFor(page, "film-saved");
     await expect(saveButton(page)).toBeChecked();
     await page.clock.runFor(100);
     const start = await measure(pieces(page));
-    expect(Math.hypot(start.x - button.x, start.y - button.y)).toBeLessThan(60);
+    expect(start.x).toBeGreaterThan(330);
 
     await page.clock.runFor(200);
-    const { x, y } = await measure(bucket(page));
+    const { x, y, top } = await measure(bucket(page));
     const isInTheWay = await page.evaluate(
       (point) =>
         document.elementFromPoint(point.x, point.y)?.closest("[data-testid^=popcorn]") !== null,
@@ -73,10 +73,19 @@ test.describe("signed in", () => {
     );
     expect(isInTheWay).toBe(false);
 
-    await page.clock.runFor(1_700);
-    await expect(pieces(page)).toHaveCount(0);
+    let last = start;
+    let isFalling = false;
+    for (; (await pieces(page).count()) > 0; await page.clock.runFor(30)) {
+      const piece = await measure(pieces(page));
+      expect(piece.y).toBeLessThan(top);
+      isFalling = piece.y > last.y;
+      last = piece;
+    }
+    expect(isFalling).toBe(true);
+    expect(Math.abs(last.x - x)).toBeLessThan(25);
+
     await expect(bucket(page)).toBeVisible();
-    await page.clock.runFor(2_000);
+    await page.clock.runFor(3_000);
     await expect(page.getByTestId("film-saved")).toHaveCount(0);
     await expect(bucket(page)).toHaveCount(0);
   });
@@ -112,7 +121,7 @@ test.describe("signed in", () => {
       const piece = await measure(pieces(page));
       const notice = await measure(page.getByTestId("film-removed"));
       const { right } = await measure(bucket(page));
-      expect(Math.abs(piece.bottom - notice.top)).toBeLessThan(12);
+      expect(Math.abs(piece.y - notice.top)).toBeLessThan(20);
       expect(piece.x).toBeGreaterThan(right - 15);
       expect(piece.right).toBeLessThan(notice.right);
       await page.waitForTimeout(100);

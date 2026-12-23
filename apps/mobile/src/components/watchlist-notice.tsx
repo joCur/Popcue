@@ -1,7 +1,14 @@
 import { useSegments } from "expo-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, Pressable, Text, View, type ViewInstance } from "react-native";
+import {
+  Keyboard,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewInstance,
+} from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -10,7 +17,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePopcorn } from "../popcorn.ts";
-import { anyPiece, throwOut } from "../popcorn-throw.ts";
+import { anyPiece, type Pose, throwOut } from "../popcorn-throw.ts";
 import { tabBarHeight } from "../theme.ts";
 import { useChangeWatchlist, useWatchlistChanges, type WatchlistChange } from "../watchlist.ts";
 import { bucketWidth, PopcornBucket, PopcornPieces } from "./popcorn-stage.tsx";
@@ -110,8 +117,22 @@ function Notice({
   );
 }
 
-// The popcorn bucket stands on the notice. It catches a piece for a saved film and throws one out for
-// a removed film.
+function between(from: number, to: number): number {
+  return from + Math.random() * (to - from);
+}
+
+// Where a piece comes from that somebody next to the screen throws into the bucket: over its right
+// edge, or over the upper one where the right one is too far away. Everything is in heights of the
+// bucket and measured from its base.
+function outsideTheScreen(right: number, top: number): { start: Pose; rise: number } {
+  const angle = between(0, 2 * Math.PI);
+  return right < 8
+    ? { start: { x: right + 0.4, y: top * between(0.35, 0.6), z: 0.2, angle }, rise: 2 }
+    : { start: { x: between(3, 6), y: top + 0.4, z: 0.2, angle }, rise: 0.5 };
+}
+
+// The popcorn bucket stands on the notice. A piece flies into it for a saved film, and it throws one
+// out for a removed film.
 function WithPopcorn({
   change,
   changedAt,
@@ -121,7 +142,8 @@ function WithPopcorn({
   changedAt: number;
   children: ReactNode;
 }) {
-  const { pieces, current, squeezed, leaning, release, drop, takeBack } = usePopcorn();
+  const { pieces, current, squeezed, leaning, release, throwIn, takeBack } = usePopcorn();
+  const { width: screenWidth } = useWindowDimensions();
   const place = useRef<ViewInstance>(null);
   const isUp = useRef(false);
   // A shorter text after a longer one would let the bucket fall.
@@ -166,19 +188,12 @@ function WithPopcorn({
       takeBack(removed.id);
       return;
     }
-    const from = change.action === "save" ? change.from : undefined;
     place.current?.measureInWindow((x, y) => {
-      drop(
-        anyPiece(),
-        {
-          x: from ? (from.x - x - bucketLeft) / bucketHeight : 0,
-          // From above the screen where nobody tapped a button.
-          y: from ? (y - from.y) / bucketHeight : y / bucketHeight + 1,
-          z: 0.2,
-          angle: 0,
-        },
-        from !== undefined,
+      const { start, rise } = outsideTheScreen(
+        (screenWidth - x - bucketLeft) / bucketHeight,
+        y / bucketHeight,
       );
+      throwIn(anyPiece(), start, rise);
     });
   }, [changedAt]);
 

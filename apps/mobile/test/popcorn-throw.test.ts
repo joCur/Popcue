@@ -51,18 +51,19 @@ describe("popcorn", () => {
   });
 
   it.each([
-    { from: "the upper right", x: 6, y: 13 },
+    { from: "the right edge of a screen", x: 6, y: 6 },
     { from: "close above", x: 0.2, y: 2 },
     { from: "the floor next to it", x: 1.8, y: 0.2 },
     { from: "above the screen", x: 0, y: 17 },
   ])("falls into the bucket from $from", ({ x, y }) => {
     const random = createRandom(4);
-    const { path, topAt } = throwInto(anyPiece(random), { x, y, z: 0.2, angle: 0 }, random);
+    const { path, topAt } = throwInto(anyPiece(random), { x, y, z: 0.2, angle: 0 }, 2, random);
     const end = poseAt(path, durationOf(path));
 
     expect(Math.abs(end.x)).toBeLessThan(0.4);
     expect(Math.abs(end.z)).toBeLessThan(0.1);
     expect(end.y).toBeLessThan(1.1);
-    expect(poseAt(path, topAt).y).toBeGreaterThan(Math.max(y, 1.44));
+    // From so high above that it falls into the bucket and does not slip in from the side.
+    expect(poseAt(path, topAt).y).toBeGreaterThan(Math.max(y, 1.1) + 1.5);
   });
 });

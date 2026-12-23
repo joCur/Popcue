@@ -3,7 +3,6 @@ import { type Href, Link } from "expo-router";
 import { Pressable, Text, useColorScheme, View } from "react-native";
 import { neutralColors } from "../film-colors.ts";
 import { useFilmDate } from "../film-date.ts";
-import type { ScreenPoint } from "../watchlist.ts";
 import { FilmPoster } from "./film-poster.tsx";
 import { SaveButton } from "./save-button.tsx";
 
@@ -31,7 +30,7 @@ export function FilmTile({
   // 0 for a film that starts today, and left out where there is nothing to wait for.
   daysLeft?: number;
   posterWidth: number;
-  save: { isSaved: boolean; onToggle: (from?: ScreenPoint) => void };
+  save: { isSaved: boolean; onToggle: () => void };
   testID: string;
   href: Href;
   // Called before the page of the film opens.

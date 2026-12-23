@@ -2,7 +2,7 @@ import type { FoundFilm, ListedFilm } from "@popcue/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { listedFilmKey } from "./film.ts";
 import { daysUntil, useToday } from "./today.ts";
-import { type ScreenPoint, useSavedFilms } from "./watchlist.ts";
+import { useSavedFilms } from "./watchlist.ts";
 
 export type FilmInList = ListedFilm & Partial<Pick<FoundFilm, "year">>;
 
@@ -28,10 +28,10 @@ export function useFilmCards() {
       onPressIn: remember,
       save: {
         isSaved: isSaved(id),
-        onToggle: (from?: ScreenPoint) => {
+        onToggle: () => {
           // The sign-in shows the film to whoever is signed out.
           remember();
-          toggleSaved({ id, title }, from);
+          toggleSaved({ id, title });
         },
       },
     };

@@ -3,7 +3,6 @@ import { type Href, Link } from "expo-router";
 import { Platform, Pressable, Text, useColorScheme, useWindowDimensions, View } from "react-native";
 import { filmColors, neutralColors } from "../film-colors.ts";
 import { useFilmDate } from "../film-date.ts";
-import type { ScreenPoint } from "../watchlist.ts";
 import { FilmDays } from "./film-days.tsx";
 import { FilmPoster } from "./film-poster.tsx";
 import { compactSaveButtonSize, SaveButton } from "./save-button.tsx";
@@ -33,7 +32,7 @@ export function FilmCard({
   daysLeft?: number;
   isLarge?: boolean;
   // Puts a button in the place of the days, which then stand next to the date.
-  save?: { isSaved: boolean; onToggle: (from?: ScreenPoint) => void };
+  save?: { isSaved: boolean; onToggle: () => void };
   testID: string;
   // Where the card leads. Without it, it only shows the film.
   href?: Href;

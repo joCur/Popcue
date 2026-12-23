@@ -25,6 +25,8 @@ import {
 const duckMs = 110;
 // The pictures of a piece need a moment to appear.
 const appearMs = 50;
+// In heights of the bucket, so that a piece that hops back visibly falls into it from above.
+const hopHeight = 2;
 // Lets the bucket swing four times a second and settle within half a second.
 const settling = { mass: 1, stiffness: 750, damping: 17 };
 
@@ -39,8 +41,6 @@ export type ShownPiece = {
   // first of these times and after the second one.
   leavesAt: number;
   entersAt: number;
-  // Whether it appears like a kernel that pops.
-  pops: boolean;
   isMoving: boolean;
   // Null for a piece that ends in the bucket.
   lying: LyingPiece | null;
@@ -124,7 +124,6 @@ export function usePopcorn() {
         played: makeMutable(0),
         leavesAt: flight.topAt,
         entersAt: Number.POSITIVE_INFINITY,
-        pops: false,
         isMoving: true,
         lying,
       };
@@ -139,13 +138,13 @@ export function usePopcorn() {
     [change, squeeze, later, play],
   );
 
-  // Lets a piece pop up somewhere and fall into the bucket.
-  const drop = useCallback(
-    (piece: Piece, from: Pose, pops: boolean) => {
+  // Throws a piece into the bucket from somewhere else.
+  const throwIn = useCallback(
+    (piece: Piece, from: Pose, rise: number) => {
       if (isMotionReduced) {
         return;
       }
-      const { path, topAt } = throwInto(piece, from);
+      const { path, topAt } = throwInto(piece, from, rise);
       const id = ++lastId.current;
       const shown: ShownPiece = {
         id,
@@ -154,7 +153,6 @@ export function usePopcorn() {
         played: makeMutable(0),
         leavesAt: -1,
         entersAt: topAt,
-        pops,
         isMoving: true,
         lying: null,
       };
@@ -176,7 +174,7 @@ export function usePopcorn() {
         return;
       }
       const played = Math.min(shown.played.value, durationOf(shown.path));
-      const back = throwInto(shown.piece, poseAt(shown.path, played));
+      const back = throwInto(shown.piece, poseAt(shown.path, played), hopHeight);
       // The way back continues where the piece is, so that it does not jump.
       const passed = shown.path.slice(0, Math.ceil(played * 60) * 4);
       const start = durationOf(passed) + 1 / 60;
@@ -193,5 +191,5 @@ export function usePopcorn() {
     [isMotionReduced, change, disappearInBucket, play],
   );
 
-  return { pieces, current, squeezed, leaning, release, drop, takeBack };
+  return { pieces, current, squeezed, leaning, release, throwIn, takeBack };
 }

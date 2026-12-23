@@ -68,7 +68,7 @@ export function PopcornBucket({
 }
 
 const PieceView = memo(function PieceView({
-  shown: { id, piece, path, played, leavesAt, entersAt, pops },
+  shown: { id, piece, path, played, leavesAt, entersAt },
   layer,
   bucketHeight,
 }: {
@@ -83,18 +83,14 @@ const PieceView = memo(function PieceView({
     const seconds = played.value;
     const { x, y, z, angle } = poseAt(path, seconds);
     const isBehind = seconds < leavesAt || seconds > entersAt;
-    // A kernel that pops is tiny at first and then, for a moment, larger than it will be.
-    const popped =
-      seconds < 0.09 ? 0.2 + 11 * seconds : 1 + 0.19 * Math.exp(-14 * (seconds - 0.09));
-    const scale = size * (pops ? popped : 1);
     return {
       opacity: layer === "always behind" || isBehind === (layer === "behind") ? 1 : 0,
       transform: [
         { translateX: x * bucketHeight },
         { translateY: (z * lookDown - y) * bucketHeight },
         { rotate: `${-angle}rad` },
-        { scaleX: isMirrored ? -scale : scale },
-        { scaleY: scale },
+        { scaleX: isMirrored ? -size : size },
+        { scaleY: size },
       ],
     };
   });

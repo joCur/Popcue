@@ -380,10 +380,16 @@ export function throwOut(
   return isInBucket || isColumn(end, lying) ? null : flight;
 }
 
-// Throws a piece from anywhere above the floor so that it falls into the bucket.
-export function throwInto(piece: Piece, from: Pose, random: Random = Math.random): Flight {
+// Throws a piece from anywhere above the floor so that it falls into the bucket from above. It rises
+// at least as high as this above both of them.
+export function throwInto(
+  piece: Piece,
+  from: Pose,
+  rise: number,
+  random: Random = Math.random,
+): Flight {
   const target = { x: between(random, -0.3, 0.3), y: rim + 0.12, z: 0 };
-  const height = Math.max(from.y, target.y) + between(random, 0.7, 1.1) - from.y;
+  const height = Math.max(from.y, target.y) + rise * between(random, 0.8, 1.2) - from.y;
   const spin = (target.x > from.x ? -1 : 1) * between(random, 6, 11);
   let vx = 0;
   let vy = Math.sqrt(2 * gravity * height);
