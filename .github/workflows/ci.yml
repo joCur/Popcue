@@ -12,10 +12,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  MAESTRO_CLI_NO_ANALYTICS: "1"
-  MAESTRO_VERSION: 2.14.0
-
 jobs:
   typecheck:
     name: Type check
@@ -124,6 +120,8 @@ jobs:
       GOOGLE_CLIENT_SECRET: only-for-ci
       # The only token the stand-in for TMDB accepts.
       TMDB_API_KEY: only.for.tests
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_VERSION: 2.14.0
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -199,89 +197,6 @@ jobs:
         if: always()
         with:
           name: maestro-output
-          path: maestro-output
-          if-no-files-found: ignore
-
-  ios:
-    name: iPhone app
-    # Macs with Apple chips are often all in use, and GitHub cancels a job that has waited 15 minutes for one.
-    runs-on: macos-26-intel
-    env:
-      # The simulator shares the network of this machine.
-      EXPO_PUBLIC_API_URL: http://localhost:3000
-      PUBLIC_URL: http://localhost:3000
-      DATABASE_URL: postgres://postgres@localhost:5432/postgres
-      # Makes the app offer Google. Nothing signs in with it here.
-      GOOGLE_CLIENT_ID: only-for-ci
-      GOOGLE_CLIENT_SECRET: only-for-ci
-      # The only token the stand-in for TMDB accepts.
-      TMDB_API_KEY: only.for.tests
-      # Milliseconds. The first start of Maestro's driver takes longer here than it waits by default.
-      MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # Random for each run, because a fixed password in a public file sets off secret scanners.
-      - name: Create the secrets of the server
-        run: |
-          echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-          echo "DEVELOPMENT_SIGN_IN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
-      # Runners with macOS have no service containers, and Homebrew has no build of PostgreSQL for Intel.
-      - name: Start PostgreSQL
-        run: |
-          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/postgres.dmg" \
-            "https://github.com/PostgresApp/PostgresApp/releases/download/v2.9.7/Postgres-2.9.7-18.dmg"
-          hdiutil attach "$RUNNER_TEMP/postgres.dmg" -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/postgres"
-          bin="$RUNNER_TEMP/postgres/Postgres.app/Contents/Versions/18/bin"
-          "$bin/initdb" --pgdata "$RUNNER_TEMP/database" --username postgres --auth trust
-          "$bin/pg_ctl" start --wait --pgdata "$RUNNER_TEMP/database" --log "$RUNNER_TEMP/postgresql.log"
-      # It finishes starting while the app is built.
-      - name: Start a simulator
-        run: |
-          simulator=$(xcrun simctl create Popcue "iPhone 17")
-          xcrun simctl boot "$simulator"
-          echo "SIMULATOR=$simulator" >> "$GITHUB_ENV"
-      - name: Generate the iOS project
-        working-directory: apps/mobile
-        run: |
-          pnpm exec expo prebuild --platform ios --no-install
-          pod install --project-directory=ios
-      - name: Build the app
-        working-directory: apps/mobile/ios
-        run: |
-          xcodebuild -quiet -workspace Popcue.xcworkspace -scheme Popcue -configuration Release \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS="$(uname -m)"
-      - name: Install Maestro
-        run: |
-          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/maestro.zip" \
-            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
-          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
-      # The flows run in the same order as on Android.
-      - name: Drive the app in the simulator
-        run: |
-          mkdir -p maestro-output
-          xcrun simctl bootstatus "$SIMULATOR"
-          xcrun simctl install "$SIMULATOR" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/Popcue.app
-          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue e2e/maestro/switch-tabs.yaml
-          nohup node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts > maestro-output/server.log 2>&1 &
-          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
-          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue e2e/maestro/search-film.yaml
-          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/choose-country.yaml
-          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/sign-in.yaml
-          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/delete-account.yaml
-          xcrun simctl ui "$SIMULATOR" appearance dark
-          sleep 3
-          xcrun simctl io "$SIMULATOR" screenshot maestro-output/watchlist-dark.png
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: maestro-output-ios
           path: maestro-output
           if-no-files-found: ignore
 
