@@ -12,7 +12,7 @@ const torso: Part = {
   x: 59,
   y: 165,
   width: 329,
-  height: 365,
+  height: 351,
 };
 const leg = {
   source: require("../../assets/popcorn/usher-leg.png"),
