@@ -1,0 +1,62 @@
+name: Emulator probe
+on:
+  push:
+    branches: [claude/project-thread-6obwy2]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: Probe ${{ matrix.variant.name }} ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+        variant:
+          - { name: google-2-cores, target: google_apis, cores: 2, ram: "" }
+          - { name: google-4-cores, target: google_apis, cores: 4, ram: 4096M }
+          - { name: aosp-2-cores, target: default, cores: 2, ram: "" }
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+    steps:
+      - name: Prepare
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          cat > flow.yaml <<'F'
+          appId: com.android.settings
+          ---
+          - repeat:
+              times: 15
+              commands:
+                - launchApp:
+                    clearState: true
+          F
+          cat > probe.sh <<'F'
+          adb shell settings put global hide_error_dialogs 1
+          echo "autofill: $(adb shell settings get secure autofill_service)"
+          adb shell pm list packages | grep -i -E "launcher|gms|as$|settings$"
+          ok=0; failed=0; offline=0; launches=0
+          for i in $(seq 8); do
+            if timeout 300 maestro test --test-output-dir "out-$i" flow.yaml > "log-$i.txt" 2>&1; then ok=$((ok+1)); else failed=$((failed+1)); tail -n 15 "log-$i.txt"; fi
+            grep -r -q "device offline" "log-$i.txt" "out-$i" && offline=$((offline+1))
+            launches=$((launches + $(grep -c "Launch app.*COMPLETED" "log-$i.txt")))
+            adb wait-for-device
+          done
+          echo "RESULT ok=$ok failed=$failed offline=$offline launches=$launches"
+          F
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: ${{ matrix.variant.target }}
+          arch: x86_64
+          profile: pixel_7
+          cores: ${{ matrix.variant.cores }}
+          ram-size: ${{ matrix.variant.ram }}
+          script: bash probe.sh
