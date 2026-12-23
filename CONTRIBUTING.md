@@ -55,6 +55,16 @@ Both are tested by hand. The settings are described in `.env.example`.
 - Apple: a real iPhone with an Apple account and a development build. The server has to reach Apple, but Apple does not have to reach the server.
 - Google: any phone or simulator. Google sends people back to `PUBLIC_URL` and accepts only `https` addresses or `localhost`. The iOS Simulator reaches the server at `http://localhost:3000`, an Android device does after `adb reverse tcp:3000 tcp:3000`, and an iPhone needs a server with an `https` address.
 
+### Push notifications
+
+Only a real phone shows whether they arrive, so that is tested by hand. Expo passes them on, which needs no setting on the server but a key from Apple. It is stored at Expo as well. The account holder of the Apple team sets it up once in `apps/mobile`, under "Push Notifications" for the profile `production`:
+
+```sh
+npx eas-cli credentials --platform ios
+```
+
+Android still lacks a Firebase project, so an Android phone cannot be registered yet.
+
 ## Checks
 
 | Command           | What it does                                                                         |

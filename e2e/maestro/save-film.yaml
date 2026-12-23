@@ -43,6 +43,23 @@ appId: ${APP_ID}
 - assertVisible:
     id: notifications-off
 - takeScreenshot: notifications-off
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: turn-on-notifications
+- takeScreenshot: settings-notifications-off
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: BackButton
 # The account has been in Japan since choose-country.yaml. The film has no date there, so it counts as
 # upcoming and has a reminder.
 - tapOn:
@@ -93,3 +110,9 @@ appId: ${APP_ID}
     commands:
       - assertNotVisible:
           id: notifications-off
+      - tapOn:
+          id: open-settings
+      - scrollUntilVisible:
+          element:
+            id: send-test-notification
+      - takeScreenshot: settings-notifications-on

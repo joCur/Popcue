@@ -3,6 +3,7 @@ import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AppState, StatusBar, useColorScheme } from "react-native";
+import { DeviceRegistration } from "../components/device-registration.tsx";
 import { NotificationRequest } from "../components/notification-request.tsx";
 import { WatchlistNotice } from "../components/watchlist-notice.tsx";
 import { useAppFonts } from "../fonts.ts";
@@ -73,6 +74,7 @@ export default function RootLayout() {
         </Stack>
         <WatchlistNotice />
         <NotificationRequest />
+        <DeviceRegistration />
       </ThemeProvider>
     </QueryClientProvider>
   );
