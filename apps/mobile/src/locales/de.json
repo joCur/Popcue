@@ -13,7 +13,8 @@
     "daysLeft_other": "in {{count}} Tagen",
     "daysUnit_one": "Tag",
     "daysUnit_other": "Tage",
-    "reminder": "Erinnerung am {{date}}"
+    "reminder": "Erinnerung am {{date}}",
+    "dateOpen": "Termin offen"
   },
   "signIn": {
     "action": "Anmelden",
@@ -35,6 +36,29 @@
     "signedOut": "Du bist nicht angemeldet.",
     "signOut": "Abmelden",
     "signOutFailed": "Das Abmelden hat nicht geklappt. Versuche es noch einmal."
+  },
+  "country": {
+    "title": "Land",
+    "hint": "Danach richten sich alle Kinostarts. Die Sprache der App bleibt gleich.",
+    "suggestion": "Dein Land: {{country}}",
+    "suggestionHint": "Danach richten sich alle Kinostarts. Der Vorschlag stammt aus den Einstellungen deines Geräts.",
+    "missing": "Wähle dein Land",
+    "confirm": "Stimmt",
+    "change": "Ändern",
+    "choose": "Land wählen",
+    "search": "Land suchen",
+    "notFound": "Kein Land gefunden.",
+    "saveFailed": "Das Land konnte nicht gespeichert werden. Versuche es noch einmal.",
+    "loadFailed": "Die Länder lassen sich gerade nicht laden. Popcue versucht es weiter."
+  },
+  "countryNames": {
+    "CS": "Serbien und Montenegro",
+    "SU": "Sowjetunion",
+    "TP": "Osttimor",
+    "XC": "Tschechoslowakei",
+    "XG": "DDR",
+    "XI": "Nordirland",
+    "YU": "Jugoslawien"
   },
   "connection": {
     "title": "Popcue erreicht den Server nicht",

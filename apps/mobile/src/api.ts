@@ -11,3 +11,13 @@ if (!apiUrl) {
 }
 
 export const { api } = hc<AppType>(apiUrl);
+
+// Returns the body of an answer, and throws when the server refused the request.
+export async function readJson(
+  response: Pick<Response, "ok" | "status" | "json">,
+): Promise<unknown> {
+  if (!response.ok) {
+    throw new Error(`The server answered with status ${response.status}`);
+  }
+  return response.json();
+}

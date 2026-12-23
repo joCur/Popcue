@@ -60,6 +60,7 @@ export default function RootLayout() {
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ title: t("settings.title") }} />
+          <Stack.Screen name="country" options={{ title: t("country.title") }} />
           <Stack.Screen name="sign-in" options={{ title: t("signIn.action") }} />
         </Stack>
       </ThemeProvider>

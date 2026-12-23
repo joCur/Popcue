@@ -73,9 +73,19 @@ A session lasts a year from the last day it was used. The phone app keeps it in 
 
 Every route of the API needs a session unless it is registered before the check in `app.ts`.
 
+## Country
+
+The country decides which release dates count and has nothing to do with the language of the app. Every request for films names it.
+
+While nobody is signed in, the device keeps it. Until somebody chooses one, the app applies the region set on the device and asks whether it is right. A browser tells only its language, and one that names no region stands for the country where most people speak it. A device can also name a region that is no country, such as Latin America. The app then suggests none and asks for one. It never asks for the location.
+
+Once somebody is signed in, the country in their settings applies on all their devices. An account without one takes over that of the device, chosen or suggested, because the server cannot remind anyone without a country. Signing out brings back the one of the device.
+
+People choose from all countries TMDB knows, among them former ones. TMDB also names them in the language of the app, and the translation files hold the names it has only in English.
+
 ## External services
 
-- **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server. One request reads a film with its release dates in all countries and its texts in all languages, and the server keeps the answer in memory for an hour. It also reads each poster once to find its main colour and keeps the colour in memory until it restarts. A film whose poster cannot be read is served without a colour.
+- **TMDB** provides films, release dates and trailers. Only `packages/movies` knows its response format. The app never calls the TMDB API itself, because the token stays on the server; only posters come straight from TMDB's image server. One request reads a film with its release dates in all countries and its texts in all languages, and the server keeps the answer in memory for an hour. It also reads each poster once to find its main colour and keeps the colour in memory until it restarts. A film whose poster cannot be read is served without a colour. The list of countries comes from TMDB as well and is kept for an hour.
 - **Apple and Google** confirm who signs in. Only `apps/api` talks to them.
 - **Expo Push** passes notifications on to Apple and Google. Only `packages/push` talks to it.
 
@@ -148,6 +158,6 @@ Do not write tests of library or framework behaviour, trivial code, things the t
 - An existing test changes only when the required behaviour changed, and the pull request says which criterion changed and why.
 - Push delivery and native sign-in need a real device and are tested by hand.
 
-Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. In an Android emulator and in the iOS Simulator, Maestro switches between the tabs without a server and signs in to one with the development sign-in. Both platforms run the same flows.
+Playwright tests run against the real server with the built web version, once with the development sign-in and once set up like the published image. `e2e/tmdb-stand-in.ts` replaces TMDB in this server. Film bands are tested on a page of their own in `apps/mobile/test/film-bands`, which shows the films in its address and is not part of the app. In an Android emulator and in the iOS Simulator, Maestro switches between the tabs without a server. With one, it chooses a country, takes it into an account and signs in with the development sign-in. Both platforms run the same flows.
 
 CI runs type check, Biome, unit and API tests, the build of the web version, the end-to-end tests on all three platforms, translation key parity and a check of the pull request title. It also builds the server image and starts it with `compose.yaml`.

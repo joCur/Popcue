@@ -42,7 +42,7 @@ function receivedCookie(response: Response): string {
     .join("; ");
 }
 
-// No personal route exists yet, so a request that gets past the check finds nothing.
+// This route does not exist yet, so a request that gets past the check finds nothing.
 async function isLetIn(app: App, cookie: string): Promise<boolean> {
   const { status } = await app.request("/api/watchlist", { headers: { cookie } });
   expect([401, 404]).toContain(status);

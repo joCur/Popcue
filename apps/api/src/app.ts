@@ -2,9 +2,13 @@ import type { HealthResponse, SignInMethods } from "@popcue/contracts";
 import { type Database, pingDatabase } from "@popcue/db";
 import { type FilmSource, withFilmCache } from "@popcue/movies";
 import { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
 import manifest from "../package.json" with { type: "json" };
 import { type AuthSettings, createAuth } from "./auth.ts";
+import { createCountryRoutes } from "./countries.ts";
 import { createFilmRoutes } from "./films.ts";
+import type { SessionVariables } from "./session.ts";
+import { createSettingsRoutes } from "./settings.ts";
 
 const { version } = manifest;
 
@@ -21,6 +25,7 @@ export function createApp({
   films: FilmSource;
 }) {
   const auth = createAuth(db, authSettings);
+  const cachedFilms = withFilmCache(films, now);
 
   return (
     new Hono()
@@ -43,20 +48,25 @@ export function createApp({
         } satisfies SignInMethods),
       )
       .on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw))
-      .route("/films", createFilmRoutes(withFilmCache(films, now), now))
+      .route("/films", createFilmRoutes(cachedFilms, now))
+      .route("/countries", createCountryRoutes(cachedFilms))
       // Every route from here on is personal. A public one has to be registered above.
-      .use(async (c, next) => {
-        const session = await auth.api.getSession({
-          headers: c.req.raw.headers,
-          // An extended session needs a cookie that lasts as long, and only Better Auth's own route
-          // sends one.
-          query: { disableRefresh: true },
-        });
-        if (!session) {
-          return c.body(null, 401);
-        }
-        return next();
-      })
+      .use(
+        createMiddleware<{ Variables: SessionVariables }>(async (c, next) => {
+          const session = await auth.api.getSession({
+            headers: c.req.raw.headers,
+            // An extended session needs a cookie that lasts as long, and only Better Auth's own route
+            // sends one.
+            query: { disableRefresh: true },
+          });
+          if (!session) {
+            return c.body(null, 401);
+          }
+          c.set("userId", session.user.id);
+          return next();
+        }),
+      )
+      .route("/settings", createSettingsRoutes(db, now))
   );
 }
 

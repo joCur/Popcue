@@ -2,6 +2,7 @@ appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
+    clearKeychain: true
 - tapOn:
     id: watchlist-sign-in
 - assertVisible:

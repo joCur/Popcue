@@ -1,10 +1,43 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { Link, useRouter } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, useColorScheme, View } from "react-native";
 import { authClient, throwOnError } from "../auth.ts";
 import { Button } from "../components/button.tsx";
 import { Screen } from "../components/screen.tsx";
+import { useCountries, useCountry } from "../country.ts";
+import { palettes } from "../theme.ts";
+
+function CountrySetting() {
+  const { t } = useTranslation();
+  const palette = palettes[useColorScheme() === "dark" ? "dark" : "light"];
+  const { data: applied } = useCountry();
+  const { data: countries } = useCountries();
+  const country = countries?.find(({ code }) => code === applied?.code);
+  const label = applied && countries && (country?.name ?? t("country.choose"));
+
+  return (
+    <Link href="/country" asChild>
+      <Pressable
+        testID="open-countries"
+        aria-label={[t("country.title"), label].filter(Boolean).join(", ")}
+        className="min-h-[52px] flex-row items-center justify-between gap-3 bg-surface px-4 py-3 active:opacity-60"
+      >
+        {label ? (
+          <Text className="shrink font-bold text-base text-foreground">{label}</Text>
+        ) : (
+          <ActivityIndicator />
+        )}
+        <SymbolView
+          name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+          tintColor={palette.muted}
+          size={20}
+        />
+      </Pressable>
+    </Link>
+  );
+}
 
 function SignedInAccount({ name, email }: { name: string; email: string }) {
   const { t } = useTranslation();
@@ -51,6 +84,13 @@ export default function SettingsScreen() {
 
   return (
     <Screen testID="settings-screen">
+      <View className="mb-6 w-full max-w-md gap-4">
+        <Text role="heading" className="font-heading text-3xl text-foreground tracking-[-0.5px]">
+          {t("country.title")}
+        </Text>
+        <Text className="font-medium text-base text-muted">{t("country.hint")}</Text>
+        <CountrySetting />
+      </View>
       <View className="w-full max-w-md gap-4">
         <Text role="heading" className="font-heading text-3xl text-foreground tracking-[-0.5px]">
           {t("settings.account")}

@@ -122,8 +122,8 @@ jobs:
       # Makes the app offer Google. Nothing signs in with it here.
       GOOGLE_CLIENT_ID: only-for-ci
       GOOGLE_CLIENT_SECRET: only-for-ci
-      # Lets the server start. Nothing here reads films.
-      TMDB_API_KEY: only.for.ci
+      # The only token the stand-in for TMDB accepts.
+      TMDB_API_KEY: only.for.tests
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -171,7 +171,8 @@ jobs:
       # so busy that the connection to the emulator can break off in the middle of a flow.
       # The launcher can hang while the emulator starts, and Android then covers the app with a dialog.
       # The setting prevents such dialogs, and stopping the launcher closes one that is already open.
-      # The server starts only for the second flow, because the tabs have to work without one.
+      # The server starts only after the first flow, because the tabs have to work without one. Choosing
+      # the country comes before the other sign-in, because it needs an account that has none.
       - name: Drive the app in an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -184,8 +185,9 @@ jobs:
             adb shell am force-stop com.android.launcher3
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue e2e/maestro/switch-tabs.yaml
-            nohup node apps/api/src/main.ts > maestro-output/server.log 2>&1 &
+            nohup node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts > maestro-output/server.log 2>&1 &
             curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
+            maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/choose-country.yaml
             maestro test --test-output-dir maestro-output -e APP_ID=it.lets_watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/sign-in.yaml
             adb shell cmd uimode night yes
             sleep 3
@@ -208,8 +210,8 @@ jobs:
       # Makes the app offer Google. Nothing signs in with it here.
       GOOGLE_CLIENT_ID: only-for-ci
       GOOGLE_CLIENT_SECRET: only-for-ci
-      # Lets the server start. Nothing here reads films.
-      TMDB_API_KEY: only.for.ci
+      # The only token the stand-in for TMDB accepts.
+      TMDB_API_KEY: only.for.tests
       # Milliseconds. The first start of Maestro's driver takes longer here than it waits by default.
       MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
     steps:
@@ -253,15 +255,16 @@ jobs:
           brew install postgresql@18
           "$(brew --prefix postgresql@18)/bin/pg_ctl" start --wait \
             --pgdata "$(brew --prefix)/var/postgresql@18" --log "$RUNNER_TEMP/postgresql.log"
-      # The server starts only for the second flow, because the tabs have to work without one.
+      # The flows run in the same order as on Android.
       - name: Drive the app in the simulator
         run: |
           mkdir -p maestro-output
           xcrun simctl bootstatus "$SIMULATOR"
           xcrun simctl install "$SIMULATOR" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/Popcue.app
           maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue e2e/maestro/switch-tabs.yaml
-          nohup node apps/api/src/main.ts > maestro-output/server.log 2>&1 &
+          nohup node --import ./e2e/tmdb-stand-in.ts apps/api/src/main.ts > maestro-output/server.log 2>&1 &
           curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
+          maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/choose-country.yaml
           maestro test --test-output-dir maestro-output -e APP_ID=it.lets-watch.popcue -e PASSWORD="$DEVELOPMENT_SIGN_IN_PASSWORD" e2e/maestro/sign-in.yaml
           xcrun simctl ui "$SIMULATOR" appearance dark
           sleep 3
