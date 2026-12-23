@@ -19,17 +19,19 @@ import { WatchlistFilms } from "../../components/watchlist-films.tsx";
 import { useFilmList } from "../../film-lists.ts";
 import { useWatchlist, watchlistKey } from "../../watchlist.ts";
 
-// Returns the films as they were when a screen opened above the tabs, until it is closed. On iOS the
-// page of a film grows out of its card, and the system holds on to the native view of the card until
-// the page is closed. React Native would give the view of a card that is removed before that to
-// whatever appears next, which is then invisible or has no background.
-function useFilmsBehindScreen(films: WatchlistFilm[] | undefined) {
-  const isVisible = useSegments()[0] === "(tabs)";
-  const [lastFilms, setLastFilms] = useState(films);
-  if (isVisible && lastFilms !== films) {
-    setLastFilms(films);
+// Returns the films as they were when the page of a film opened, until somebody is back at the tabs.
+// On iOS the page grows out of the card of the film, and the system holds on to the native view of
+// the card until the page is closed. React Native would give the view of a card that is removed
+// earlier to whatever appears next, which is then invisible or has no background.
+function useFilmsBehindPage(films: WatchlistFilm[] | undefined) {
+  const screen = useSegments()[0];
+  const [kept, setKept] = useState<{ films: WatchlistFilm[] | undefined }>();
+  if (screen === "film" && !kept) {
+    setKept({ films });
+  } else if (screen === "(tabs)" && kept) {
+    setKept(undefined);
   }
-  return isVisible ? films : lastFilms;
+  return kept ? kept.films : films;
 }
 
 function SavedFilms() {
@@ -37,7 +39,7 @@ function SavedFilms() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data, isError, refetch } = useWatchlist();
-  const films = useFilmsBehindScreen(data);
+  const films = useFilmsBehindPage(data);
 
   // The screen stays mounted behind the other ones, and another device can have changed the list.
   useFocusEffect(
