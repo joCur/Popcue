@@ -1,6 +1,6 @@
 import type { HealthResponse, SignInMethods } from "@popcue/contracts";
 import { type Database, pingDatabase } from "@popcue/db";
-import { type FilmSource, withFilmCache } from "@popcue/movies";
+import type { FilmSource } from "@popcue/movies";
 import type { PushSender } from "@popcue/push";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -34,7 +34,6 @@ export function createApp({
   push: PushSender;
 }) {
   const auth = createAuth(db, authSettings);
-  const cachedFilms = withFilmCache(films, now);
 
   return (
     new Hono()
@@ -58,9 +57,9 @@ export function createApp({
       )
       .on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw))
       // Before the films, whose pages have an address of the same form.
-      .route("/films", createFilmListRoutes(cachedFilms, now))
-      .route("/films", createFilmRoutes(cachedFilms, now))
-      .route("/countries", createCountryRoutes(cachedFilms))
+      .route("/films", createFilmListRoutes(films, now))
+      .route("/films", createFilmRoutes(films, now))
+      .route("/countries", createCountryRoutes(films))
       // Every route from here on is personal. A public one has to be registered above.
       .use(
         createMiddleware<{ Variables: SessionVariables }>(async (c, next) => {
@@ -79,7 +78,7 @@ export function createApp({
         }),
       )
       .route("/settings", createSettingsRoutes(db, now))
-      .route("/watchlist", createWatchlistRoutes(db, cachedFilms, now))
+      .route("/watchlist", createWatchlistRoutes(db, films, now))
       .route("/devices", createDeviceRoutes(db, push, wait))
   );
 }

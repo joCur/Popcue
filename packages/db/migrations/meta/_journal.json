@@ -50,6 +50,13 @@
       "when": 1798044706057,
       "tag": "0006_devices",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798060961023,
+      "tag": "0007_reminders",
+      "breakpoints": true
     }
   ]
 }

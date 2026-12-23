@@ -28,19 +28,21 @@ export function createSettingsRoutes(db: Database, now: () => Date) {
   return new Hono<{ Variables: SessionVariables }>()
     .get("/", async (c) => c.json(await readSettings(c.get("userId")), 200))
     .patch("/", settingsUpdate, async (c) => {
-      const { country, leadTimeDays } = c.req.valid("json");
+      const { country, leadTimeDays, timeZone } = c.req.valid("json");
       const userId = c.get("userId");
       await db
         .insert(settings)
         .values({
           userId,
           ...(leadTimeDays && { leadTimeDays }),
+          ...(timeZone && { timeZone }),
           ...(country && { country, countryChangedAt: now() }),
         })
         .onConflictDoUpdate({
           target: settings.userId,
           set: {
             ...(leadTimeDays && { leadTimeDays }),
+            ...(timeZone && { timeZone }),
             ...(country && {
               country,
               // Saving the same country again is no change, and reminders depend on when the last

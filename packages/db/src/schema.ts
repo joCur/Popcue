@@ -1,6 +1,8 @@
 import { type AppLanguage, initialLeadTime, type Poster, type Release } from "@popcue/contracts";
 import {
   boolean,
+  date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -100,7 +102,18 @@ export const settings = pgTable("settings", {
   countryChangedAt: timestamp("country_changed_at", { withTimezone: true }),
   // Applies to every film without a lead time of its own.
   leadTimeDays: integer("lead_time_days").notNull().default(initialLeadTime),
+  // IANA name of the one on the device used last. Null until a device has reported one.
+  timeZone: text("time_zone"),
+  // The last day, where the user is, whose reminders are recorded.
+  remindersRecordedOn: date("reminders_recorded_on"),
 });
+
+interface DateChange {
+  // ISO 8601 instant.
+  knownSince: string;
+  // Whether no date was known before.
+  isFirst: boolean;
+}
 
 // Films that somebody saved, so that watchlists do not depend on TMDB. Shared by all users.
 export const film = pgTable("film", {
@@ -117,6 +130,9 @@ export const film = pgTable("film", {
     .$type<Record<string, string>>()
     .notNull()
     .default({}),
+  // By ISO 3166-1 country, the last time the date that counts there became known or changed. A country
+  // is missing while its date is still the one the film was first stored with.
+  dateChanges: jsonb("date_changes").$type<Record<string, DateChange>>().notNull().default({}),
   // When the film was last read from TMDB, whose terms allow keeping its data for six months.
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
 });
@@ -137,4 +153,27 @@ export const watchlistEntry = pgTable(
     removedAt: timestamp("removed_at", { withTimezone: true }),
   },
   (table) => [primaryKey({ columns: [table.userId, table.filmId] })],
+);
+
+// The reminders of a saved film. They go with its entry, so a film that is saved again starts anew.
+export const notification = pgTable(
+  "notification",
+  {
+    userId: text("user_id").notNull(),
+    filmId: integer("film_id").notNull(),
+    kind: text("kind", { enum: ["lead_time", "release_day", "date_changed"] }).notNull(),
+    // ISO 3166-1.
+    country: text("country").notNull(),
+    releaseDate: date("release_date").notNull(),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.userId, table.filmId, table.kind, table.country, table.releaseDate],
+    }),
+    foreignKey({
+      columns: [table.userId, table.filmId],
+      foreignColumns: [watchlistEntry.userId, watchlistEntry.filmId],
+    }).onDelete("cascade"),
+  ],
 );
