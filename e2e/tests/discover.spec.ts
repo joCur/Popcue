@@ -34,14 +34,29 @@ test("Discover suggests films without a search and an account", async ({ page })
   await expect(page.getByTestId("genres")).toBeVisible();
   const last = lastUpcomingFilm;
   const first = firstUpcomingFilm;
-  expect(await readFilms(section(page, "anticipated"))).toEqual([last, last - 1, last - 2]);
+  const readFirstFilms = async (name: string) => (await readFilms(section(page, name))).slice(0, 3);
+  expect(await readFirstFilms("anticipated")).toEqual([last, last - 1, last - 2]);
   expect(await readFilms(section(page, "recent"))).toEqual([recentFilm]);
   // They start on the same day.
-  expect(await readFilms(section(page, "upcoming"))).toEqual([first + 3, first + 2, first + 1]);
-  expect(await readFilms(section(page, "trending"))).toEqual([last, last - 1, last - 2]);
+  expect(await readFirstFilms("upcoming")).toEqual([first + 3, first + 2, first + 1]);
+  expect(await readFirstFilms("trending")).toEqual([last, last - 1, last - 2]);
 
   await page.getByTestId("search-film").fill("lighthouse");
   await expect(page.getByTestId("suggestions")).toHaveCount(0);
+});
+
+test("a section goes on sideways without moving the page", async ({ page }) => {
+  await page.goto("/discover");
+  await expect(page.getByTestId("genres")).toBeVisible();
+  const films = section(page, "anticipated").getByTestId(/^film-\d+$/);
+  await expect(films).toHaveCount(10);
+  await expect(films.last()).not.toBeInViewport();
+
+  await films.last().scrollIntoViewIfNeeded();
+
+  await expect(films.last()).toBeInViewport({ ratio: 1 });
+  await expect(films.first()).not.toBeInViewport();
+  await expect(page.getByTestId("search-film")).toBeInViewport({ ratio: 1 });
 });
 
 test("a list goes on while somebody scrolls, up to its last film", async ({ page }) => {

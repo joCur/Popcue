@@ -27,7 +27,7 @@ export function Screen({
     >
       <ScrollView
         {...(scrollRef && { ref: scrollRef })}
-        contentContainerClassName="w-full max-w-2xl gap-4 self-center px-5 pt-6"
+        contentContainerClassName="w-full max-w-2xl grow gap-4 self-center px-5 pt-6"
         contentContainerStyle={{ paddingBottom: bottom + coveredHeight + 24 }}
         keyboardShouldPersistTaps="handled"
         // In a browser, a field would also lose the focus when the page scrolls to it.

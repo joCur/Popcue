@@ -10,10 +10,12 @@ import { Screen } from "./screen.tsx";
 
 export function TabScreen({
   title,
+  intro,
   testID,
   children,
 }: {
   title: string;
+  intro?: string;
   testID: string;
   children: ReactNode;
 }) {
@@ -52,6 +54,7 @@ export function TabScreen({
         </View>
       }
     >
+      {intro && <Text className="text-body text-muted">{intro}</Text>}
       <CountryNotice />
       {children}
     </Screen>
