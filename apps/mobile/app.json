@@ -10,7 +10,11 @@
       "usesAppleSignIn": true
     },
     "android": {
-      "package": "it.lets_watch.popcue"
+      "package": "it.lets_watch.popcue",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#111213"
+      }
     },
     "web": {
       "output": "single"
