@@ -1,33 +1,40 @@
 import { type LeadTime, leadTimes } from "@popcue/contracts";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
+import type { FilmColors } from "../film-colors.ts";
 
 export function LeadTimeChoice({
   testID,
+  text,
   label,
   isChosen,
-  className,
+  colors: { text: color, tint, accent, onAccent },
   onPress,
-  children,
 }: {
   testID: string;
-  label: string;
+  text: string;
+  // What a screen reader says, where the text alone is too short for it.
+  label?: string;
   isChosen: boolean;
-  className: string;
+  colors: FilmColors;
   onPress: () => void;
-  children: ReactNode;
 }) {
   return (
     <Pressable
       role="radio"
       testID={testID}
       aria-checked={isChosen}
-      aria-label={label}
+      aria-label={label ?? text}
       onPress={onPress}
-      className={`min-h-[60px] items-center active:opacity-60 ${isChosen ? "bg-foreground" : "bg-surface"} ${className}`}
+      className="min-h-[44px] grow items-center justify-center rounded-full px-3 py-2 active:opacity-70"
+      style={{ backgroundColor: isChosen ? accent : tint }}
     >
-      {children}
+      <Text
+        className="text-center font-semibold text-body"
+        style={{ color: isChosen ? onAccent : color }}
+      >
+        {text}
+      </Text>
     </Pressable>
   );
 }
@@ -36,37 +43,31 @@ export function LeadTimeChoice({
 export function LeadTimeChoices({
   testID,
   chosen,
+  colors,
   onChoose,
 }: {
   // Each choice gets it as well, followed by its days.
   testID: string;
   // Null while none of them is.
   chosen: number | null;
+  colors: FilmColors;
   onChoose: (leadTimeDays: LeadTime) => void;
 }) {
   const { t } = useTranslation();
 
   return (
-    <View className="flex-row gap-2">
-      {leadTimes.map((days) => {
-        const isChosen = days === chosen;
-        return (
-          <LeadTimeChoice
-            key={days}
-            testID={`${testID}-${days}`}
-            label={t("leadTime.weeks", { count: days / 7 })}
-            isChosen={isChosen}
-            className="flex-1 justify-center"
-            onPress={() => onChoose(days)}
-          >
-            <Text
-              className={`font-number text-4xl ${isChosen ? "text-background" : "text-foreground"}`}
-            >
-              {days / 7}
-            </Text>
-          </LeadTimeChoice>
-        );
-      })}
+    <View className="flex-row flex-wrap gap-2">
+      {leadTimes.map((days) => (
+        <LeadTimeChoice
+          key={days}
+          testID={`${testID}-${days}`}
+          text={String(days / 7)}
+          label={t("leadTime.weeks", { count: days / 7 })}
+          isChosen={days === chosen}
+          colors={colors}
+          onPress={() => onChoose(days)}
+        />
+      ))}
     </View>
   );
 }

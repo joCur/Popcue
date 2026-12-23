@@ -51,12 +51,15 @@ export function DeleteAccount({
       role="alert"
       testID="delete-account-question"
       onLayout={onResize}
-      className="gap-1 bg-surface p-4"
+      className="gap-1 rounded-card bg-surface p-4"
     >
-      <Text className="font-bold text-foreground text-xl">{t("deleteAccount.question")}</Text>
-      <Text className="font-medium text-base text-muted">{t("deleteAccount.hint")}</Text>
+      <Text className="font-bold text-foreground text-name">{t("deleteAccount.question")}</Text>
+      <Text className="text-body text-muted">{t("deleteAccount.hint")}</Text>
       {isError && (
-        <Text testID="delete-account-failed" className="mt-2 font-bold text-base text-foreground">
+        <Text
+          testID="delete-account-failed"
+          className="mt-2 font-semibold text-body text-foreground"
+        >
           {t("deleteAccount.failed")}
         </Text>
       )}
@@ -69,7 +72,7 @@ export function DeleteAccount({
         />
         <Button
           testID="cancel-delete-account"
-          look="outlined"
+          look="tonal"
           label={t("deleteAccount.cancel")}
           disabled={isPending}
           onPress={() => {

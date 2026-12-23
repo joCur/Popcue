@@ -6,7 +6,6 @@ import { fontFamilies } from "./theme.ts";
 // starting, so the texts then appear in the font of the system.
 export function useAppFonts(): boolean {
   const [isLoaded, error] = useFonts({
-    [fontFamilies.medium]: require("../assets/fonts/BricolageGrotesque-Medium.ttf"),
     [fontFamilies.bold]: require("../assets/fonts/BricolageGrotesque-Bold.ttf"),
     [fontFamilies.heading]: require("../assets/fonts/BricolageGrotesque96pt-ExtraBold.ttf"),
     [fontFamilies.number]: require("../assets/fonts/BricolageGrotesque96ptCondensed-ExtraBold.ttf"),

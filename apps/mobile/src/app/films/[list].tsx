@@ -1,5 +1,4 @@
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,22 +13,21 @@ function WholeList({ name, genre }: { name: FilmListName; genre?: string }) {
   const { t } = useTranslation();
   const { left, right, bottom } = useSafeAreaInsets();
   const { country } = useFilmRequest();
-  const [openFilm, setOpenFilm] = useState<number | null>(null);
   const { pages, isFailed, hasMore, loadMore, retry } = useFilmList(name, genre ? { genre } : {});
   const isCountryMissing = country === null && name !== "trending";
   const title = t(`discover.${name}`);
 
   const end = (
-    <View className="px-5 pt-6">
+    <View className="w-full max-w-2xl self-center px-5 pt-6">
       {isFailed && (
         <View role="alert" testID="film-list-failed" className="w-full max-w-md gap-4">
-          <Text className="font-bold text-foreground text-xl">{t("discover.loadFailed")}</Text>
+          <Text className="font-bold text-foreground text-name">{t("discover.loadFailed")}</Text>
           <Button testID="retry-film-list" label={t("discover.retry")} onPress={retry} />
         </View>
       )}
       {!isFailed && !isCountryMissing && (!pages || hasMore) && <ActivityIndicator />}
       {pages?.flat().length === 0 && !hasMore && (
-        <Text testID="no-films" className="font-medium text-lg text-muted">
+        <Text testID="no-films" className="text-body text-muted">
           {t("discover.empty")}
         </Text>
       )}
@@ -45,7 +43,7 @@ function WholeList({ name, genre }: { name: FilmListName; genre?: string }) {
       <Stack.Screen
         options={{ title: genre ? t(`genres.${genre}`, { defaultValue: title }) : title }}
       />
-      <View className="px-5">
+      <View className="w-full max-w-2xl self-center px-5">
         <ConnectionNotice />
         {isCountryMissing && <CountryNotice />}
       </View>
@@ -55,8 +53,8 @@ function WholeList({ name, genre }: { name: FilmListName; genre?: string }) {
           data={pages}
           keyExtractor={(_, index) => String(index)}
           renderItem={({ item: films }) => (
-            <View className="px-5">
-              <FilmList films={films} openFilm={openFilm} onOpenFilm={setOpenFilm} />
+            <View className="w-full max-w-2xl self-center px-5 pb-2">
+              <FilmList films={films} />
             </View>
           )}
           // The list looks for its end only when it has rendered an item beyond the initial ones. With

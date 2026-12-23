@@ -34,16 +34,14 @@ export function NotificationRequest() {
       <View className="flex-1 justify-end" style={{ backgroundColor: "rgba(0, 0, 0, 0.6)" }}>
         <View
           testID="notification-request"
-          className="bg-background"
+          className="rounded-t-card-large bg-background"
           style={{ paddingLeft: left, paddingRight: right, paddingBottom: bottom }}
         >
           <View className="w-full max-w-md gap-3 px-5 pt-7 pb-6">
-            <Text role="heading" className="font-heading text-3xl text-foreground">
+            <Text role="heading" className="font-heading text-section text-foreground">
               {t("notifications.title")}
             </Text>
-            <Text className="mb-3 font-medium text-foreground text-lg">
-              {t("notifications.why")}
-            </Text>
+            <Text className="mb-3 text-foreground text-body">{t("notifications.why")}</Text>
             <Button
               testID="continue-to-permission"
               label={t("notifications.continue")}

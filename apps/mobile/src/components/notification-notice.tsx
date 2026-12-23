@@ -13,10 +13,10 @@ export function NotificationNotice() {
     return null;
   }
   return (
-    <View testID="notifications-off" className="-mx-5 bg-surface px-5 py-4">
+    <View testID="notifications-off" className="rounded-card bg-surface p-4">
       <View className="w-full max-w-md gap-1">
-        <Text className="font-bold text-foreground text-xl">{t("notifications.off")}</Text>
-        <Text className="font-medium text-base text-muted">{t("notifications.offHint")}</Text>
+        <Text className="font-bold text-foreground text-name">{t("notifications.off")}</Text>
+        <Text className="text-body text-muted">{t("notifications.offHint")}</Text>
         <View className="mt-3 flex-row">
           <Button
             testID="turn-on-notifications"

@@ -16,7 +16,7 @@ export function AppleButton({ onPress }: { onPress: () => void }) {
       buttonStyle={
         isDark ? AppleAuthenticationButtonStyle.WHITE : AppleAuthenticationButtonStyle.BLACK
       }
-      cornerRadius={0}
+      cornerRadius={26}
       onPress={onPress}
       style={{ width: "100%", height: 52 }}
     />

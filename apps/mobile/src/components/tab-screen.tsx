@@ -2,9 +2,9 @@ import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text, useColorScheme, View } from "react-native";
+import { Platform, Pressable, Text, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { palettes } from "../theme.ts";
+import { palettes, tabBarHeight } from "../theme.ts";
 import { CountryNotice } from "./country-notice.tsx";
 import { Screen } from "./screen.tsx";
 
@@ -26,24 +26,26 @@ export function TabScreen({
   return (
     <Screen
       testID={testID}
+      // The bar of iOS floats above the screen, the others are below it.
+      coveredHeight={Platform.OS === "ios" ? tabBarHeight : 0}
       heading={
-        <View className="flex-row items-center justify-between" style={{ paddingTop: top }}>
-          <Text
-            role="heading"
-            className="shrink font-heading text-5xl text-foreground tracking-[-1px]"
-          >
+        <View
+          className="mb-1 flex-row items-center justify-between gap-3"
+          style={{ paddingTop: top }}
+        >
+          <Text role="heading" className="shrink font-heading text-title text-foreground">
             {title}
           </Text>
           <Link href="/settings" asChild>
             <Pressable
               testID="open-settings"
               aria-label={t("settings.title")}
-              className="-mr-3 h-12 w-12 items-center justify-center active:opacity-60"
+              className="h-11 w-11 items-center justify-center rounded-full bg-tint active:opacity-60"
             >
               <SymbolView
                 name={{ ios: "gearshape", android: "settings", web: "settings" }}
                 tintColor={palette.foreground}
-                size={24}
+                size={22}
               />
             </Pressable>
           </Link>

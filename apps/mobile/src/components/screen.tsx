@@ -7,11 +7,14 @@ export function Screen({
   testID,
   heading,
   scrollRef,
+  coveredHeight = 0,
   children,
 }: {
   testID: string;
   heading?: ReactNode;
   scrollRef?: Ref<ScrollViewInstance>;
+  // Of a bar that lies on the lower end of the screen.
+  coveredHeight?: number;
   children: ReactNode;
 }) {
   const { left, right, bottom } = useSafeAreaInsets();
@@ -24,8 +27,8 @@ export function Screen({
     >
       <ScrollView
         {...(scrollRef && { ref: scrollRef })}
-        contentContainerClassName="gap-4 px-5 pt-6"
-        contentContainerStyle={{ paddingBottom: bottom + 24 }}
+        contentContainerClassName="w-full max-w-2xl gap-4 self-center px-5 pt-6"
+        contentContainerStyle={{ paddingBottom: bottom + coveredHeight + 24 }}
         keyboardShouldPersistTaps="handled"
         // In a browser, a field would also lose the focus when the page scrolls to it.
         keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"}

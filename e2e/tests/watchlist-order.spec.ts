@@ -42,10 +42,10 @@ async function saveFilms(userId: string, films: Record<number, Record<string, nu
   }
 }
 
-const bands = (page: Page) => page.getByTestId("watchlist").getByTestId(/^film-\d+$/);
+const cards = (page: Page) => page.getByTestId("watchlist").getByTestId(/^film-\d+$/);
 
 async function readOrder(page: Page): Promise<(string | null)[]> {
-  return bands(page).evaluateAll((elements) =>
+  return cards(page).evaluateAll((elements) =>
     elements.map((element) => element.getAttribute("data-testid")),
   );
 }
@@ -54,12 +54,12 @@ async function readOrder(page: Page): Promise<(string | null)[]> {
 const daysOf = (page: Page, id: number) => page.getByTestId(`film-${id}-days`);
 
 async function measureHeights(page: Page): Promise<number[]> {
-  return bands(page).evaluateAll((elements) =>
+  return cards(page).evaluateAll((elements) =>
     elements.map((element) => element.getBoundingClientRect().height),
   );
 }
 
-test("the next release comes first and is open, and the films that are out come last", async ({
+test("the next release comes first on a large card, and the films that are out come last", async ({
   page,
   context,
   baseURL,
@@ -75,7 +75,7 @@ test("the next release comes first and is open, and the films that are out come 
 
   await page.goto("/");
 
-  await expect(bands(page)).toHaveCount(5);
+  await expect(cards(page)).toHaveCount(5);
   expect(await readOrder(page)).toEqual([
     "film-9100004",
     "film-9100005",
@@ -91,15 +91,10 @@ test("the next release comes first and is open, and the films that are out come 
   await expect(page.getByTestId("films-out").getByTestId("film-9100001")).toBeVisible();
   await expect(page.getByTestId("films-out").getByTestId("film-9100003")).toHaveCount(0);
 
-  const next = page.getByTestId("film-9100004");
-  await expect(next).toHaveAttribute("aria-expanded", "true");
-  await next.click();
-  await expect(next).toHaveAttribute("aria-expanded", "false");
-  const [near = 0, later = 0, distant = 0, open = 0, out = 0] = await measureHeights(page);
-  expect(near).toBeGreaterThan(later);
-  expect(later).toBeGreaterThan(distant);
-  expect(distant).toBeGreaterThan(open);
-  expect(open).toBe(out);
+  const [next = 0, ...others] = await measureHeights(page);
+  for (const height of others) {
+    expect(height).toBeLessThan(next / 2);
+  }
 });
 
 test("a film that starts today says so instead of a number, also once the day has come", async ({

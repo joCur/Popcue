@@ -29,6 +29,9 @@
     "searchFailed": "Die Suche hat nicht geklappt.",
     "retry": "Noch einmal versuchen"
   },
+  "searchField": {
+    "clear": "Suche leeren"
+  },
   "film": {
     "daysLeft_one": "in {{count}} Tag",
     "daysLeft_other": "in {{count}} Tagen",
@@ -37,14 +40,13 @@
     "today": "Heute",
     "todayUnit": "im Kino",
     "startsToday": "startet heute",
-    "reminder": "Erinnerung am {{date}}",
+    "release": "Kinostart",
     "dateOpen": "Termin offen",
     "save": "Merken",
     "saved": "Gemerkt",
-    "more": "Mehr zum Film",
     "runtime_one": "{{count}} Minute",
     "runtime_other": "{{count}} Minuten",
-    "playTrailer": "Trailer ansehen",
+    "playTrailer": "Trailer",
     "trailer": "Trailer zu {{title}}",
     "closeTrailer": "Trailer schließen",
     "loadFailed": "Der Film lässt sich gerade nicht laden.",
