@@ -1,0 +1,20 @@
+appId: it.lets_watch.popcue
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: tab-discover
+- tapOn:
+    id: confirm-country
+- tapOn:
+    id: search-film
+- inputText: paper harbour
+# Closes the keyboard, which would cover the films.
+- pressKey: Enter
+# The only film without a poster, because no test loads one from TMDB.
+- assertVisible:
+    id: film-9000004
+    text: The Paper Harbour.*1988.*
+- tapOn:
+    id: film-9000004
+- takeScreenshot: film-search

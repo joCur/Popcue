@@ -41,7 +41,9 @@ const heightAnimation = {
 };
 
 const dateFormats = {
+  // Without the year, because the number of days next to it leaves no doubt.
   closed: { weekday: "short", day: "numeric", month: "long" },
+  closedWithoutDays: { day: "numeric", month: "long", year: "numeric" },
   open: { weekday: "long", day: "numeric", month: "long", year: "numeric" },
   reminder: { day: "numeric", month: "long" },
 } as const;
@@ -56,6 +58,7 @@ export function FilmBand({
   title,
   poster,
   releaseDate,
+  year,
   daysLeft,
   reminderDate,
   isOpen,
@@ -66,6 +69,8 @@ export function FilmBand({
   poster: Poster | null;
   // Calendar days as YYYY-MM-DD. Null while no date is known in the country of the user.
   releaseDate: string | null;
+  // Shown where the release date is not known.
+  year?: number | null;
   reminderDate?: string;
   daysLeft?: number;
   isOpen: boolean;
@@ -90,9 +95,11 @@ export function FilmBand({
     height.set(height.get() === undefined ? measured : withTiming(measured, heightAnimation));
   };
 
-  const state = isOpen ? "open" : "closed";
   const daysText = daysLeft === undefined ? null : t("film.daysLeft", { count: daysLeft });
-  const dateText = releaseDate ? formatDay(releaseDate, i18n.language, state) : t("film.dateOpen");
+  const closedFormat = daysLeft === undefined ? "closedWithoutDays" : "closed";
+  const dateText = releaseDate
+    ? formatDay(releaseDate, i18n.language, isOpen ? "open" : closedFormat)
+    : (year?.toString() ?? t("film.dateOpen"));
   const reminderText =
     isOpen && reminderDate
       ? t("film.reminder", { date: formatDay(reminderDate, i18n.language, "reminder") })

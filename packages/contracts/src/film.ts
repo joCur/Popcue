@@ -29,6 +29,15 @@ export const filmRequestSchema = z.object({
   timeZone: z.string().refine(isTimeZone),
 });
 
+// Shorter ones match far too many films to be of use.
+export const minSearchLength = 2;
+
+export const filmSearchRequestSchema = filmRequestSchema.extend({
+  query: z.string().trim().min(minSearchLength),
+  // Left out while the app does not know the country. The films then come without release dates.
+  country: countryCodeSchema.optional(),
+});
+
 export const filmResponseSchema = z.object({
   id: z.number().int(),
   title: z.string(),
@@ -39,6 +48,19 @@ export const filmResponseSchema = z.object({
 });
 
 export type FilmResponse = z.infer<typeof filmResponseSchema>;
+
+const foundFilmSchema = filmResponseSchema.omit({ description: true }).extend({
+  // Of the first release anywhere, for films without a release date. Null while no date is known in
+  // any country.
+  year: z.number().int().nullable(),
+});
+
+export type FoundFilm = z.infer<typeof foundFilmSchema>;
+
+// The best match first.
+export const filmSearchResponseSchema = z.object({ films: z.array(foundFilmSchema) });
+
+export type FilmSearchResponse = z.infer<typeof filmSearchResponseSchema>;
 
 export const filmErrorSchema = z.object({
   error: z.enum(["invalid_request", "film_not_found", "film_source_failed"]),
