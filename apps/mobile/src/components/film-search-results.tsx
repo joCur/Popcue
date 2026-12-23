@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { useFilmSearch } from "../film-search.ts";
 import { FilmList } from "./film-list.tsx";
+import { Loading } from "./loading.tsx";
 import { Message } from "./message.tsx";
 import { PopcornScene } from "./popcorn-scene.tsx";
 
@@ -17,7 +18,7 @@ export function FilmSearchResults({ query }: { query: string }) {
         action={{ testID: "retry-search", label: t("discover.retry"), onPress: () => refetch() }}
       />
     ) : (
-      <ActivityIndicator />
+      <Loading />
     );
   }
   if (films.length === 0) {

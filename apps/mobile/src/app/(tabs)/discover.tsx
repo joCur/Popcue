@@ -1,7 +1,6 @@
 import { minSearchLength } from "@popcue/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator } from "react-native";
 import { FilmSearchResults } from "../../components/film-search-results.tsx";
 import { SearchField } from "../../components/search-field.tsx";
 import { Suggestions } from "../../components/suggestions.tsx";
@@ -24,10 +23,8 @@ export default function DiscoverScreen() {
       />
       {typed.length < minSearchLength ? (
         <Suggestions />
-      ) : query.length < minSearchLength ? (
-        <ActivityIndicator />
       ) : (
-        <FilmSearchResults query={query} />
+        query.length >= minSearchLength && <FilmSearchResults query={query} />
       )}
     </TabScreen>
   );
