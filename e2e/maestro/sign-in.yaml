@@ -3,6 +3,7 @@ appId: ${APP_ID}
 - launchApp:
     clearState: true
     clearKeychain: true
+- runFlow: wait-for-app.yaml
 # The notice about the country would push the button below the edge of the screen.
 - tapOn:
     id: confirm-country
@@ -27,6 +28,7 @@ appId: ${APP_ID}
     id: watchlist
 - stopApp
 - launchApp
+- runFlow: wait-for-app.yaml
 - assertVisible:
     id: watchlist
 - tapOn:

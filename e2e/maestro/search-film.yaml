@@ -3,6 +3,7 @@ appId: ${APP_ID}
 - launchApp:
     clearState: true
     clearKeychain: true
+- runFlow: wait-for-app.yaml
 - tapOn:
     id: tab-discover
 - tapOn:
