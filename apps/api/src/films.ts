@@ -49,6 +49,10 @@ interface Place {
   timeZone: string;
 }
 
+export interface Viewer extends Place {
+  language: string;
+}
+
 // Returns the release date that counts for a person, or null while their country is not known.
 export function releaseDateFor(
   { country, timeZone }: Place,
@@ -58,27 +62,23 @@ export function releaseDateFor(
   return country ? findReleaseDate(releases[country] ?? [], calendarDay(now, timeZone)) : null;
 }
 
-// Reads the films of a list from TMDB for a person. The dates in the list itself are unreliable, so each
-// film is read by itself.
-export async function readListedFilms(
-  films: FilmSource,
-  ids: number[],
-  { language, ...place }: Place & { language: string },
-  now: Date,
-): Promise<FoundFilm[]> {
+// Reads the films of a list from TMDB. The dates in the list itself are unreliable, so each film is read
+// by itself.
+export async function readListedFilms(films: FilmSource, ids: number[]): Promise<Film[]> {
   const found = await Promise.all(ids.map((id) => films.fetchFilm(id)));
-  return (
-    found
-      // A list can still contain a film for a while after TMDB has removed it.
-      .filter((film) => film !== undefined)
-      .map((film) => ({
-        id: film.id,
-        title: filmText(film, language).title,
-        releaseDate: releaseDateFor(place, film, now),
-        year: film.year,
-        poster: film.poster && { url: film.poster.url, color: film.poster.color },
-      }))
-  );
+  // A list can still contain a film for a while after TMDB has removed it.
+  return found.filter((film) => film !== undefined);
+}
+
+// Returns what a list says about a film to a person.
+export function toFoundFilm(film: Film, { language, ...place }: Viewer, now: Date): FoundFilm {
+  return {
+    id: film.id,
+    title: filmText(film, language).title,
+    releaseDate: releaseDateFor(place, film, now),
+    year: film.year,
+    poster: film.poster && { url: film.poster.url, color: film.poster.color },
+  };
 }
 
 export function createFilmRoutes(films: FilmSource, now: () => Date) {
@@ -87,8 +87,11 @@ export function createFilmRoutes(films: FilmSource, now: () => Date) {
     .get("/", searchQuery, async (c) => {
       const { query, ...person } = c.req.valid("query");
       const ids = await films.searchFilms(query, person.language);
+      const found = await readListedFilms(films, ids);
       return c.json(
-        { films: await readListedFilms(films, ids, person, now()) } satisfies FilmSearchResponse,
+        {
+          films: found.map((film) => toFoundFilm(film, person, now())),
+        } satisfies FilmSearchResponse,
         200,
       );
     })

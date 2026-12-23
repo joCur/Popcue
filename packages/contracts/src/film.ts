@@ -105,11 +105,18 @@ export const upcomingFilmsRequestSchema = filmsInCountryRequestSchema.extend({
   cursor: z.iso.date().optional(),
 });
 
+const browsableFilmSchema = foundFilmSchema.extend({
+  // Whether many people all over the world look for it at the moment.
+  isPopular: z.boolean(),
+});
+
+export type BrowsableFilm = z.infer<typeof browsableFilmSchema>;
+
 // Upcoming films come in the order of their release dates. In every other list and on the same day,
 // the most popular one comes first. The order can change between two requests, so a film can be in both
 // answers.
 export const filmListResponseSchema = z.object({
-  films: z.array(foundFilmSchema),
+  films: z.array(browsableFilmSchema),
   // Null at the end of the list.
   next: z.string().nullable(),
 });

@@ -7,9 +7,13 @@ async function expectInFront(screen: Locator) {
   await screen.click({ trial: true });
 }
 
-test("the tabs switch between the watchlist and discover", async ({ page }) => {
+test("the tabs switch between the watchlist, the timeline and discover", async ({ page }) => {
   await page.goto("/");
   await expectInFront(page.getByTestId("watchlist-screen"));
+  await expect(page.getByTestId(/^tab-/)).toHaveCount(3);
+
+  await page.getByTestId("tab-soon").click();
+  await expectInFront(page.getByTestId("soon-screen"));
 
   await page.getByTestId("tab-discover").click();
   await expectInFront(page.getByTestId("discover-screen"));

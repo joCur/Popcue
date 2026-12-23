@@ -31,12 +31,24 @@
     "loadFailed": "The films you've seen can't be loaded at the moment.",
     "retry": "Try again"
   },
+  "soon": {
+    "title": "Coming soon",
+    "thisWeek": "This week",
+    "nextWeek": "Next week",
+    "weekOf": "Week of {{day}}",
+    "films_one": "{{count}} film",
+    "films_other": "{{count}} films",
+    "moreFilms_one": "{{count}} more film",
+    "moreFilms_other": "{{count}} more films",
+    "empty": "No release is known in your country yet.",
+    "loadFailed": "The releases can't be loaded at the moment.",
+    "retry": "Try again"
+  },
   "discover": {
     "title": "Discover",
     "search": "Search for a film",
     "anticipated": "Most anticipated",
     "recent": "New in cinemas",
-    "upcoming": "Coming soon",
     "trending": "Trending",
     "genres": "By genre",
     "empty": "No film is known here yet.",

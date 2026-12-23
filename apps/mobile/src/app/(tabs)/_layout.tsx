@@ -15,11 +15,11 @@ function tabOptions(title: string, testID: string, symbol: SymbolViewProps["name
     tabBarIcon: ({ color }) => <SymbolView name={symbol} tintColor={color} size={24} />,
     tabBarLabel: ({ focused, color, children }) => (
       <Text
-        className={`ml-2 text-body ${focused ? "font-semibold" : ""}`}
+        className={`text-note ${focused ? "font-semibold" : ""}`}
         style={{ color }}
         numberOfLines={1}
-        // The bar has a fixed height, and both labels have to fit next to each other.
-        maxFontSizeMultiplier={1.4}
+        // The bar has a fixed height, and all labels have to fit next to each other.
+        maxFontSizeMultiplier={1.2}
       >
         {children}
       </Text>
@@ -37,7 +37,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarInactiveTintColor: palette.muted,
-        tabBarLabelPosition: "beside-icon",
+        tabBarLabelPosition: "below-icon",
         tabBarStyle: { height: tabBarHeight + bottom, borderTopWidth: 0, elevation: 0 },
       }}
     >
@@ -47,6 +47,14 @@ export default function TabsLayout() {
           ios: "bookmark",
           android: "bookmark",
           web: "bookmark",
+        })}
+      />
+      <Tabs.Screen
+        name="soon"
+        options={tabOptions(t("soon.title"), "tab-soon", {
+          ios: "calendar",
+          android: "calendar_month",
+          web: "calendar_month",
         })}
       />
       <Tabs.Screen

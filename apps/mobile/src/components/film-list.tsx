@@ -8,11 +8,14 @@ export function FilmList({
   films,
   button = "save",
   largeFilm,
+  hasDates = true,
 }: {
   films: FilmInList[];
   button?: "save" | "seen" | "none";
   // The id of the film that stands out.
   largeFilm?: number | undefined;
+  // Without them where the day stands next to the list.
+  hasDates?: boolean;
 }) {
   const describeFilm = useFilmCards();
 
@@ -26,6 +29,7 @@ export function FilmList({
             key={film.id}
             {...card}
             isLarge={film.id === largeFilm}
+            hasDate={hasDates}
             {...(hasSeenButton ? { seen } : button === "save" && { save })}
           />
         );

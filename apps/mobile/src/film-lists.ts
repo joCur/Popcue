@@ -9,9 +9,12 @@ import { api, readJson, requestTimeoutMs } from "./api.ts";
 import { type FilmRequest, useFilmRequest } from "./film.ts";
 
 // In the order in which Discover shows them.
-export const filmListNames = ["anticipated", "recent", "upcoming", "trending"] as const;
+export const filmListNames = ["anticipated", "recent", "trending"] as const;
 
 export type FilmListName = (typeof filmListNames)[number];
+
+// The upcoming films are those of the timeline.
+type AnyListName = FilmListName | "upcoming";
 
 interface PageRequest extends FilmRequest {
   // TMDB's number, for the films of one genre only.
@@ -32,11 +35,11 @@ const loadOnce = {
 const withTimeout = () => ({ init: { signal: AbortSignal.timeout(requestTimeoutMs) } });
 
 // Only the trending films are the same everywhere.
-function isAvailable(name: FilmListName, country: FilmRequest["country"]): boolean {
+function isAvailable(name: AnyListName, country: FilmRequest["country"]): boolean {
   return Boolean(country) || (country === null && name === "trending");
 }
 
-function requestPage(name: FilmListName, { country, cursor, ...request }: PageRequest) {
+function requestPage(name: AnyListName, { country, cursor, ...request }: PageRequest) {
   const query = cursor === null ? request : { ...request, cursor };
   if (country) {
     return api.films[name].$get({ query: { ...query, country } }, withTimeout());
@@ -48,7 +51,7 @@ function requestPage(name: FilmListName, { country, cursor, ...request }: PageRe
 }
 
 // The films of a list as far as it is loaded.
-export function useFilmList(name: FilmListName, filter: { genre?: string } = {}) {
+export function useFilmList(name: AnyListName, filter: { genre?: string } = {}) {
   const request = { ...useFilmRequest(), ...filter };
 
   const { data, isLoading, isError, isFetchNextPageError, isFetchingNextPage, ...query } =

@@ -1,8 +1,8 @@
 import {
   anticipatedFilmsRequestSchema,
+  type BrowsableFilm,
   type FilmError,
   type FilmListResponse,
-  type FoundFilm,
   type GenresResponse,
   genresRequestSchema,
   recentFilmsRequestSchema,
@@ -14,7 +14,7 @@ import type { CinemaStarts, FilmSource } from "@popcue/movies";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 import type { z } from "zod";
-import { readListedFilms, reportFilmSourceError } from "./films.ts";
+import { readListedFilms, reportFilmSourceError, toFoundFilm, type Viewer } from "./films.ts";
 
 // How many days count as recent, today included.
 const recentDays = 7;
@@ -26,10 +26,8 @@ const minFilmsOfGenre = 3;
 // films than some years. Null stands for all days to come.
 const upcomingSpans = [null, 112, 28, 7];
 
-interface Person {
-  language: string;
+interface Person extends Viewer {
   country: string;
-  timeZone: string;
 }
 
 function listQuery<Schema extends z.ZodType>(schema: Schema) {
@@ -46,14 +44,22 @@ const pageCursor = (page: number | null) => (page === null ? null : String(page)
 export function createFilmListRoutes(films: FilmSource, now: () => Date) {
   const todayFor = ({ timeZone }: Pick<Person, "timeZone">) => calendarDay(now(), timeZone);
 
+  async function readFilms(ids: number[], person: Viewer): Promise<BrowsableFilm[]> {
+    const listed = await readListedFilms(films, ids);
+    return listed.map((film) => ({
+      ...toFoundFilm(film, person, now()),
+      isPopular: film.isPopular,
+    }));
+  }
+
   // TMDB also lists a film for a day that does not count, such as that of a limited release after the
   // regular one. So the date of the film itself decides.
   async function readStarts(
     ids: number[],
     { from, until }: CinemaStarts,
     person: Person,
-  ): Promise<FoundFilm[]> {
-    const listed = await readListedFilms(films, ids, person, now());
+  ): Promise<BrowsableFilm[]> {
+    const listed = await readFilms(ids, person);
     return listed.filter(
       ({ releaseDate }) =>
         releaseDate !== null && releaseDate >= from && (until === null || releaseDate <= until),
@@ -136,7 +142,7 @@ export function createFilmListRoutes(films: FilmSource, now: () => Date) {
       const { ids, nextPage } = await films.listTrendingFilms(readPage(cursor));
       return c.json(
         {
-          films: await readListedFilms(films, ids, person, now()),
+          films: await readFilms(ids, person),
           next: pageCursor(nextPage),
         } satisfies FilmListResponse,
         200,

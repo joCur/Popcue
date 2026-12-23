@@ -68,7 +68,6 @@ export function Suggestions() {
   const lists = {
     anticipated: useFilmList("anticipated"),
     recent: useFilmList("recent"),
-    upcoming: useFilmList("upcoming"),
     trending: useFilmList("trending"),
   };
 

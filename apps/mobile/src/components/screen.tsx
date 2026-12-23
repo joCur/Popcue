@@ -1,5 +1,8 @@
-import type { ReactNode, Ref } from "react";
+import { type ReactNode, type Ref, useEffect, useRef } from "react";
 import {
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   RefreshControl,
   ScrollView,
@@ -14,12 +17,44 @@ import { palettes } from "../theme.ts";
 import { ConnectionNotice } from "./connection-notice.tsx";
 import { RefreshPopcorn } from "./refresh-popcorn.tsx";
 
+// Often enough to go on before somebody sees the end.
+const scrollEventMs = 100;
+
+// Calls back again and again while less than another screen of content is left below.
+function useNearEnd(onNearEnd: (() => void) | undefined) {
+  const position = useRef({ offset: 0, height: 0, contentHeight: 0 });
+
+  function check() {
+    const { offset, height, contentHeight } = position.current;
+    if (height > 0 && contentHeight - offset - height < height) {
+      onNearEnd?.();
+    }
+  }
+
+  function update(change: Partial<typeof position.current>) {
+    Object.assign(position.current, change);
+    check();
+  }
+
+  // As long as the content does not fill the screen, it can grow without another event.
+  useEffect(check);
+
+  return {
+    onLayout: ({ nativeEvent }: LayoutChangeEvent) => update({ height: nativeEvent.layout.height }),
+    onContentSizeChange: (_: number, contentHeight: number) => update({ contentHeight }),
+    onScroll: ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) =>
+      update({ offset: nativeEvent.contentOffset.y }),
+    scrollEventThrottle: scrollEventMs,
+  };
+}
+
 export function Screen({
   testID,
   bar,
   scrollRef,
   coveredHeight = 0,
   isRefreshable = false,
+  onNearEnd,
   children,
 }: {
   testID: string;
@@ -30,10 +65,13 @@ export function Screen({
   coveredHeight?: number;
   // Whether pulling the content down loads it again. Browsers have no such gesture for a page.
   isRefreshable?: boolean;
+  // Called again and again while the end of the content is near.
+  onNearEnd?: () => void;
   children: ReactNode;
 }) {
   const { left, right, bottom } = useSafeAreaInsets();
   const { isRefreshing, refresh } = useRefresh();
+  const nearEnd = useNearEnd(onNearEnd);
   const palette = palettes[useColorScheme() === "dark" ? "dark" : "light"];
   const isMotionReduced = useReducedMotion();
   // Only iOS moves the content down and opens a space above it.
@@ -48,6 +86,7 @@ export function Screen({
       {bar}
       <ScrollView
         {...(scrollRef && { ref: scrollRef })}
+        {...(onNearEnd && nearEnd)}
         contentContainerClassName={`w-full max-w-2xl grow gap-4 self-center px-5 ${bar ? "pt-3" : "pt-6"}`}
         contentContainerStyle={{ paddingBottom: bottom + coveredHeight + 24 }}
         keyboardShouldPersistTaps="handled"

@@ -24,6 +24,8 @@ export interface Film {
   // The id on YouTube by ISO 639-1 language, for the languages of the app.
   trailers: Record<string, string>;
   poster: FilmPoster | null;
+  // Whether many people all over the world look for it at the moment.
+  isPopular: boolean;
 }
 
 // Raised when the source is slow, unreachable or answers in a shape nobody expects.

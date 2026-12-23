@@ -68,7 +68,13 @@ const screens: {
   {
     name: "a list that failed to load",
     shown: "film-list-failed",
-    url: "/films/upcoming",
+    url: "/films/anticipated",
+    prepare: failFilms,
+  },
+  {
+    name: "a timeline that failed to load",
+    shown: "timeline-failed",
+    url: "/soon",
     prepare: failFilms,
   },
   {

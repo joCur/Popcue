@@ -8,6 +8,7 @@ import { SaveButton } from "./save-button.tsx";
 import { SeenButton } from "./seen-button.tsx";
 
 const buttonDistance = 8;
+const outlineWidth = 3;
 
 // A film in a row that goes on sideways, with a poster that is large enough to browse by.
 export function FilmTile({
@@ -17,6 +18,7 @@ export function FilmTile({
   year,
   daysLeft,
   posterWidth,
+  isInTimeline = false,
   save,
   seen,
   testID,
@@ -32,6 +34,8 @@ export function FilmTile({
   // 0 for a film that starts today, and left out where there is nothing to wait for.
   daysLeft?: number;
   posterWidth: number;
+  // Leaves out the date and outlines the poster of a saved film.
+  isInTimeline?: boolean;
   save: { isSaved: boolean; onToggle: () => void };
   // Its button takes the place of the other one for a film that the user has seen.
   seen: { isSeen: boolean; onToggle: () => void };
@@ -59,12 +63,21 @@ export function FilmTile({
             aria-label={[title, dateText, daysText].filter(Boolean).join(", ")}
             className="gap-2 active:opacity-70"
           >
-            <FilmPoster
-              testID={`${testID}-poster`}
-              poster={poster}
-              colors={colors}
-              width={posterWidth}
-            />
+            <View>
+              <FilmPoster
+                testID={`${testID}-poster`}
+                poster={poster}
+                colors={colors}
+                width={posterWidth}
+              />
+              {isInTimeline && save.isSaved && (
+                <View
+                  testID={`${testID}-outline`}
+                  className="absolute inset-0 rounded-poster"
+                  style={{ borderWidth: outlineWidth, borderColor: colors.accent }}
+                />
+              )}
+            </View>
             <View>
               {/* A longer title would leave a gap below all others in the row. */}
               <Text
@@ -74,9 +87,15 @@ export function FilmTile({
               >
                 {title}
               </Text>
-              <Text testID={`${testID}-date`} className="text-note" style={{ color: colors.quiet }}>
-                {dateText}
-              </Text>
+              {!isInTimeline && (
+                <Text
+                  testID={`${testID}-date`}
+                  className="text-note"
+                  style={{ color: colors.quiet }}
+                >
+                  {dateText}
+                </Text>
+              )}
             </View>
           </Pressable>
         </Link.AppleZoom>

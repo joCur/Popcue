@@ -12,6 +12,7 @@ export {
 export { type DeviceError, deviceErrorSchema, deviceUpdateSchema } from "./device.ts";
 export {
   anticipatedFilmsRequestSchema,
+  type BrowsableFilm,
   type FilmError,
   type FilmListResponse,
   type FilmResponse,

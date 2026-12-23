@@ -4,6 +4,8 @@ const dateFormats = {
   withYear: { day: "numeric", month: "long", year: "numeric" },
   full: { weekday: "short", day: "numeric", month: "long", year: "numeric" },
   dayAndMonth: { day: "numeric", month: "long" },
+  weekday: { weekday: "short" },
+  dayOfMonth: { day: "numeric" },
 } as const;
 
 // Writes out a calendar day given as YYYY-MM-DD.

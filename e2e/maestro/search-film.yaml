@@ -38,3 +38,24 @@ appId: ${APP_ID}
     id: film-title
     text: The Paper Harbour
 - takeScreenshot: film-page
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: BackButton
+- tapOn:
+    id: tab-soon
+- assertVisible:
+    id: folded-.*
+- tapOn:
+    id: folded-.*
+# The most popular one of the first day.
+- assertVisible:
+    id: film-9200004
+- takeScreenshot: timeline

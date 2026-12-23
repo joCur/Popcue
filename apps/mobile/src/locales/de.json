@@ -31,12 +31,24 @@
     "loadFailed": "Deine gesehenen Filme lassen sich gerade nicht laden.",
     "retry": "Noch einmal versuchen"
   },
+  "soon": {
+    "title": "Demnächst",
+    "thisWeek": "Diese Woche",
+    "nextWeek": "Nächste Woche",
+    "weekOf": "Woche vom {{day}}",
+    "films_one": "{{count}} Film",
+    "films_other": "{{count}} Filme",
+    "moreFilms_one": "{{count}} weiterer Film",
+    "moreFilms_other": "{{count}} weitere Filme",
+    "empty": "In deinem Land ist noch kein Kinostart bekannt.",
+    "loadFailed": "Die Kinostarts lassen sich gerade nicht laden.",
+    "retry": "Noch einmal versuchen"
+  },
   "discover": {
     "title": "Entdecken",
     "search": "Film suchen",
     "anticipated": "Am meisten erwartet",
     "recent": "Neu im Kino",
-    "upcoming": "Demnächst",
     "trending": "Im Trend",
     "genres": "Nach Genre",
     "empty": "Hier ist noch kein Film bekannt.",

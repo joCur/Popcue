@@ -15,6 +15,10 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>{t("watchlist.title")}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "bookmark", selected: "bookmark.fill" }} />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="soon" testID="tab-soon" disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Label>{t("soon.title")}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="calendar" />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="discover" testID="tab-discover" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>{t("discover.title")}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="magnifyingglass" />
