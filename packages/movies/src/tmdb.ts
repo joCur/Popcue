@@ -31,6 +31,8 @@ const filmSchema = z.object({
   original_language: z.string().min(1),
   overview: z.string(),
   poster_path: z.string().startsWith("/").nullable(),
+  // The first one in any country, and empty while none is known.
+  release_date: z.union([z.iso.date(), z.literal("")]),
   release_dates: z.object({
     results: z.array(
       z.object({
@@ -53,6 +55,10 @@ const filmSchema = z.object({
 });
 
 type TmdbFilm = z.infer<typeof filmSchema>;
+
+// The release date next to each film is left out on purpose. Without a release in the requested
+// country, TMDB fills in the one of another country and does not say so.
+const searchSchema = z.object({ results: z.array(z.object({ id: z.number().int() })) });
 
 const countriesSchema = z.array(
   z.object({
@@ -109,12 +115,13 @@ function toReleases(film: TmdbFilm): Film["releases"] {
 export function createTmdbSource({
   token,
   fetch,
-  timeoutMs = 5000,
+  timeoutMs = 4000,
 }: {
   token: string;
   fetch: typeof globalThis.fetch;
-  // Covers reading the answer and the poster as well as waiting for them. Shorter than the app waits for the server,
-  // so that the app learns what went wrong.
+  // Covers reading the answer and the poster as well as waiting for them. A search takes two steps,
+  // and both together are shorter than the app waits for the server, so that the app learns what went
+  // wrong.
   timeoutMs?: number;
 }): FilmSource {
   // A new poster gets a new path at TMDB, so the colour of a path never changes.
@@ -185,6 +192,19 @@ export function createTmdbSource({
     return data;
   }
 
+  // Reads a path that belongs to TMDB's API itself and not to a single film.
+  async function readExisting<Schema extends z.ZodType>(
+    path: string,
+    parameters: Record<string, string>,
+    schema: Schema,
+  ): Promise<z.infer<Schema>> {
+    const data = await read(path, parameters, schema, AbortSignal.timeout(timeoutMs));
+    if (data === undefined) {
+      throw new FilmSourceError(`TMDB has nothing at ${path}`);
+    }
+    return data;
+  }
+
   return {
     async fetchFilm(id) {
       const signal = AbortSignal.timeout(timeoutMs);
@@ -199,18 +219,27 @@ export function createTmdbSource({
           id: film.id,
           texts: toTexts(film),
           releases: toReleases(film),
+          year: film.release_date ? Number(film.release_date.slice(0, "YYYY".length)) : null,
           poster: film.poster_path === null ? null : await toPoster(film.poster_path, signal),
         }
       );
     },
 
+    async searchFilms(query, language) {
+      const { results } = await readExisting(
+        "/3/search/movie",
+        { query, language, include_adult: "false" },
+        searchSchema,
+      );
+      return results.map(({ id }) => id);
+    },
+
     async fetchCountries(language) {
-      const path = "/3/configuration/countries";
-      const signal = AbortSignal.timeout(timeoutMs);
-      const countries = await read(path, { language }, countriesSchema, signal);
-      if (!countries) {
-        throw new FilmSourceError(`TMDB has nothing at ${path}`);
-      }
+      const countries = await readExisting(
+        "/3/configuration/countries",
+        { language },
+        countriesSchema,
+      );
       return countries.map(({ iso_3166_1: code, native_name: name }) => ({ code, name }));
     },
   };

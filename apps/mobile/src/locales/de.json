@@ -6,7 +6,12 @@
   },
   "discover": {
     "title": "Entdecken",
-    "intro": "Hier findest du Filme, die bald ins Kino kommen."
+    "intro": "Finde den Film, dessen Trailer du gerade gesehen hast.",
+    "search": "Film suchen",
+    "notFound": "Kein Film gefunden.",
+    "notFoundHint": "Prüfe die Schreibweise oder suche nach dem Originaltitel.",
+    "searchFailed": "Die Suche hat nicht geklappt.",
+    "retry": "Noch einmal versuchen"
   },
   "film": {
     "daysLeft_one": "in {{count}} Tag",

@@ -6,7 +6,12 @@
   },
   "discover": {
     "title": "Discover",
-    "intro": "Here you find films that are coming to the cinema."
+    "intro": "Find the film whose trailer you just saw.",
+    "search": "Search for a film",
+    "notFound": "No film found.",
+    "notFoundHint": "Check the spelling or search for the original title.",
+    "searchFailed": "The search didn't work.",
+    "retry": "Try again"
   },
   "film": {
     "daysLeft_one": "in {{count}} day",

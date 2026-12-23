@@ -10,9 +10,14 @@ export {
 export {
   type FilmError,
   type FilmResponse,
+  type FilmSearchResponse,
+  type FoundFilm,
   filmErrorSchema,
   filmRequestSchema,
   filmResponseSchema,
+  filmSearchRequestSchema,
+  filmSearchResponseSchema,
+  minSearchLength,
   type Release,
   type ReleaseType,
 } from "./film.ts";

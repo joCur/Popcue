@@ -3,17 +3,10 @@ import { useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  Text,
-  TextInput,
-  useColorScheme,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, Pressable, Text, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConnectionNotice } from "../components/connection-notice.tsx";
+import { SearchField } from "../components/search-field.tsx";
 import { useChooseCountry, useCountries, useCountry } from "../country.ts";
 import { palettes } from "../theme.ts";
 
@@ -86,15 +79,11 @@ export default function CountryScreen() {
     >
       <View className="gap-4 px-5 pt-4 pb-3">
         <ConnectionNotice />
-        <TextInput
-          role="searchbox"
+        <SearchField
           testID="search-country"
-          aria-label={t("country.search")}
-          placeholder={t("country.search")}
-          className="min-h-[52px] w-full max-w-md border border-border bg-surface px-4 py-3 font-medium text-base text-foreground placeholder:text-muted"
+          label={t("country.search")}
           value={search}
           onChangeText={setSearch}
-          autoCorrect={false}
         />
         {isError && (
           <Text role="alert" testID="save-failed" className="font-bold text-base text-foreground">
