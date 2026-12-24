@@ -1,26 +1,11 @@
 import type { BrowsableFilm } from "@popcue/contracts";
 
-const dayMs = 24 * 60 * 60 * 1000;
-
 export interface TimelineDay {
-  // A calendar day as YYYY-MM-DD, like the start of a week.
+  // A calendar day as YYYY-MM-DD.
   day: string;
   // The saved ones first.
   large: BrowsableFilm[];
   folded: BrowsableFilm[];
-}
-
-export interface TimelineWeek {
-  start: string;
-  days: TimelineDay[];
-}
-
-// Returns the first day of the week that a calendar day is in, or of a later week. Weekdays count from 1
-// for Sunday, as the device counts them.
-export function startOfWeek(day: string, firstWeekday: number, weeksLater = 0): string {
-  const time = Date.parse(day);
-  const daysSinceStart = (new Date(time).getUTCDay() + 8 - firstWeekday) % 7;
-  return new Date(time + (7 * weeksLater - daysSinceStart) * dayMs).toISOString().slice(0, 10);
 }
 
 // Divides the films of a day into those that are shown large, because they are popular or saved, and
@@ -34,23 +19,31 @@ function divide(films: BrowsableFilm[], savedIds: ReadonlySet<number>): Omit<Tim
   };
 }
 
-// Puts films that are in the order of their release dates into weeks and days.
-export function toWeeks(
-  films: BrowsableFilm[],
-  savedIds: ReadonlySet<number>,
-  firstWeekday: number,
-): TimelineWeek[] {
+// Puts films that are in the order of their release dates into days.
+export function toDays(films: BrowsableFilm[], savedIds: ReadonlySet<number>): TimelineDay[] {
   const filmsByDay = new Map<string, BrowsableFilm[]>();
   for (const film of films) {
     if (film.releaseDate !== null) {
       filmsByDay.set(film.releaseDate, [...(filmsByDay.get(film.releaseDate) ?? []), film]);
     }
   }
+  return Array.from(filmsByDay, ([day, onDay]) => ({ day, ...divide(onDay, savedIds) }));
+}
 
-  const daysByWeek = new Map<string, TimelineDay[]>();
-  for (const [day, onDay] of filmsByDay) {
-    const start = startOfWeek(day, firstWeekday);
-    daysByWeek.set(start, [...(daysByWeek.get(start) ?? []), { day, ...divide(onDay, savedIds) }]);
+// Returns a number of days in the unit in which people think of them: days for less than two weeks,
+// weeks for less than twelve of them, then months and from two years on years.
+export function inLargestUnit(days: number): {
+  unit: "days" | "weeks" | "months" | "years";
+  count: number;
+} {
+  if (days < 14) {
+    return { unit: "days", count: days };
   }
-  return Array.from(daysByWeek, ([start, days]) => ({ start, days }));
+  if (days < 84) {
+    return { unit: "weeks", count: Math.round(days / 7) };
+  }
+  const months = Math.round(days / 30.44);
+  return months < 24
+    ? { unit: "months", count: months }
+    : { unit: "years", count: Math.round(days / 365.25) };
 }

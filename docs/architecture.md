@@ -102,7 +102,7 @@ Every list has a route of its own, `GET /api/films/<list>`, and the same answer:
 
 ## Timeline
 
-The tab "Coming soon" shows the films that start in the country after today by week and day, with or without an account. It goes on while somebody scrolls. The films come from `GET /api/films/upcoming`.
+The tab "Coming soon" shows the films that start in the country after today by day, with or without an account. It goes on while somebody scrolls. The films come from `GET /api/films/upcoming`.
 
 TMDB offers no order by the date in a country. The server therefore asks for `upcoming` in whole days, for as many as fit on one page of TMDB, and sorts the films itself. An answer never ends in the middle of a day.
 
@@ -110,7 +110,7 @@ Most films to come are small ones that few people look for, and on most days the
 
 Saved films come first on their day and have an outline in the accent. The app arranges the films when somebody comes to the tab. Whatever they save or remove there changes its mark at once and its place only the next time, so that nothing moves under a finger, and so that the card of a film stays while its page is open.
 
-A week starts on the day that the device names. Browsers name none, and there it is Monday.
+There are no headings for weeks or months, because nearly all films of a week start on the same day, a Thursday in Germany and a Friday in the US. Instead, every day says how far away it is, in days, weeks, months or years. Its date has the year only from a year ahead on. The date of a day with large films is a large heading, and that of any other day stands in the folded line.
 
 ## Watchlist
 
@@ -224,7 +224,7 @@ The posters bring the colour. Everything else is neutral, white or nearly black,
 
 **Cards.** Every list of films consists of `FilmCard`, a rounded card. All cards have the same plan: the whole poster on the left, title and date next to it, and one thing on the right. On the watchlist this is the number of days left, the word for today or, once the film is out, the button to mark it as seen. Among the seen films it is nothing, and everywhere else the button to save the film. No text lies on the poster, and a film without one gets a neutral tile of the same size, so that all texts have the same left edge. Without a number of days, as for a film that has started, the date includes the year. Cards are neutral, because colours next to each other would look as if they meant something. Only the large card, which the next film on the watchlist and the film on the sign-in have, is in the colour of its poster. Films that are out have a heading of their own. A tap opens the page of the film. The list leaves what it knows about the film in the query cache, so that the page has its colour and its poster at once. Cards grow with the text size of the device.
 
-**Rows.** Where people browse, `FilmTile` shows films next to each other with a large poster, without a card around it. The button to save the film lies in its upper right corner, because the title on a poster is mostly at the bottom. In the timeline, the day stands on the left of its films, which therefore show no date of their own.
+**Rows.** Where people browse, `FilmTile` shows films next to each other with a large poster, without a card around it. The button to save the film lies in its upper right corner, because the title on a poster is mostly at the bottom. In the timeline, the day stands above its films, which therefore show no date of their own.
 
 **Screens with little content.** What is alone on a screen stands in its middle as one group, `CenteredGroup`: the sign-in, the empty watchlist and every `Message`, which says that something failed to load or that there is nothing to show. The keyboard counts as the edge of the screen. Lists, the settings and the page of a film start at the top. Whoever is signed out sees films to start with instead of an empty watchlist.
 

@@ -10,7 +10,7 @@ export function FilmRow({
 }: {
   films: FilmInList[];
   posterWidth: number;
-  // Next to the day on which all of them start. The saved ones stand out.
+  // Below the day on which all of them start. The saved ones stand out.
   isInTimeline?: boolean;
 }) {
   const describeFilm = useFilmCards();
@@ -20,8 +20,8 @@ export function FilmRow({
       horizontal
       // With a mouse, the bar is the only way to go on.
       showsHorizontalScrollIndicator={Platform.OS === "web"}
-      className={isInTimeline ? "-mr-5" : "-mx-5"}
-      contentContainerClassName={isInTimeline ? "gap-3 pr-5" : "gap-3 px-5"}
+      className="-mx-5"
+      contentContainerClassName="gap-3 px-5"
     >
       {films.map((film) => (
         <FilmTile
