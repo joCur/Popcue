@@ -10,12 +10,14 @@ export function useFilmsBehindPage<Film extends ListedFilm>(
   films: Film[] | undefined,
   // The first segment of the address of the list.
   listScreen: "(tabs)" | "seen",
+  // Keeps the films on the list itself as well.
+  isHeld = false,
 ): Film[] | undefined {
   const screen = useSegments()[0];
   const [kept, setKept] = useState<{ films: Film[] | undefined }>();
-  if (screen === "film" && !kept) {
+  if ((screen === "film" || isHeld) && !kept) {
     setKept({ films });
-  } else if (screen === listScreen && kept) {
+  } else if (screen === listScreen && !isHeld && kept) {
     setKept(undefined);
   }
   return kept ? kept.films : films;

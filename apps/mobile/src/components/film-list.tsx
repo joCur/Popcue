@@ -11,13 +11,14 @@ export function FilmList({
   hasDates = true,
 }: {
   films: FilmInList[];
+  // The one for seen films belongs to the watchlist.
   button?: "save" | "seen" | "none";
   // The id of the film that stands out.
   largeFilm?: number | undefined;
   // Without them where the day stands above the list.
   hasDates?: boolean;
 }) {
-  const describeFilm = useFilmCards();
+  const describeFilm = useFilmCards({ isWatchlist: button === "seen" });
 
   return (
     <View className="gap-2">

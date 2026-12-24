@@ -49,7 +49,7 @@ export function FilmHero({
       title={title}
       isSeen={isSeen(id)}
       colors={colors}
-      onPress={() => toggleSeen({ id, title })}
+      onPress={() => toggleSeen({ id, title }, { isInPlace: false })}
     />
   );
   const { text, quiet } = colors;
