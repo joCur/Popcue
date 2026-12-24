@@ -16,7 +16,7 @@ import { palettes } from "../../theme.ts";
 
 export default function FilmScreen() {
   const { t } = useTranslation();
-  const { left, right, bottom } = useSafeAreaInsets();
+  const { top, left, right, bottom } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { country } = useFilmRequest();
   const { data: film, isError, isPlaceholderData, refetch } = useFilm(id);
@@ -85,6 +85,23 @@ export default function FilmScreen() {
             <Loading />
           ))}
       </ScrollView>
+      {Platform.OS === "ios" && (
+        // The page scrolls below the clock of the system as well, whose colour goes with this surface
+        // and not with every poster.
+        <View
+          pointerEvents="none"
+          className="absolute top-0 right-0 left-0"
+          style={{ height: top, backgroundColor: surface }}
+        >
+          <View
+            className="absolute right-0 left-0 h-3"
+            style={{
+              top: "100%",
+              backgroundImage: `linear-gradient(${surface}, ${surface}00)`,
+            }}
+          />
+        </View>
+      )}
       <FilmReleaseDay id={id} />
     </View>
   );
