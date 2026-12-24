@@ -1,6 +1,6 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Platform, ScrollView, Text, useColorScheme, View } from "react-native";
+import { Platform, ScrollView, StatusBar, Text, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConnectionNotice } from "../../components/connection-notice.tsx";
 import { CountryNotice } from "../../components/country-notice.tsx";
@@ -18,6 +18,7 @@ export default function FilmScreen() {
   const { t } = useTranslation();
   const { top, left, right, bottom } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const isFocused = useIsFocused();
   const { country } = useFilmRequest();
   const { data: film, isError, isPlaceholderData, refetch } = useFilm(id);
   const appearance = useColorScheme() === "dark" ? "dark" : "light";
@@ -37,6 +38,11 @@ export default function FilmScreen() {
         }),
       }}
     >
+      {/* A dark poster makes the page dark in the light appearance too. The page stays mounted behind
+          the next one, which has the colours of the app again. */}
+      {isFocused && colors && (
+        <StatusBar barStyle={colors.isDark ? "light-content" : "dark-content"} />
+      )}
       <Stack.Screen
         options={{
           headerTintColor: colors?.text ?? palettes[appearance].foreground,
@@ -86,8 +92,8 @@ export default function FilmScreen() {
           ))}
       </ScrollView>
       {Platform.OS === "ios" && (
-        // The page scrolls below the clock of the system as well, whose colour goes with this surface
-        // and not with every poster.
+        // The page scrolls below the clock of the system as well, whose colour goes with the surface and
+        // not with what is on the poster there.
         <View
           pointerEvents="none"
           className="absolute top-0 right-0 left-0"
