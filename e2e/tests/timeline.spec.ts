@@ -32,7 +32,7 @@ const foldedLine = (page: Page, day: number) =>
 const readTestIds = (elements: Element[]) =>
   elements.map((element) => element.getAttribute("data-testid"));
 
-test("the films to come stand by week and day, up to the last one", async ({ page }) => {
+test("the films to come stand by day, up to the last one", async ({ page }) => {
   await page.goto("/soon");
   await expect(film(page, lastUpcomingFilm)).toHaveCount(0);
 
@@ -44,18 +44,21 @@ test("the films to come stand by week and day, up to the last one", async ({ pag
   const shown = await days(page).evaluateAll(readTestIds);
   expect(shown).toHaveLength(upcomingFilms / 4);
   expect(shown).toEqual(shown.toSorted());
-  const weeks = timeline(page).getByTestId(/^week-/);
-  const inWeeks = [];
-  for (const week of await weeks.all()) {
-    const start = Date.parse((await week.getAttribute("data-testid"))?.replace("week-", "") ?? "");
-    for (const day of await week.getByTestId(/^day-/).evaluateAll(readTestIds)) {
-      const daysSinceStart = (Date.parse(day?.replace("day-", "") ?? "") - start) / 86_400_000;
-      expect(daysSinceStart).toBeGreaterThanOrEqual(0);
-      expect(daysSinceStart).toBeLessThan(7);
-      inWeeks.push(day);
-    }
+});
+
+test("every day says when it is and how far away", async ({ page }) => {
+  await page.goto("/soon");
+
+  // The first day has only folded films, the third one also large ones.
+  for (const { index, daysLeft } of [
+    { index: 0, daysLeft: 2 },
+    { index: 2, daysLeft: 4 },
+  ]) {
+    const day = days(page).nth(index);
+    const date = new Date(Date.now() + daysLeft * 86_400_000);
+    await expect(day.getByRole("heading")).toContainText(String(date.getUTCDate()));
+    await expect(day.getByTestId(/^distance-/)).toContainText(String(daysLeft));
   }
-  expect(inWeeks).toEqual(shown);
 });
 
 test("the timeline goes on when the screen is measured only after the first films are there", async ({

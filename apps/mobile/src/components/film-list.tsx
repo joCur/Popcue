@@ -14,7 +14,7 @@ export function FilmList({
   button?: "save" | "seen" | "none";
   // The id of the film that stands out.
   largeFilm?: number | undefined;
-  // Without them where the day stands next to the list.
+  // Without them where the day stands above the list.
   hasDates?: boolean;
 }) {
   const describeFilm = useFilmCards();

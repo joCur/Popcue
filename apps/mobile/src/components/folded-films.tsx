@@ -1,27 +1,28 @@
 import type { BrowsableFilm } from "@popcue/contracts";
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, useColorScheme, View } from "react-native";
 import { palettes } from "../theme.ts";
 import { FilmList } from "./film-list.tsx";
 
-// Shows films of a day as a single line, and one below the other after a tap on it.
+// Shows how many films there are and their titles, and the films themselves after a tap on that.
 export function FoldedFilms({
   films,
-  hasMore,
+  heading,
   testID,
 }: {
   films: BrowsableFilm[];
-  // Whether they come after other films of the same day.
-  hasMore: boolean;
+  // For all films of a day. Without it, these come after others.
+  heading?: ReactNode;
   testID: string;
 }) {
   const { t } = useTranslation();
   const palette = palettes[useColorScheme() === "dark" ? "dark" : "light"];
   const [isOpen, setIsOpen] = useState(false);
   const titles = films.map(({ title }) => title).join(", ");
-  const count = t(hasMore ? "soon.moreFilms" : "soon.films", { count: films.length });
+  const count = t(heading ? "soon.films" : "soon.moreFilms", { count: films.length });
+  const details = heading ? (isOpen ? count : `${count}: ${titles}`) : !isOpen && titles;
 
   return (
     <View className="gap-2">
@@ -29,15 +30,14 @@ export function FoldedFilms({
         role="button"
         testID={testID}
         aria-expanded={isOpen}
-        aria-label={isOpen ? count : `${count}, ${titles}`}
         onPress={() => setIsOpen(!isOpen)}
-        className="min-h-[56px] flex-row items-center gap-3 active:opacity-60"
+        className="min-h-[52px] flex-row items-center gap-3 active:opacity-60"
       >
         <View className="shrink grow basis-0">
-          <Text className="font-bold text-foreground text-note">{count}</Text>
-          {!isOpen && (
+          {heading ?? <Text className="font-bold text-foreground text-note">{count}</Text>}
+          {details && (
             <Text numberOfLines={1} className="text-muted text-note">
-              {titles}
+              {details}
             </Text>
           )}
         </View>
