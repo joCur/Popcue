@@ -61,6 +61,20 @@ describe("colours of a film", () => {
     },
   );
 
+  it.each(["light", "dark"] as const)(
+    "tell which clock of the system is readable on every film in the %s appearance",
+    (appearance) => {
+      const unreadable = [undefined, ...allColors].filter((posterColor) => {
+        const { surface, isDark } = posterColor
+          ? posterColors(posterColor)[appearance]
+          : neutralColors(appearance);
+        return contrast(surface, isDark ? "#ffffff" : "#000000") < 4.5;
+      });
+
+      expect(unreadable).toEqual([]);
+    },
+  );
+
   // 3 is what WCAG 2 asks for between a button and what is around it.
   it.each(["light", "dark"] as const)(
     "let the blue button stand out from every film in the %s appearance",

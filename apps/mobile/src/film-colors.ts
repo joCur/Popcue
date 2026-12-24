@@ -16,6 +16,8 @@ export interface FilmColors {
   // The blue of the app in a shade that stands out from the surface, and the text on it.
   accent: string;
   onAccent: string;
+  // Whether the clock of the system has to be white in front of the surface.
+  isDark: boolean;
 }
 
 // A colour in OKLCH, where the same lightness looks equally bright in every hue.
@@ -114,7 +116,13 @@ export function posterColors(posterColor: string): Record<"light" | "dark", Film
 
   return {
     light: withOverlays(
-      { surface: lightSurface, depth: lightSurface, text: lightText, body: lightText },
+      {
+        surface: lightSurface,
+        depth: lightSurface,
+        text: lightText,
+        body: lightText,
+        isDark: isDeep,
+      },
       isDeep ? "bright" : "deep",
     ),
     dark: withOverlays(
@@ -123,6 +131,7 @@ export function posterColors(posterColor: string): Record<"light" | "dark", Film
         depth: shade(0.17, 0.04),
         text: shade(0.86, 0.14),
         body: palettes.dark.foreground,
+        isDark: true,
       },
       "usual",
     ),
@@ -131,7 +140,16 @@ export function posterColors(posterColor: string): Record<"light" | "dark", Film
 
 export function neutralColors(appearance: "light" | "dark"): FilmColors {
   const { surface, background, foreground } = palettes[appearance];
-  return withOverlays({ surface, depth: background, text: foreground, body: foreground }, "usual");
+  return withOverlays(
+    {
+      surface,
+      depth: background,
+      text: foreground,
+      body: foreground,
+      isDark: appearance === "dark",
+    },
+    "usual",
+  );
 }
 
 // Neutral for a film without a poster or without a known colour.
