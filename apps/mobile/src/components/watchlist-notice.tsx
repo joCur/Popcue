@@ -19,12 +19,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePopcorn } from "../popcorn.ts";
 import { anyPiece, type Pose } from "../popcorn-throw.ts";
 import { tabBarHeight } from "../theme.ts";
-import { useChangeWatchlist, useWatchlistChanges, type WatchlistChange } from "../watchlist.ts";
+import {
+  isInPlace,
+  useChangeWatchlist,
+  useWatchlistChanges,
+  type WatchlistChange,
+} from "../watchlist.ts";
 import { bucketWidth, PopcornBucket, PopcornPieces } from "./popcorn-stage.tsx";
 
 const shownMs = 10_000;
-// There is nothing to do about a saved film, so this one is only there for the popcorn.
-const savedShownMs = 3_000;
+// Where there is nothing to undo, it is only there for the popcorn.
+const popcornShownMs = 3_000;
 const riseMs = 280;
 const fadeMs = 200;
 
@@ -32,6 +37,8 @@ const bucketHeight = 50;
 // From the left edge of the notice to the middle of the bucket.
 const bucketLeft = 56;
 const minHeight = 56;
+// From the lower end of the screen or the bar of the tabs.
+const noticeDistance = 8;
 
 // More would lie on top of each other.
 const handful = 5;
@@ -39,7 +46,7 @@ const handful = 5;
 function offersUndo(
   change: WatchlistChange,
 ): change is Extract<WatchlistChange, { action: "remove" | "markSeen" }> {
-  return change.action === "remove" || change.action === "markSeen";
+  return change.action === "remove" || (change.action === "markSeen" && !isInPlace(change));
 }
 
 // Holds a notice at the lower end of the screen until its time is over. A later change starts the
@@ -47,10 +54,12 @@ function offersUndo(
 function NoticePlace({
   changedAt,
   shownFor,
+  distance,
   children,
 }: {
   changedAt: number;
   shownFor: number;
+  distance: number;
   children: ReactNode;
 }) {
   const { left, right, bottom } = useSafeAreaInsets();
@@ -82,7 +91,7 @@ function NoticePlace({
       style={[
         {
           position: "absolute",
-          bottom: bottom + (isAboveTabs ? tabBarHeight : 0) + 8,
+          bottom: bottom + (isAboveTabs ? tabBarHeight : 0) + distance,
           left: left + 20,
           right: right + 20,
         },
@@ -140,7 +149,8 @@ function outsideTheScreen(right: number, top: number): { start: Pose; rise: numb
 }
 
 // The popcorn bucket stands on the notice. A piece flies into it for a saved film, and it throws one
-// out for a removed film and a handful for a seen one.
+// out for a removed film and a handful for a seen one. Without a notice, it stands on the bar of the
+// tabs.
 function WithPopcorn({
   change,
   changedAt,
@@ -148,7 +158,7 @@ function WithPopcorn({
 }: {
   change: WatchlistChange;
   changedAt: number;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const { pieces, current, squeezed, leaning, throwPiece, throwIn, takeBack } = usePopcorn();
   const { width: screenWidth } = useWindowDimensions();
@@ -168,7 +178,7 @@ function WithPopcorn({
     const wait = isUp.current ? 0 : riseMs;
     isUp.current = true;
 
-    if (offersUndo(change)) {
+    if (change.action === "remove" || change.action === "markSeen") {
       let left = change.action === "remove" ? 1 : handful;
       let timer: ReturnType<typeof setTimeout>;
       const throwNext = () => {
@@ -210,7 +220,7 @@ function WithPopcorn({
     <View ref={place} pointerEvents="box-none">
       <Animated.View
         onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
-        style={[{ minHeight: height }, rise]}
+        style={[{ minHeight: children ? height : 0 }, rise]}
       >
         {children}
         <View style={{ position: "absolute", left: bucketLeft, top: 0 }}>
@@ -253,7 +263,7 @@ export function WatchlistNotice() {
   const changedAt = latest.submittedAt;
   if (latest.status === "error") {
     return (
-      <NoticePlace key="failed" changedAt={changedAt} shownFor={shownMs}>
+      <NoticePlace key="failed" changedAt={changedAt} shownFor={shownMs} distance={noticeDistance}>
         <Notice
           testID="watchlist-change-failed"
           text={t(`watchlist.${change.action}Failed`)}
@@ -265,10 +275,23 @@ export function WatchlistNotice() {
   if (change.action === "setLeadTime") {
     return null;
   }
+  if (isInPlace(change)) {
+    // The card on the watchlist says the rest, and a notice would cover the cards next to it.
+    return (
+      <NoticePlace key="changed" changedAt={changedAt} shownFor={popcornShownMs} distance={0}>
+        <WithPopcorn change={change} changedAt={changedAt} />
+      </NoticePlace>
+    );
+  }
   const canUndo = offersUndo(change);
   const isRemoved = change.action === "remove";
   return (
-    <NoticePlace key="changed" changedAt={changedAt} shownFor={canUndo ? shownMs : savedShownMs}>
+    <NoticePlace
+      key="changed"
+      changedAt={changedAt}
+      shownFor={canUndo ? shownMs : popcornShownMs}
+      distance={noticeDistance}
+    >
       <WithPopcorn change={change} changedAt={changedAt}>
         {canUndo ? (
           <Notice
@@ -277,7 +300,11 @@ export function WatchlistNotice() {
             action={{
               label: t("watchlist.undo"),
               onPress: () =>
-                changeWatchlist({ action: isRemoved ? "restore" : "unmarkSeen", id: change.id }),
+                changeWatchlist(
+                  isRemoved
+                    ? { action: "restore", id: change.id }
+                    : { action: "unmarkSeen", id: change.id, isInPlace: false },
+                ),
             }}
           />
         ) : (

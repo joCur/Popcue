@@ -13,15 +13,22 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { api, checkAnswer, readJson } from "./api.ts";
 import { authClient, personalRequest } from "./auth.ts";
 import { type FilmRequest, useFilmRequest } from "./film.ts";
 
 export type WatchlistChange =
-  | { action: "save" | "restore" | "unmarkSeen"; id: number }
-  | { action: "remove" | "markSeen"; id: number; title: string }
+  | { action: "save" | "restore"; id: number }
+  | { action: "remove"; id: number; title: string }
+  // In place means on the card on the watchlist, which stays there for a while to undo it.
+  | { action: "markSeen"; id: number; title: string; isInPlace: boolean }
+  | { action: "unmarkSeen"; id: number; isInPlace: boolean }
   // Null makes the film follow the default lead time.
   | { action: "setLeadTime"; id: number; leadTimeDays: LeadTime | null };
+
+// As long as the notice about a removed film offers to undo that.
+const inPlaceMs = 10_000;
 
 // The key of the watchlist and of everything that changes it.
 export const watchlistKey = ["watchlist"];
@@ -109,6 +116,29 @@ export function useWatchlistChanges() {
   });
 }
 
+export function isInPlace(change: WatchlistChange): boolean {
+  return "isInPlace" in change && change.isInPlace;
+}
+
+// Tells whether somebody is marking films as seen on the watchlist. It is over some time after the
+// last one, or as soon as the watchlist changes in another way.
+export function useIsMarkingInPlace(): boolean {
+  const latest = useWatchlistChanges().at(-1);
+  const [overAt, setOverAt] = useState<number>();
+  const markedAt =
+    latest?.variables && isInPlace(latest.variables) ? latest.submittedAt : undefined;
+
+  useEffect(() => {
+    if (markedAt === undefined) {
+      return;
+    }
+    const timer = setTimeout(() => setOverAt(markedAt), inPlaceMs);
+    return () => clearTimeout(timer);
+  }, [markedAt]);
+
+  return markedAt !== undefined && markedAt !== overAt;
+}
+
 // Tells which films are saved or seen and changes that. A film is never both. Whoever is signed out
 // signs in before a film is saved.
 export function useSavedFilms() {
@@ -147,11 +177,14 @@ export function useSavedFilms() {
         changeWatchlist({ action: "save", id });
       }
     },
-    toggleSeen: ({ id, title }: Pick<ListedFilm, "id" | "title">) => {
+    toggleSeen: (
+      { id, title }: Pick<ListedFilm, "id" | "title">,
+      { isInPlace }: { isInPlace: boolean },
+    ) => {
       if (seenIds.has(id)) {
-        changeWatchlist({ action: "unmarkSeen", id });
+        changeWatchlist({ action: "unmarkSeen", id, isInPlace });
       } else {
-        changeWatchlist({ action: "markSeen", id, title });
+        changeWatchlist({ action: "markSeen", id, title, isInPlace });
       }
     },
   };

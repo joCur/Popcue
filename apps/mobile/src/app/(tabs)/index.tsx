@@ -17,14 +17,15 @@ import { TabScreen } from "../../components/tab-screen.tsx";
 import { WatchlistFilms } from "../../components/watchlist-films.tsx";
 import { useFilmList } from "../../film-lists.ts";
 import { useFilmsBehindPage } from "../../films-behind-page.ts";
-import { useSeenFilms, useWatchlist, watchlistKey } from "../../watchlist.ts";
+import { useIsMarkingInPlace, useSeenFilms, useWatchlist, watchlistKey } from "../../watchlist.ts";
 
 function SavedFilms() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data, isError, refetch } = useWatchlist();
-  const films = useFilmsBehindPage(data, "(tabs)");
+  // Nothing moves under the finger while somebody marks one film after the other.
+  const films = useFilmsBehindPage(data, "(tabs)", useIsMarkingInPlace());
   const { data: seen } = useSeenFilms();
   const hasSeenFilms = Boolean(seen?.length);
 

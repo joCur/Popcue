@@ -7,7 +7,7 @@ import { useSavedFilms } from "./watchlist.ts";
 export type FilmInList = ListedFilm & Partial<Pick<FoundFilm, "year">>;
 
 // Returns what a card of a film needs, whatever the list looks like.
-export function useFilmCards() {
+export function useFilmCards({ isWatchlist = false }: { isWatchlist?: boolean } = {}) {
   const today = useToday();
   const queryClient = useQueryClient();
   const { isSaved, toggleSaved, isSeen, toggleSeen } = useSavedFilms();
@@ -35,7 +35,10 @@ export function useFilmCards() {
           toggleSaved({ id, title });
         },
       },
-      seen: { isSeen: isSeen(id), onToggle: () => toggleSeen({ id, title }) },
+      seen: {
+        isSeen: isSeen(id),
+        onToggle: () => toggleSeen({ id, title }, { isInPlace: isWatchlist }),
+      },
     };
   };
 }
