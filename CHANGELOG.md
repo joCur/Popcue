@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/joCur/Popcue/compare/v0.4.0...v0.5.0) (2026-12-25)
+
+
+### Features
+
+* mark several films as seen one after the other ([#106](https://github.com/joCur/Popcue/issues/106)) ([a618ede](https://github.com/joCur/Popcue/commit/a618eded3e6abe903c5315f8410143f29a15839fcbbce94efbcc6056bdd0ca69))
+* order the timeline by day only ([#103](https://github.com/joCur/Popcue/issues/103)) ([2c0a275](https://github.com/joCur/Popcue/commit/2c0a275cc095a246c62d99e12ca7a5bb5a93828cdd3bb21e97a9822aa8015d94))
+
+
+### Bug Fixes
+
+* keep the clock readable on the page of a film ([#108](https://github.com/joCur/Popcue/issues/108)) ([628cb13](https://github.com/joCur/Popcue/commit/628cb130fe24194f72399954aab08559fcd68ddc7c2e8ba37093c1e333a6c893))
+* let iOS turn the clock white on the page of a film ([#110](https://github.com/joCur/Popcue/issues/110)) ([c97fb59](https://github.com/joCur/Popcue/commit/c97fb5930f7eb712052434ec29acba10210b93624273958f95fbff5917a364bb))
+* turn the clock white on the page of a film with a dark poster ([#109](https://github.com/joCur/Popcue/issues/109)) ([9555751](https://github.com/joCur/Popcue/commit/95557513d49b542a5214665ffee22cae443b8dbdd2907ee3a1409fd3308dc84b))
+
 ## [0.4.0](https://github.com/joCur/Popcue/compare/v0.3.0...v0.4.0) (2026-12-23)
 
 
