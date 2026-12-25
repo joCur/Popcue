@@ -39,8 +39,8 @@ export default function FilmScreen() {
       }}
     >
       {/* A dark poster makes the page dark in the light appearance too. The page stays mounted behind
-          the next one, which has the colours of the app again. */}
-      {isFocused && colors && (
+          the next one, which has the colours of the app again. iOS ignores this and asks the screen. */}
+      {Platform.OS === "android" && isFocused && colors && (
         <StatusBar barStyle={colors.isDark ? "light-content" : "dark-content"} />
       )}
       <Stack.Screen
@@ -49,6 +49,9 @@ export default function FilmScreen() {
           // On iOS the page scrolls behind the button of the system.
           headerTransparent: Platform.OS === "ios",
           headerStyle: { backgroundColor: Platform.OS === "ios" ? "transparent" : surface },
+          // Android would not go back to the colour of the app when the page closes.
+          ...(Platform.OS === "ios" &&
+            colors && { statusBarStyle: colors.isDark ? "light" : "dark" }),
         }}
       />
       <ScrollView
