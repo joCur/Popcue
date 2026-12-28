@@ -20,6 +20,7 @@
     "markSeenFailed": "Der Film konnte nicht als gesehen markiert werden.",
     "unmarkSeenFailed": "Der Film konnte nicht zurück auf deine Merkliste.",
     "setLeadTimeFailed": "Die Erinnerung konnte nicht geändert werden.",
+    "updateSeenFailed": "Deine Änderung konnte nicht gespeichert werden.",
     "loadFailed": "Deine Merkliste lässt sich gerade nicht laden.",
     "retry": "Noch einmal versuchen"
   },
@@ -29,6 +30,16 @@
     "emptyTitle": "Noch nichts gesehen",
     "empty": "Sobald ein Film von deiner Merkliste angelaufen ist, kannst du ihn als gesehen markieren.",
     "loadFailed": "Deine gesehenen Filme lassen sich gerade nicht laden.",
+    "count_one": "{{count}} Film",
+    "count_other": "{{count}} Filme",
+    "rating": "Bewertung",
+    "ratingValue": "{{rating}} von 10",
+    "ratingUnit": "von 10",
+    "note": "Notiz",
+    "noteHint": "Wie fandest du ihn?",
+    "year": "Gesehen im Jahr",
+    "yearEarlier": "Ein Jahr früher",
+    "yearLater": "Ein Jahr später",
     "retry": "Noch einmal versuchen"
   },
   "soon": {

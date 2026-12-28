@@ -272,7 +272,7 @@ export function WatchlistNotice() {
       </NoticePlace>
     );
   }
-  if (change.action === "setLeadTime") {
+  if (change.action === "setLeadTime" || change.action === "updateSeen") {
     return null;
   }
   if (isInPlace(change)) {

@@ -7,7 +7,8 @@ import { formatDay } from "../format-day.ts";
 import { useDefaultLeadTime } from "../lead-time.ts";
 import { findReminderDay, useToday } from "../today.ts";
 import { useChangeWatchlist, useSavedFilm } from "../watchlist.ts";
-import { LeadTimeChoice, LeadTimeChoices } from "./lead-time-choices.tsx";
+import { Choice } from "./choice.tsx";
+import { LeadTimeChoices } from "./lead-time-choices.tsx";
 
 // Tells when the reminder of a saved film comes and lets the user choose another time for it. Shows
 // nothing for a film that is not saved or has already started.
@@ -68,7 +69,7 @@ export function FilmReminder({ id, colors }: { id: number; colors: FilmColors })
           colors={colors}
           onChoose={choose}
         />
-        <LeadTimeChoice
+        <Choice
           testID="film-lead-time-default"
           text={`${t("leadTime.default")}, ${t("leadTime.weeks", { count: defaultLeadTime / 7 })}`}
           isChosen={isDefault}

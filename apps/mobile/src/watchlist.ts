@@ -1,6 +1,8 @@
 import {
   type LeadTime,
   type ListedFilm,
+  type SeenFilm,
+  type SeenFilmUpdate,
   type WatchlistFilm,
   type WatchlistResponse,
   watchlistResponseSchema,
@@ -25,7 +27,8 @@ export type WatchlistChange =
   | { action: "markSeen"; id: number; title: string; isInPlace: boolean }
   | { action: "unmarkSeen"; id: number; isInPlace: boolean }
   // Null makes the film follow the default lead time.
-  | { action: "setLeadTime"; id: number; leadTimeDays: LeadTime | null };
+  | { action: "setLeadTime"; id: number; leadTimeDays: LeadTime | null }
+  | { action: "updateSeen"; id: number; update: SeenFilmUpdate };
 
 // As long as the notice about a removed film offers to undo that.
 const inPlaceMs = 10_000;
@@ -90,6 +93,8 @@ async function sendChange(change: WatchlistChange) {
       return film.seen.$delete({ param }, options);
     case "setLeadTime":
       return film.$patch({ param, json: { leadTimeDays: change.leadTimeDays } }, options);
+    case "updateSeen":
+      return film.seen.$patch({ param, json: change.update }, options);
   }
 }
 
@@ -152,7 +157,8 @@ export function useSavedFilms() {
   const savedIds = new Set(films?.map(({ id }) => id));
   const seenIds = new Set(seen?.map(({ id }) => id));
   for (const { status, variables } of changes) {
-    if (status !== "pending" || !variables) {
+    // What somebody thinks of a film does not move it.
+    if (status !== "pending" || !variables || variables.action === "updateSeen") {
       continue;
     }
     const { action, id } = variables;
@@ -208,4 +214,22 @@ export function useSavedFilm(id: number): WatchlistFilm | undefined {
     }
   }
   return { ...film, leadTimeDays };
+}
+
+// The same for a seen film.
+export function useSeenFilm(id: number): SeenFilm | undefined {
+  const { data: films } = useSeenFilms();
+  const { isSeen } = useSavedFilms();
+  const changes = useWatchlistChanges();
+  let film = films?.find((seen) => seen.id === id);
+
+  if (!film || !isSeen(id)) {
+    return undefined;
+  }
+  for (const { status, variables } of changes) {
+    if (status === "pending" && variables?.action === "updateSeen" && variables.id === id) {
+      film = { ...film, ...variables.update };
+    }
+  }
+  return film;
 }

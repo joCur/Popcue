@@ -1,4 +1,4 @@
-import { watchlistErrorSchema, watchlistResponseSchema } from "@popcue/contracts";
+import { maxNoteLength, watchlistErrorSchema, watchlistResponseSchema } from "@popcue/contracts";
 import { createTmdbSource } from "@popcue/movies";
 import { createTmdbStandIn, tmdbFilms, tmdbToken } from "@popcue/movies/fixtures";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -89,6 +89,8 @@ async function signIn(server = createServer(), userId?: string) {
     chooseCountry: (country: string) => patch("/api/settings", { country }),
     markSeen: (film: { id: number }) => send("PUT", `/${film.id}/seen`),
     unmarkSeen: (film: { id: number }) => send("DELETE", `/${film.id}/seen`),
+    updateSeen: (film: { id: number }, update: object) =>
+      patch(`/api/watchlist/${film.id}/seen`, update),
     setLeadTime: (film: { id: number }, leadTimeDays: number | null) =>
       patch(`/api/watchlist/${film.id}`, { leadTimeDays }),
     readWatchlist: async (place?: Place) => (await readLists(place)).films,
@@ -207,6 +209,7 @@ describe("the watchlist", () => {
     { method: "DELETE", path: `/${english.id}` },
     { method: "POST", path: `/${english.id}/restore` },
     { method: "PUT", path: `/${english.id}/seen` },
+    { method: "PATCH", path: `/${english.id}/seen` },
     { method: "DELETE", path: `/${english.id}/seen` },
   ])("is out of reach without a session for $method $path", async ({ method, path }) => {
     const response = await createServer().request(`/api/watchlist${path}`, { method });
@@ -515,6 +518,161 @@ describe("a seen film", () => {
     expect((await ada.remove(english)).status).toBe(204);
 
     expect(await readSeenIds(ada)).toEqual([english.id]);
+  });
+});
+
+describe("what a user thinks of a seen film", () => {
+  const readOpinions = async (user: User) =>
+    (await user.readSeen()).map(({ id, rating, note }) => ({ id, rating, note }));
+
+  it("is there on all their devices, and each part can be changed and taken back alone", async () => {
+    const server = createServer();
+    const phone = await signIn(server);
+    const tablet = await signIn(server, phone.userId);
+    await phone.save(english);
+    await phone.markSeen(english);
+    expect(await readOpinions(tablet)).toEqual([{ id: english.id, rating: null, note: null }]);
+
+    expect((await phone.updateSeen(english, { rating: 10 })).status).toBe(204);
+    await phone.updateSeen(english, { note: "  Quiet, and then that ending.\n" });
+    expect(await readOpinions(tablet)).toEqual([
+      { id: english.id, rating: 10, note: "Quiet, and then that ending." },
+    ]);
+
+    await tablet.updateSeen(english, { rating: 1 });
+    await tablet.updateSeen(english, { note: null });
+    expect(await readOpinions(phone)).toEqual([{ id: english.id, rating: 1, note: null }]);
+
+    await tablet.updateSeen(english, { rating: null });
+    expect(await readOpinions(phone)).toEqual([{ id: english.id, rating: null, note: null }]);
+  });
+
+  it("is still there when the film was back on the watchlist in between", async () => {
+    const ada = await signIn();
+    await ada.save(english);
+    await ada.markSeen(english);
+    await ada.updateSeen(english, { rating: 8, note: "Once more" });
+
+    await ada.unmarkSeen(english);
+    await ada.markSeen(english);
+
+    expect(await readOpinions(ada)).toEqual([{ id: english.id, rating: 8, note: "Once more" }]);
+  });
+
+  it("outlives an app version that does not know seen films and saves the film again", async () => {
+    const ada = await signIn();
+    await ada.save(english);
+    await ada.markSeen(english);
+    await ada.updateSeen(english, { rating: 8, note: "Once more" });
+
+    await ada.save(english);
+    await ada.markSeen(english);
+
+    expect(await readOpinions(ada)).toEqual([{ id: english.id, rating: 8, note: "Once more" }]);
+  });
+
+  it("is gone once the film is removed and saved again", async () => {
+    const ada = await signIn();
+    await ada.save(english);
+    await ada.markSeen(english);
+    await ada.updateSeen(english, { rating: 8, note: "Once more" });
+
+    await ada.unmarkSeen(english);
+    await ada.remove(english);
+    await ada.save(english);
+    await ada.markSeen(english);
+
+    expect(await readOpinions(ada)).toEqual([{ id: english.id, rating: null, note: null }]);
+  });
+
+  it("cannot be read or changed by anyone else, or for a removed film", async () => {
+    const server = createServer();
+    const [ada, grace] = [await signIn(server), await signIn(server)];
+    for (const user of [ada, grace]) {
+      await user.save(english);
+      await user.markSeen(english);
+    }
+    await grace.save(french);
+    await grace.markSeen(french);
+    await ada.save(withoutPoster);
+    await ada.remove(withoutPoster);
+    await grace.updateSeen(english, { rating: 9, note: "Mine" });
+
+    await ada.updateSeen(english, { rating: 2 });
+    for (const film of [french, withoutPoster]) {
+      const response = await ada.updateSeen(film, { rating: 2 });
+      expect(response.status).toBe(404);
+      expect(await readError(response)).toBe("film_not_saved");
+    }
+
+    expect(await readOpinions(ada)).toEqual([{ id: english.id, rating: 2, note: null }]);
+    expect(await readOpinions(grace)).toEqual([
+      { id: french.id, rating: null, note: null },
+      { id: english.id, rating: 9, note: "Mine" },
+    ]);
+  });
+
+  it.each([
+    { problem: "a rating below the scale", update: { rating: 0 } },
+    { problem: "a rating above the scale", update: { rating: 11 } },
+    { problem: "half a point", update: { rating: 7.5 } },
+    { problem: "a note without text", update: { note: " \n" } },
+    { problem: "a note that is too long", update: { note: "a".repeat(maxNoteLength + 1) } },
+    { problem: "nothing to change", update: {} },
+  ])("stays as it was after a request with $problem", async ({ update }) => {
+    const ada = await signIn();
+    await ada.save(english);
+    await ada.markSeen(english);
+    await ada.updateSeen(english, { rating: 8, note: "Once more" });
+
+    const response = await ada.updateSeen(english, update);
+
+    expect(response.status).toBe(400);
+    expect(await readError(response)).toBe("invalid_request");
+    expect(await readOpinions(ada)).toEqual([{ id: english.id, rating: 8, note: "Once more" }]);
+  });
+});
+
+describe("the year in which a film was seen", () => {
+  const readYears = async (user: User, place?: Parameters<User["readSeen"]>[0]) =>
+    (await user.readSeen(place)).map(({ id, seenYear }) => [id, seenYear]);
+
+  it("is the one in which it was marked, where the user is", async () => {
+    const { now } = createClock("2026-12-31T23:30:00Z");
+    const ada = await signIn(createServer({ now }));
+    await ada.save(english);
+    await ada.markSeen(english);
+
+    expect(await readYears(ada, { timeZone: "Europe/Lisbon" })).toEqual([[english.id, 2026]]);
+    expect(await readYears(ada, { timeZone: "Europe/Berlin" })).toEqual([[english.id, 2027]]);
+  });
+
+  it("can be another one, which moves the film below those of later years", async () => {
+    const ada = await signIn();
+    for (const film of [french, withoutPoster, english]) {
+      await ada.save(film);
+      await ada.markSeen(film);
+    }
+
+    expect((await ada.updateSeen(english, { seenYear: 2026 })).status).toBe(204);
+
+    expect(await readYears(ada)).toEqual([
+      [withoutPoster.id, 2027],
+      [french.id, 2027],
+      [english.id, 2026],
+    ]);
+  });
+
+  it("is forgotten when the film goes back to the watchlist", async () => {
+    const ada = await signIn();
+    await ada.save(english);
+    await ada.markSeen(english);
+    await ada.updateSeen(english, { seenYear: 2025 });
+
+    await ada.unmarkSeen(english);
+    await ada.markSeen(english);
+
+    expect(await readYears(ada)).toEqual([[english.id, 2027]]);
   });
 });
 

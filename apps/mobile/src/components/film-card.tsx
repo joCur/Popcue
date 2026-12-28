@@ -1,10 +1,12 @@
-import type { Poster } from "@popcue/contracts";
+import type { Poster, Rating } from "@popcue/contracts";
 import { type Href, Link } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { Platform, Pressable, Text, useColorScheme, useWindowDimensions, View } from "react-native";
 import { filmColors, neutralColors } from "../film-colors.ts";
 import { useFilmDate } from "../film-date.ts";
 import { FilmDays } from "./film-days.tsx";
 import { FilmPoster } from "./film-poster.tsx";
+import { FilmRating } from "./film-rating.tsx";
 import { compactMarkButtonSize } from "./mark-button.tsx";
 import { SaveButton } from "./save-button.tsx";
 import { SeenButton } from "./seen-button.tsx";
@@ -20,6 +22,8 @@ export function FilmCard({
   daysLeft,
   isLarge = false,
   hasDate = true,
+  rating,
+  note,
   save,
   seen,
   testID,
@@ -36,6 +40,9 @@ export function FilmCard({
   daysLeft?: number;
   isLarge?: boolean;
   hasDate?: boolean;
+  // What the user thinks of a film they have seen, which never has the large card.
+  rating?: Rating | null;
+  note?: string | null;
   // Puts a button in the place of the days, which then stand next to the date.
   save?: { isSaved: boolean; onToggle: () => void };
   // Puts the button for seen films there instead.
@@ -54,6 +61,7 @@ export function FilmCard({
   // In a list of many films, colours would look as if they meant something.
   const colors = isLarge ? filmColors(poster, appearance) : neutralColors(appearance);
   const { surface, text, quiet } = colors;
+  const { t } = useTranslation();
   const hasButton = Boolean(save ?? seen);
 
   const { dateText, daysText } = useFilmDate(
@@ -89,7 +97,7 @@ export function FilmCard({
     testID,
     className: isLarge
       ? "flex-row flex-wrap gap-4 rounded-card-large p-4"
-      : "flex-row items-center gap-3.5 rounded-card p-2",
+      : "flex-row flex-wrap items-center gap-x-3.5 gap-y-1.5 rounded-card p-2",
     style: { backgroundColor: surface },
   };
   const content = (
@@ -114,7 +122,17 @@ export function FilmCard({
             {name}
           </View>
           {days}
+          {rating && <FilmRating testID={`${testID}-rating`} rating={rating} color={text} />}
         </View>
+      )}
+      {note && (
+        <Text
+          testID={`${testID}-note`}
+          className="basis-full px-2 pb-1.5 text-body"
+          style={{ color: text }}
+        >
+          {note}
+        </Text>
       )}
     </>
   );
@@ -129,7 +147,15 @@ export function FilmCard({
           <Pressable
             {...plan}
             onPressIn={onPressIn}
-            aria-label={[title, dateText, daysText].filter(Boolean).join(", ")}
+            aria-label={[
+              title,
+              dateText,
+              daysText,
+              rating && t("seen.ratingValue", { rating }),
+              note,
+            ]
+              .filter(Boolean)
+              .join(", ")}
             className={`${plan.className} active:opacity-70`}
           >
             {content}

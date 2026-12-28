@@ -1,4 +1,10 @@
-import { type AppLanguage, initialLeadTime, type Poster, type Release } from "@popcue/contracts";
+import {
+  type AppLanguage,
+  initialLeadTime,
+  type Poster,
+  type Rating,
+  type Release,
+} from "@popcue/contracts";
 import {
   boolean,
   date,
@@ -151,6 +157,11 @@ export const watchlistEntry = pgTable(
     leadTimeDays: integer("lead_time_days"),
     // Set for a film the user has seen, which is no longer on the watchlist.
     seenAt: timestamp("seen_at", { withTimezone: true }),
+    // Null while the film counts for the year in which it was marked as seen.
+    seenYear: integer("seen_year"),
+    // Like the note, it stays when the film goes back to the watchlist.
+    rating: integer("rating").$type<Rating>(),
+    note: text("note"),
     // Set while the entry is removed but can still be restored with everything that belongs to it.
     removedAt: timestamp("removed_at", { withTimezone: true }),
   },

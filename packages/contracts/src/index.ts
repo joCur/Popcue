@@ -51,6 +51,12 @@ export {
 } from "./settings.ts";
 export { type SignInMethods, signInMethodsSchema } from "./sign-in.ts";
 export {
+  maxNoteLength,
+  type Rating,
+  ratings,
+  type SeenFilm,
+  type SeenFilmUpdate,
+  seenFilmUpdateSchema,
   type WatchlistError,
   type WatchlistFilm,
   type WatchlistResponse,

@@ -6,6 +6,7 @@ import { ConnectionNotice } from "../../components/connection-notice.tsx";
 import { CountryNotice } from "../../components/country-notice.tsx";
 import { FilmCast } from "../../components/film-cast.tsx";
 import { FilmHero } from "../../components/film-hero.tsx";
+import { FilmOpinion } from "../../components/film-opinion.tsx";
 import { FilmReminder } from "../../components/film-reminder.tsx";
 import { Loading } from "../../components/loading.tsx";
 import { Message } from "../../components/message.tsx";
@@ -58,6 +59,10 @@ export default function FilmScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="w-full max-w-2xl grow gap-6 self-center px-5 pt-2"
         contentContainerStyle={{ paddingBottom: bottom + 32 }}
+        keyboardShouldPersistTaps="handled"
+        // In a browser, a field would also lose the focus when the page scrolls to it.
+        keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"}
+        automaticallyAdjustKeyboardInsets
       >
         <ConnectionNotice />
         {/* Without a country there is no release date to show. */}
@@ -71,6 +76,8 @@ export default function FilmScreen() {
               hasCountry={country !== null}
             />
             <FilmReminder id={film.id} colors={colors} />
+            {/* A notification can show another film on the same page, which must not get the note. */}
+            <FilmOpinion key={film.id} id={film.id} colors={colors} />
             {film.description && (
               <Text
                 testID="film-description"
