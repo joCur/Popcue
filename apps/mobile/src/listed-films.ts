@@ -1,10 +1,12 @@
-import type { FoundFilm, ListedFilm } from "@popcue/contracts";
+import type { FoundFilm, ListedFilm, SeenFilm } from "@popcue/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { listedFilmKey } from "./film.ts";
 import { daysUntil, useToday } from "./today.ts";
 import { useSavedFilms } from "./watchlist.ts";
 
-export type FilmInList = ListedFilm & Partial<Pick<FoundFilm, "year">>;
+export type FilmInList = ListedFilm &
+  Partial<Pick<FoundFilm, "year">> &
+  Partial<Pick<SeenFilm, "rating" | "note">>;
 
 // Returns what a card of a film needs, whatever the list looks like.
 export function useFilmCards({ isWatchlist = false }: { isWatchlist?: boolean } = {}) {

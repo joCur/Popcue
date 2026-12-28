@@ -29,6 +29,8 @@ export function FilmList({
           <FilmCard
             key={film.id}
             {...card}
+            rating={film.rating ?? null}
+            note={film.note ?? null}
             isLarge={film.id === largeFilm}
             hasDate={hasDates}
             {...(hasSeenButton ? { seen } : button === "save" && { save })}

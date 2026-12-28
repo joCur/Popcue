@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 // The typeface leaves 0.24 of the size empty above its digits and 0.27 below them. The line has to
 // keep this space, or iOS cuts the digits off, so the margins take it away again.
-const numberSizes = {
+export const numberSizes = {
   24: "text-[1.5rem] leading-[1.8rem] mt-[-0.36rem] mb-[-0.405rem]",
   34: "text-[2.125rem] leading-[2.55rem] mt-[-0.51rem] mb-[-0.574rem]",
   48: "text-[3rem] leading-[3.6rem] mt-[-0.72rem] mb-[-0.81rem]",

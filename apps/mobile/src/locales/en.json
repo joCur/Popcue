@@ -20,6 +20,7 @@
     "markSeenFailed": "The film couldn't be marked as seen.",
     "unmarkSeenFailed": "The film couldn't be put back on your watchlist.",
     "setLeadTimeFailed": "The reminder couldn't be changed.",
+    "updateSeenFailed": "Your change couldn't be saved.",
     "loadFailed": "Your watchlist can't be loaded at the moment.",
     "retry": "Try again"
   },
@@ -29,6 +30,16 @@
     "emptyTitle": "Nothing seen yet",
     "empty": "Once a film on your watchlist has opened, you can mark it as seen.",
     "loadFailed": "The films you've seen can't be loaded at the moment.",
+    "count_one": "{{count}} film",
+    "count_other": "{{count}} films",
+    "rating": "Rating",
+    "ratingValue": "{{rating}} out of 10",
+    "ratingUnit": "out of 10",
+    "note": "Note",
+    "noteHint": "What did you think of it?",
+    "year": "Seen in",
+    "yearEarlier": "One year earlier",
+    "yearLater": "One year later",
     "retry": "Try again"
   },
   "soon": {
