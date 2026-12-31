@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/joCur/Popcue/compare/v0.5.0...v0.5.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* keep the note above the keyboard while it is written ([#114](https://github.com/joCur/Popcue/issues/114)) ([d087616](https://github.com/joCur/Popcue/commit/d087616bfb5d7c10222024fdadba34414983b00b7ed599b66a3933fea6f0ddfe))
+
 ## [0.5.0](https://github.com/joCur/Popcue/compare/v0.4.0...v0.5.0) (2026-12-28)
 
 
