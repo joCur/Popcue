@@ -13,6 +13,7 @@ import { Message } from "../../components/message.tsx";
 import { FilmReleaseDay } from "../../components/release-day.tsx";
 import { useFilm, useFilmRequest } from "../../film.ts";
 import { filmColors } from "../../film-colors.ts";
+import { useFieldAboveKeyboard, useKeyboardHeight } from "../../keyboard.ts";
 import { palettes } from "../../theme.ts";
 
 export default function FilmScreen() {
@@ -25,6 +26,8 @@ export default function FilmScreen() {
   const appearance = useColorScheme() === "dark" ? "dark" : "light";
   const colors = film && filmColors(film.poster, appearance);
   const surface = colors?.surface ?? palettes[appearance].background;
+  const { pageRef, fieldRef, reveal } = useFieldAboveKeyboard();
+  const keyboardHeight = useKeyboardHeight();
 
   return (
     <View
@@ -56,13 +59,19 @@ export default function FilmScreen() {
         }}
       />
       <ScrollView
+        ref={pageRef}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="w-full max-w-2xl grow gap-6 self-center px-5 pt-2"
-        contentContainerStyle={{ paddingBottom: bottom + 32 }}
+        contentContainerStyle={{
+          // On Android the keyboard only covers the page, so its end could not be scrolled above it. iOS adds
+          // this space itself.
+          paddingBottom: bottom + 32 + (Platform.OS === "android" ? keyboardHeight : 0),
+        }}
         keyboardShouldPersistTaps="handled"
         // In a browser, a field would also lose the focus when the page scrolls to it.
         keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"}
         automaticallyAdjustKeyboardInsets
+        onContentSizeChange={reveal}
       >
         <ConnectionNotice />
         {/* Without a country there is no release date to show. */}
@@ -77,7 +86,7 @@ export default function FilmScreen() {
             />
             <FilmReminder id={film.id} colors={colors} />
             {/* A notification can show another film on the same page, which must not get the note. */}
-            <FilmOpinion key={film.id} id={film.id} colors={colors} />
+            <FilmOpinion key={film.id} id={film.id} colors={colors} noteField={fieldRef} />
             {film.description && (
               <Text
                 testID="film-description"

@@ -1,27 +1,6 @@
-import { type ReactNode, useEffect, useState } from "react";
-import { Keyboard, Platform, View, type ViewProps } from "react-native";
-
-// The part of the screen that the keyboard covers.
-function useKeyboardHeight(): number {
-  const [height, setHeight] = useState(0);
-
-  useEffect(() => {
-    const isIos = Platform.OS === "ios";
-    const shown = Keyboard.addListener(
-      isIos ? "keyboardWillShow" : "keyboardDidShow",
-      ({ endCoordinates }) => setHeight(endCoordinates.height),
-    );
-    const hidden = Keyboard.addListener(isIos ? "keyboardWillHide" : "keyboardDidHide", () =>
-      setHeight(0),
-    );
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, []);
-
-  return height;
-}
+import type { ReactNode } from "react";
+import { View, type ViewProps } from "react-native";
+import { useKeyboardHeight } from "../keyboard.ts";
 
 // The only content of a screen, in the middle of the space that is free. Everything around it has to
 // grow as well.
