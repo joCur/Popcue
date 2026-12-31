@@ -1,8 +1,8 @@
 import { maxNoteLength, ratings, type SeenFilmUpdate } from "@popcue/contracts";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, type TextInputInstance, View } from "react-native";
 import type { FilmColors } from "../film-colors.ts";
 import { useToday } from "../today.ts";
 import { useChangeWatchlist, useSeenFilm } from "../watchlist.ts";
@@ -69,7 +69,15 @@ function YearButton({
 
 // Lets the user rate a seen film, write a note about it and choose the year in which they saw it.
 // Shows nothing for any other film.
-export function FilmOpinion({ id, colors }: { id: number; colors: FilmColors }) {
+export function FilmOpinion({
+  id,
+  colors,
+  noteField,
+}: {
+  id: number;
+  colors: FilmColors;
+  noteField: RefObject<TextInputInstance | null>;
+}) {
   const { t } = useTranslation();
   const thisYear = new Date(useToday()).getUTCFullYear();
   const film = useSeenFilm(id);
@@ -117,6 +125,7 @@ export function FilmOpinion({ id, colors }: { id: number; colors: FilmColors }) 
           {t("seen.note")}
         </Text>
         <TextInput
+          ref={noteField}
           testID="film-note"
           aria-label={t("seen.note")}
           placeholder={t("seen.noteHint")}
